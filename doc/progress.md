@@ -76,7 +76,7 @@ runtime dependency. A question that does not block goes under "Open for the owne
 - 2026-12-30, owner. **Numbers and odd inputs: two more approved differences.**
   1. How plain numbers look, equal in value: `2.0` is `2`, `-0` stays `-0`, and `voqalize types` writes `1.0` as `1`.
   2. Node refuses these, which Python takes: a token whose JSON is UTF-16 or UTF-32; a public key marked for RSA-PSS; `true` for
-     a whole number in a wire frame; JSON nested thousands of levels deep; an app event with a whole number above 2^53, or with
+     a whole number in a wire frame; JSON nested more than 2,000 levels deep; an app event with a whole number above 2^53, or with
      `NaN` or an infinity in a field for decimals.
   Conditions: a refusal never ends the process or touches another call. A refused app event is dropped and the call goes on; a
   bad token or key refuses only that call. Each refusal logs a clear reason and the field's name, never the value. For a whole
