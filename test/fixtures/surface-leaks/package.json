@@ -1,0 +1,10 @@
+{
+  "name": "surface-leaks",
+  "version": "1.2.3",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./package.json": "./package.json"
+  }
+}
