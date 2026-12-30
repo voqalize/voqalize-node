@@ -1,11 +1,8 @@
-"""Write app_events/strict.json: what the pinned Python SDK's AppEvents.parse returns for about 3,000 messages.
+"""Write app_events/parse.json: what the pinned Python SDK's AppEvents.parse returns for about 3,000 messages.
 
-Pydantic takes "5" for 5 unless it is told to be strict. Node follows the schema strictly, which is an
-approved difference (surface.yaml). So the models here are strict, and Node must return the same as they do.
-
-A JavaScript number does not say whether it was written 2 or 2.0, so a float that is whole is given to
-Python as an int. Left out are messages with numbers that JavaScript cannot hold, or has no JSON for:
-whole ones past 2^53, NaN and the infinities. test/app-events-table.test.ts has cases for those.
+Each message is parsed twice, just as json.loads read it. "lax" is what a brain gets: pydantic takes "5"
+for 5 unless it is told to be strict. "strict" is what the same models return when they are strict, to tell
+apart the causes of a difference. test/app-events-table.test.ts holds Node to "lax", and counts each cause.
 
     .venv/bin/python python/app_events_gen.py
 """
@@ -13,7 +10,6 @@ whole ones past 2^53, NaN and the infinities. test/app-events-table.test.ts has 
 from __future__ import annotations
 
 import json
-import math
 import random
 from pathlib import Path
 from typing import Annotated, Any
@@ -25,92 +21,67 @@ from voqalize.sdk.app_events import AppEvent, AppEvents
 from voqalize.sdk.events import RTVIMessage
 from voqalize.sdk.wire import RTVIType
 
-OUT = Path(__file__).resolve().parents[1] / "generated" / "app_events" / "strict.json"
-STRICT = ConfigDict(strict=True)
-MOST = 2**53 - 1
-
-Int = Annotated[int, Strict()]
+OUT = Path(__file__).resolve().parents[1] / "generated" / "app_events" / "parse.json"
 
 
-class Inner(BaseModel):
-    """A plain model: a field it does not have is ignored."""
+def events(strict: bool) -> AppEvents:
+    config = ConfigDict(strict=strict)
+    # A strict model does not make the models inside it strict, and would refuse a list for a tuple.
+    whole: Any = Annotated[int, Strict(strict)]
 
-    x: Int
+    class Inner(BaseModel):
+        """A plain model: a field it does not have is ignored."""
 
+        x: whole
 
-class InnerF(AppEvent):
-    """An event inside an event: a field it does not have is refused."""
+    class InnerF(AppEvent):
+        """An event inside an event: a field it does not have is refused."""
 
-    x: Int
+        x: whole
 
+    class Two(AppEvent, name="e_two"):
+        model_config = config
+        item_id: str
+        quantity: int
 
-FIELDS: dict[str, Any] = {
-    "e_str": (str, ...),
-    "e_int": (int, ...),
-    "e_float": (float, ...),
-    "e_bool": (bool, ...),
-    "e_optreq": (int | None, ...),
-    "e_def": (int, 0),
-    "e_defnone": (str | None, None),
-    "e_list": (list[int], ...),
-    "e_dict": (dict[str, int], ...),
-    "e_nested": (Inner, ...),
-    "e_nestedf": (InnerF, ...),
-    "e_nestedl": (list[Inner], ...),
-    "e_pair": (Annotated[tuple[int, int], Strict(False)], ...),
-    "e_listf": (list[float], ...),
-}
-
-
-def model(name: str, kind: Any, default: Any) -> type[AppEvent]:
-    body: dict[str, Any] = {"__annotations__": {"v": kind}, "__module__": __name__}
-    body["model_config"] = STRICT
-    if default is not ...:
-        body["v"] = default
-    return type(AppEvent)(name, (AppEvent,), body, name=name)
-
-
-class Two(AppEvent, name="e_two"):
-    model_config = STRICT
-    item_id: str
-    quantity: int
-
-
-EVENTS = AppEvents(*(model(name, *field) for name, field in FIELDS.items()), Two)
-NAMES = [*FIELDS, "e_two"]
+    fields: dict[str, Any] = {
+        "e_str": (str, ...),
+        "e_int": (int, ...),
+        "e_float": (float, ...),
+        "e_bool": (bool, ...),
+        "e_optreq": (int | None, ...),
+        "e_def": (int, 0),
+        "e_defnone": (str | None, None),
+        "e_list": (list[int], ...),
+        "e_dict": (dict[str, int], ...),
+        "e_nested": (Inner, ...),
+        "e_nestedf": (InnerF, ...),
+        "e_nestedl": (list[Inner], ...),
+        "e_pair": (Annotated[tuple[int, int], Strict(False)], ...),
+        "e_listf": (list[float], ...),
+    }
+    models: list[type[AppEvent]] = []
+    for name, (kind, default) in fields.items():
+        body: dict[str, Any] = {"__annotations__": {"v": kind}, "__module__": __name__}
+        body["model_config"] = config
+        if default is not ...:
+            body["v"] = default
+        models.append(type(AppEvent)(name, (AppEvent,), body, name=name))
+    return AppEvents(*models, Two)
 
 
-def as_javascript(value: Any) -> Any:
-    """The value with whole floats as ints. Raises OverflowError for what JavaScript cannot hold."""
-    if isinstance(value, dict):
-        return {key: as_javascript(item) for key, item in value.items()}
-    if isinstance(value, list):
-        return [as_javascript(item) for item in value]
-    if isinstance(value, float):
-        if not math.isfinite(value):
-            raise OverflowError
-        return int(value) if value.is_integer() and abs(value) <= MOST else value
-    if isinstance(value, int) and not isinstance(value, bool) and abs(value) > MOST:
-        raise OverflowError
-    return value
-
-
+LAX, STRICT = events(strict=False), events(strict=True)
+NAMES = [event.__voqal_event__ for event in LAX]
 ROWS: list[dict[str, Any]] = []
 
 
+def parsed(by: AppEvents, body: str) -> Any:
+    event = by.parse(RTVIMessage(type=RTVIType.UI_EVENT, data=json.loads(body)))
+    return event and {"event": event.__voqal_event__, "payload": event.model_dump()}
+
+
 def add(body: str) -> None:
-    try:
-        data = as_javascript(json.loads(body))
-    except OverflowError:
-        return
-    event = EVENTS.parse(RTVIMessage(type=RTVIType.UI_EVENT, data=data))
-    ROWS.append(
-        {
-            "data": body,
-            "event": event
-            and {"event": event.__voqal_event__, "payload": event.model_dump(mode="json")},
-        }
-    )
+    ROWS.append({"data": body, "lax": parsed(LAX, body), "strict": parsed(STRICT, body)})
 
 
 FIXED = [
@@ -135,6 +106,16 @@ FIXED = [
     '{"event":"e_str","payload":{"v":"\\ud800"}}',
     '{"event":"e_str","payload":{"v":"\\ud83d\\ude00"}}',
     '{"event":"constructor","payload":{}}',
+    '{"event":"e_int","payload":{"v":"5"}}',
+    '{"event":"e_int","payload":{"v":2.0}}',
+    '{"event":"e_int","payload":{"v":-0}}',
+    '{"event":"e_int","payload":{"v":9007199254740991}}',
+    '{"event":"e_int","payload":{"v":9007199254740992}}',
+    '{"event":"e_float","payload":{"v":9007199254740993}}',
+    '{"event":"e_float","payload":{"v":NaN}}',
+    '{"event":"e_float","payload":{"v":Infinity}}',
+    '{"event":"e_float","payload":{"v":-1e400}}',
+    '{"event":"e_int","payload":{"v":NaN}}',
 ]
 
 # What fits each field, so that enough of the random messages are events.
@@ -154,6 +135,8 @@ FITTING = {
 }
 
 SCALARS = ["0", "1", "-1", "2", "-0", "2.0", "2.5", "-0.0", "1e2", "1e16", "1e308", "5e-324"]
+SCALARS += ["9007199254740993", "-9007199254740992", "9223372036854775808", "1" + "0" * 30]
+SCALARS += ["NaN", "Infinity", "-Infinity", "1e400"]
 SCALARS += ["9007199254740991", "-9007199254740991", "true", "false", "null", "1.0000000000000002"]
 STRINGS = ["", " ", "2", " 2 ", "2.0", "1e2", "true", "null", "é", "\U0001f600", "a'b", "\u0000"]
 KEYS = ["x", "y", "X", "1", "01", "a", "true", ""]
