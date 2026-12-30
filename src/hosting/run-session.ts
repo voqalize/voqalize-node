@@ -3,6 +3,7 @@ import { SessionRejected } from '../errors.ts'
 import { BrainAdapter } from '../internal/brain-adapter.ts'
 import type { Clock, Timer } from '../internal/clock.ts'
 import { runInCall, type CallContext } from '../internal/context.ts'
+import { cutId, idForLog } from '../internal/log-text.ts'
 import { log } from '../internal/logger.ts'
 import { handled } from '../internal/promises.ts'
 import { pyRepr } from '../internal/py-repr.ts'
@@ -148,12 +149,12 @@ export function checkRules(options: Pick<RunSessionOptions, 'expectAgent' | 'pub
 function identify(rules: Rules, sessionId: string, token: string | null | undefined, clock: Clock): Identity {
   if (rules.agents === null) return { agentId: null }
   const claims = verifyTokenAt(token, sessionId, rules, clock)
-  if (claims === null) throw new SessionRejected(`unauthorized session ${sessionId}`)
+  if (claims === null) throw new SessionRejected(`unauthorized session ${idForLog(sessionId)}`)
   const claim = claims['agent_id'] ?? ''
   const agentId = typeof claim === 'object' ? '' : String(claim) // no agent's id is an object
   if (!rules.agents.has(agentId)) {
-    log.warning(`session: token is for agent ${pyRepr(agentId)}, not one this brain serves; rejected ${sessionId}`)
-    throw new SessionRejected(`session ${sessionId} is for another agent`)
+    log.warning(`session: token is for agent ${pyRepr(cutId(agentId))}, not one this brain serves; rejected ${idForLog(sessionId)}`)
+    throw new SessionRejected(`session ${idForLog(sessionId)} is for another agent`)
   }
   return { agentId }
 }

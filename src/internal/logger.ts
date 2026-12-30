@@ -7,6 +7,7 @@
 import process from 'node:process'
 import { inspect } from 'node:util'
 import { currentCall, type CallContext } from './context.ts'
+import { idForLog, oneLine } from './log-text.ts'
 
 export type LogLevel = 'DEBUG' | 'INFO' | 'WARNING' | 'ERROR'
 
@@ -49,8 +50,13 @@ export function setLogSink(next: LogSink | null): void {
   sink = next ?? toStandardError
 }
 
+/** The one place that every line passes, whatever format it gets: text from outside is made safe here. */
 function write(level: LogLevel) {
-  return (message: string, error?: unknown): void => sink({ level, message, error, call: currentCall() })
+  return (message: string, error?: unknown): void => {
+    const call = currentCall()
+    const shown = call === null ? null : { ...call, sessionId: idForLog(call.sessionId) }
+    sink({ level, message: oneLine(message), error, call: shown })
+  }
 }
 
 export const log = {

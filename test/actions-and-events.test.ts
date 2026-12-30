@@ -181,11 +181,14 @@ describe('a refused event is logged with its field and the reason, and at no lev
     type: 'object',
     properties: {
       number: { type: 'integer' }, maybe: { anyOf: [{ type: 'integer' }, { type: 'null' }] }, price: { type: 'number' },
-      either: { type: ['string', 'integer'] }, free: {}, name: { type: 'string', maxLength: 3 },
+      either: { type: ['string', 'number'] }, free: {}, both: { allOf: [{ type: 'number' }, { type: 'integer' }] },
+      limited: { allOf: [{ type: 'number' }, { minimum: 0 }] }, loose: { type: 'object' }, list: { type: 'array' }, yes: true,
+      open: { type: 'object', additionalProperties: true }, row: { anyOf: [{ $ref: '#/$defs/Row' }, { type: 'string' }, { type: 'array' }] },
+      some: { anyOf: [{ allOf: [{ type: 'number' }, { type: 'integer' }] }, { type: 'number' }] }, loop: { $ref: '#/$defs/Loop' }, name: { type: 'string', maxLength: 3 },
       rows: { type: 'array', items: { $ref: '#/$defs/Row' } }, by: { type: 'object', additionalProperties: { $ref: '#/$defs/Row' } },
       pair: { type: 'array', prefixItems: [{ type: 'string' }, { type: 'integer' }] },
     },
-    $defs: { Row },
+    $defs: { Row, Loop: { anyOf: [{ $ref: '#/$defs/Loop' }, { type: 'number' }] } },
   }
   /** A library that quotes the value in all that it says, and takes any number. */
   const quoting = (...path: (string | number | { key: string })[]) => handMade(json, (value) => ({
@@ -236,6 +239,16 @@ describe('a refused event is logged with its field and the reason, and at no lev
     ['one below -2^53', { number: -(2 ** 60) }, `'number' is ${LONG}`],
     ['one that may be null', { maybe: 2 ** 53 }, `'maybe' is ${LONG}`],
     ['one that may be text', { either: 2 ** 53 }, `'either' is ${LONG}`],
+    ['one where anything may be', { free: 2 ** 53 }, `'free' is ${LONG}`],
+    ['one where the schema says no more than yes', { yes: 2 ** 53 }, `'yes' is ${LONG}`],
+    ['one deep where anything may be', { free: [{ [SECRET]: [2 ** 53] }] }, `'free.0.*.0' is ${LONG}`],
+    ['one in an object that declares nothing', { loose: { id: 2 ** 53 } }, `'loose.*' is ${LONG}`],
+    ['one in a list that declares nothing', { list: [2 ** 53] }, `'list.0' is ${LONG}`],
+    ['one in an object that takes more', { open: { id: 2 ** 53 } }, `'open.*' is ${LONG}`],
+    ['one in a schema that refers to itself', { loop: 2 ** 53 }, `'loop' is ${LONG}`],
+    ['one that may be a whole number', { some: 2 ** 53 }, `'some' is ${LONG}`],
+    ['one that must be a number and whole', { both: 2 ** 53 }, `'both' is ${LONG}`],
+    ['one in a field that the library passes on, though it is not declared', { rows: [{ [SECRET]: 2 ** 53 }] }, `'rows.0.*' is ${LONG}`],
     ['one in a list', { rows: [{ id: 1 }, { id: 2 ** 53 }] }, `'rows.1.id' is ${LONG}`],
     ['one in a tuple', { pair: ['a', 2 ** 53] }, `'pair.1' is ${LONG}`],
     ['one under a key that the app chose', { by: { [SECRET]: { id: 2 ** 53 } } }, `'by.*.id' is ${LONG}`],
@@ -247,10 +260,40 @@ describe('a refused event is logged with its field and the reason, and at no lev
     expect(refusal(any(handMade(json)), payload)).toEqual({ level: 'WARNING', message: `app event 'set' is dropped: ${reason}` })
   })
 
-  test('a number is taken where it is right: 2^53 - 1, a large decimal, and where the schema says nothing', () => {
+  test.each<[string, z.ZodType, unknown]>([
+    ['unknown', z.unknown(), 2 ** 60],
+    ['any', z.any(), 2 ** 60],
+    ['JSON', z.json(), 2 ** 60],
+    ['JSON, deep down', z.json(), [{ a: { b: [2 ** 60] } }]],
+    ['text or a number', z.union([z.string(), z.number()]), 2 ** 60],
+    ['a whole number or a decimal', z.union([z.int(), z.number()]), 2 ** 60],
+    ['a record of anything', z.record(z.string(), z.unknown()), { x: 2 ** 60 }],
+    ['a list of anything', z.array(z.unknown()), [2 ** 60]],
+    ['the rest of a tuple', z.tuple([z.string()], z.unknown()), ['a', 2 ** 60]],
+    ['an object that keeps what it does not have', z.looseObject({ a: z.string().optional() }), { b: 2 ** 60 }],
+    ['the option of a union', z.union([z.object({ a: z.string() }), z.object({ a: z.unknown() })]), { a: 2 ** 60 }],
+  ])('zod: a whole number above 2^53 is refused in %s', (_, schema, v) => {
+    expect(refusal(any(z.object({ v: schema })), { v }).message).toMatch(/^app event 'set' is dropped: 'v[.*\da]*' is a whole number beyond 2\^53/)
+  })
+
+  test('a number is taken where it is right: 2^53 - 1, one for decimals only, and NaN where anything may be', () => {
     const events = new AppEvents(defineEvent('set', handMade(json)))
-    const payload = { number: Number.MAX_SAFE_INTEGER, price: 1e300, free: 2 ** 60, rows: [{ id: -0 }] }
+    const payload = {
+      number: Number.MAX_SAFE_INTEGER, price: 1e300, limited: 2 ** 60, row: { price: 2 ** 60 }, free: [NaN, Infinity, 2 ** 53 - 1], either: 2.5, rows: [{ id: -0 }],
+    }
     expect(events.parse({ type: RTVIType.UI_EVENT, data: { event: 'set', payload }, id: null })).toEqual({ event: 'set', payload })
+  })
+
+  test.each([{ loose: { id: 2 ** 53 } }, { list: [2 ** 53] }, { open: { id: 2 ** 53 } }])('a long number is refused before the library writes it as text: %j', (payload) => {
+    const texts = handMade(json, (value) => ({ value: JSON.parse(JSON.stringify(value, (_, each) => (typeof each === 'number' ? String(each) : each) as unknown)) as unknown }))
+    expect(refusal(any(texts), payload).message).toContain(LONG)
+  })
+
+  test('a long number in a field that the schema does not have is dropped with it, as in Python', () => {
+    const events = new AppEvents(defineEvent('set', z.object({ by: z.object({ price: z.number().nullable() }) })))
+    const payload = { by: { price: 2 ** 60, more: [2 ** 60] } }
+    expect(events.parse({ type: RTVIType.UI_EVENT, data: { event: 'set', payload }, id: null }))
+      .toEqual({ event: 'set', payload: { by: { price: 2 ** 60 } } })
   })
 
   test.each<[string, () => unknown, string]>([

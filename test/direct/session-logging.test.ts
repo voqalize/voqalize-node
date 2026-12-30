@@ -103,10 +103,25 @@ test('a line outside any session is written, too', () => {
   configureLogging()
   log.info('no session here')
   expect(written).toMatch(/^\d\d:\d\d:\d\d\.\d{3} INFO     - no session here\n$/)
-  written = ''
-  configureLogging({ jsonLogs: true })
-  log.info('no session here')
-  expect(JSON.parse(written)).toMatchObject({ session_id: '-', message: 'no session here' })
+})
+
+test('a JSON line outside any session has no id, except after a call for text, as in Python', async () => {
+  // As at the start of a process: `log.ts` keeps what an earlier call left.
+  vi.resetModules()
+  const fresh = await import('../../src/log.ts')
+  const { log: line } = await import('../../src/internal/logger.ts')
+  const lines = (): Record<string, unknown>[] => {
+    written = ''
+    line.info('outside')
+    fresh.sessionContext('sid-5', () => line.info('inside'))
+    fresh.sessionContext('', () => line.info('no id'))
+    return written.trimEnd().split('\n').map((each) => JSON.parse(each) as Record<string, unknown>)
+  }
+  fresh.configureLogging({ jsonLogs: true })
+  expect(lines().map((each) => ['session_id' in each, each['session_id']])).toEqual([[false, undefined], [true, 'sid-5'], [false, undefined]])
+  fresh.configureLogging()
+  fresh.configureLogging({ jsonLogs: true })
+  expect(lines().map((each) => ['session_id' in each, each['session_id']])).toEqual([[true, '-'], [true, 'sid-5'], [false, undefined]])
 })
 
 // ─── Beyond Python's tests ────────────────────────────────────────────────────

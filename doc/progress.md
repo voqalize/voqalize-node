@@ -14,8 +14,9 @@ runtime dependency. A question that does not block goes under "Open for the owne
 
 ## Open for the owner
 
-- `configure` or `cancelSpeech` called inside `onSessionEnd`: the call is over, so no answer can come. Python waits until its limit
-  runs out; Node does the same for now. Should it fail at once instead, so that the rest of `onSessionEnd` runs? Not blocking.
+- `configure` or `cancelSpeech` called inside `onSessionEnd` when the socket is already closed: no answer can come. Python waits until
+  its limit runs out; Node does the same. Should it fail at once instead? Not blocking. (After an `End` with the socket still
+  open an answer can come, and both take it.)
 - `stt.patience: 5.5`: the check accepts it, but the wire holds whole numbers, so `configure` fails only after 10 s, as in Python.
   Refuse it at once with a `ConfigError`? Not blocking; Node does as Python for now.
 - One shape used by an action and an event, with a field that may be left out but not be null: `voqalize types` stops with an
@@ -23,6 +24,8 @@ runtime dependency. A question that does not block goes under "Open for the owne
 
 - A call for another agent is refused, and the log line names that agent's id, as Python's does. It shows a wrong setting at once.
   Keep it, or leave the id out, as for the refused inputs? Not blocking.
+- A refused `init`: the brain never starts and the socket stays open and silent until Voqalize closes it, as in Python. Close it at
+  once instead? Not blocking.
 - For information, a fault that Node shares with Python: a brain takes back a piece of speech, then begins another without ending
   the first. When Voqalize never answers the cancel, the first never gets its end. Found by the timing checks. Not blocking.
 
@@ -115,3 +118,5 @@ Node 26.15.1 (checksum verified), Go 1.27.5, uv with Python 3.12, 4 cores, 15 GB
 - For phase 2: many Stage specs are named after demos of made-up or real companies. Rename them before they come here.
 - 2026-12-30. Phase 0 merged. Phase 1 builders started on `p1/{wire,turns,session,hosting,reference}`, worktrees in
   `/home/user/wt/p1-*`; they join in `claude/charming-shannon-l4wqls`, which goes to `main` after the gate.
+- 2026-12-30. Phase 1 joined on `phase-1` (40720e0): 1,420 tests pass, bench PASS. Three verifiers started: `clause` (done: 9 findings,
+  1 serious; with their builders), `random`, `broken`. Next: fixes on `p1/*`, join again, gate, one pull request per part.

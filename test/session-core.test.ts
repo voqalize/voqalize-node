@@ -238,6 +238,14 @@ test('a message to the app names its turn, and only a brain\'s kinds go out', ()
   expect(sent).toHaveLength(3)
 })
 
+test('a very long session id is cut in the log, and nowhere else', () => {
+  const id = 'x'.repeat(12_000)
+  const { session } = openSession(undefined, id)
+  session.end()
+  expect(session.id).toBe(id)
+  expect(lines[0]?.message).toBe(`session ${'x'.repeat(100)}... (12000 characters): ending (reason=agent_ended)`)
+})
+
 test('the session ends once, and the reason stays here', () => {
   const { session, sent } = openSession()
   session.end()

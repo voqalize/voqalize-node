@@ -4,6 +4,7 @@ import { WebSocketServer, type WebSocket } from 'ws'
 import { SessionRejected } from '../errors.ts'
 import type { Clock } from '../internal/clock.ts'
 import { keepAlive } from '../internal/keep-alive.ts'
+import { idForLog } from '../internal/log-text.ts'
 import { log } from '../internal/logger.ts'
 import { systemClock } from '../internal/system-clock.ts'
 import { CLOSE_TIMEOUT_MS, MAX_MESSAGE_BYTES } from '../wire/transport.ts'
@@ -18,7 +19,9 @@ const CLOSE_REJECTED = 4000
 
 /**
  * Runs your brain on your own HTTP server: `node:http`, or the server under Express, Fastify or
- * Hono. It answers WebSocket connections on `path` and leaves everything else to your app.
+ * Hono. It answers WebSocket connections on `path` and leaves every plain request to your app, also
+ * one that asks for another protocol, such as `Upgrade: h2c`. A WebSocket on another path goes to your
+ * own `upgrade` listener, or gets 404 when you have none.
  *
  * ```ts
  * attach(app.listen(8080), { path: '/brain', brain: () => new Concierge(), expectAgent })
@@ -83,7 +86,7 @@ function runCall(ws: WebSocket, request: IncomingMessage, query: string, options
         log.warning(`attach: refused: ${error.message}`)
         return hangUp(ws, CLOSE_REJECTED, 'unauthorized', clock)
       }
-      log.error(`attach: session ${sessionId} failed`, error)
+      log.error(`attach: session ${idForLog(sessionId)} failed`, error)
       hangUp(ws, CLOSE_NORMAL, '', clock)
     },
   )
@@ -105,6 +108,8 @@ interface Server {
   on(event: 'upgrade', listener: OnUpgrade): unknown
   off?(event: 'upgrade', listener: OnUpgrade): unknown
   listenerCount?(event: 'upgrade'): number
+  /** Whether Node treats a request with an `Upgrade` header as one. By default: if anyone listens. */
+  shouldUpgradeCallback?: ((request: IncomingMessage) => boolean) | undefined
 }
 
 /** The paths of each server that `attach` answers, on one listener for all of them. */
@@ -119,20 +124,44 @@ function routesOf(server: Server): Routes {
 class Routes {
   readonly #server: Server
   readonly #paths = new Map<string, Accept>()
+  /** What the server decided by before us: Node's own rule, or the app's. */
+  #appDecides: Server['shouldUpgradeCallback']
 
   constructor(server: Server) {
     this.#server = server
   }
 
+  #listen(): void {
+    this.#server.on('upgrade', this.#onUpgrade)
+    this.#appDecides = this.#server.shouldUpgradeCallback
+    if (this.#appDecides !== undefined) this.#server.shouldUpgradeCallback = this.#shouldUpgrade
+  }
+
+  #stopListening(): void {
+    this.#server.off?.('upgrade', this.#onUpgrade)
+    // If the app has set its own since then, that one stays.
+    if (this.#server.shouldUpgradeCallback === this.#shouldUpgrade) this.#server.shouldUpgradeCallback = this.#appDecides
+  }
+
+  /**
+   * Any client may ask for another protocol: `curl --http2` does, with `Upgrade: h2c`. Once someone
+   * listens for upgrades, Node no longer gives such a request to the app. So we ask for WebSockets only.
+   */
+  readonly #shouldUpgrade = (request: IncomingMessage): boolean => {
+    if (this.#appDecides?.call(this.#server, request) === false) return false
+    const others = (this.#server.listenerCount?.('upgrade') ?? 1) - (this.#paths.size > 0 ? 1 : 0)
+    return others > 0 || (this.#paths.size > 0 && request.headers.upgrade?.toLowerCase() === 'websocket')
+  }
+
   add(path: string, accept: Accept): void {
     if (this.#paths.has(path)) throw new RangeError(`a brain is attached to ${path} already`)
-    if (this.#paths.size === 0) this.#server.on('upgrade', this.#onUpgrade)
+    if (this.#paths.size === 0) this.#listen()
     this.#paths.set(path, accept)
   }
 
   remove(path: string): void {
-    this.#paths.delete(path)
-    if (this.#paths.size === 0) this.#server.off?.('upgrade', this.#onUpgrade)
+    if (!this.#paths.delete(path)) return
+    if (this.#paths.size === 0) this.#stopListening()
   }
 
   readonly #onUpgrade: OnUpgrade = (request, socket, head) => {

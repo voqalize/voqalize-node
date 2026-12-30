@@ -33,21 +33,29 @@ function below(nodes: readonly JsonSchema[], key: string, inArray: boolean): { n
   const found: JsonSchema[] = []
   let declared = inArray
   for (const node of nodes) {
+    // A union or a reference says nothing itself: what it holds is in `nodes` too.
+    if (POINTS.some((keyword) => Object.hasOwn(node, keyword))) continue
+    const types = typesOf([node])
+    if (types.size > 0 && !types.has(inArray ? 'array' : 'object')) continue
     if (inArray) {
-      const item = list(node['prefixItems'])[Number(key)] ?? node['items']
-      if (isNode(item)) found.push(item)
+      const item = list(node['prefixItems'])[Number(key)] ?? node['items'] ?? ANYTHING
+      if (item !== false) found.push(isNode(item) ? item : ANYTHING)
       continue
     }
     const properties = node['properties']
     if (isNode(properties) && Object.hasOwn(properties, key)) {
       declared = true
-      if (isNode(properties[key])) found.push(properties[key])
-    } else if (isNode(node['additionalProperties'])) {
-      found.push(node['additionalProperties'])
+      found.push(isNode(properties[key]) ? properties[key] : ANYTHING)
+      continue
     }
+    // Without a word on more fields, one that is not declared is mostly dropped. `badNumber` looks whether it was.
+    const more = node['additionalProperties'] ?? (isNode(properties) ? false : ANYTHING)
+    if (more !== false) found.push(isNode(more) ? more : ANYTHING)
   }
   return { nodes: found, declared }
 }
+const POINTS = ['$ref', 'anyOf', 'oneOf', 'allOf']
+const ANYTHING: JsonSchema = {}
 
 /** The types that the schema allows here; empty when it does not say. */
 const typesOf = (nodes: readonly JsonSchema[]): Set<string> =>
@@ -55,6 +63,27 @@ const typesOf = (nodes: readonly JsonSchema[]): Set<string> =>
     const type = node['type']
     return Array.isArray(type) ? type.map(String) : typeof type === 'string' ? [type] : []
   }))
+
+/** The types that a value may have here, by all that the schema says; null when any value may be here. */
+function kindsOf(node: JsonSchema, root: JsonSchema, open: ReadonlySet<JsonSchema> = new Set()): ReadonlySet<string> | null {
+  if (open.has(node)) return null
+  const inside = new Set([...open, node])
+  const of = (each: JsonSchema) => kindsOf(each, root, inside)
+  const said = [node['type'] === undefined ? null : typesOf([node]), ...list(node['allOf']).map(of)]
+  if (typeof node['$ref'] === 'string') said.push(of(resolve(node, root)))
+  for (const keyword of ['anyOf', 'oneOf']) {
+    if (Array.isArray(node[keyword])) said.push(either(list(node[keyword]).map(of)))
+  }
+  // Each of these must hold. A whole number is a number, too.
+  return said.reduce((all, more) => {
+    if (all === null || more === null) return all ?? more
+    const both = [...all].filter((kind) => more.has(kind) || (kind === 'integer' && more.has('number')))
+    return new Set(more.has('integer') && all.has('number') ? [...both, 'integer'] : both)
+  }, null)
+}
+
+const either = (options: readonly (ReadonlySet<string> | null)[]): ReadonlySet<string> | null =>
+  options.reduce((all, more) => (all === null || more === null ? null : new Set([...all, ...more])), new Set<string>())
 
 const typeName = (value: unknown): string =>
   value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value
@@ -74,27 +103,35 @@ function written(path: Path, value: unknown, root: JsonSchema): string {
 }
 
 /**
- * The first number that must not reach the brain, whatever the schema's library would do with it: it
- * would arrive as another number than the app sent, or as none. A decimal may be as large as it likes.
+ * The first number that must not reach the brain, whatever the schema's library would do with it.
+ *
+ * - A whole number beyond 2^53 is another number by now, and Python keeps it exactly. It passes only in
+ *   a field that is for decimals and nothing else, where Python rounds it too: a field that takes
+ *   anything, or text as well, is where ids are.
+ * - NaN and the infinities do not pass in a field with a type. Where anything may be, they do.
+ *
+ * `kept` is what the library made of the value. Call again with it: a number where the schema has no
+ * field is nothing to refuse, unless the library passed it on.
  */
-export function badNumber(value: unknown, root: JsonSchema): string | null {
-  const search = (at: unknown, near: readonly JsonSchema[], path: Path): string | null => {
-    const nodes = spread(near, root)
+export function badNumber(value: unknown, root: JsonSchema, kept?: unknown): string | null {
+  const search = (at: unknown, near: readonly JsonSchema[], path: Path, left: unknown): string | null => {
     if (typeof at === 'number') {
-      const types = typesOf(nodes)
-      if (types.size === 0) return null
-      const why = !Number.isFinite(at) ? notFinite(types) : isLong(at) && !types.has('number') ? LONG : null
+      const kinds = near.length === 0 ? null : either(near.map((node) => kindsOf(node, root)))
+      const decimal = kinds !== null && kinds.has('number') && !kinds.has('integer') && !kinds.has('string')
+      const passes = near.length === 0 && left !== at
+      const why = isLong(at) && !decimal && !passes ? LONG : !Number.isFinite(at) && kinds !== null ? notFinite(kinds) : null
       return why === null ? null : `${pyRepr(written(path, value, root))} is ${why}`
     }
     if (typeof at !== 'object' || at === null) return null
+    const nodes = spread(near, root)
     for (const [key, item] of Object.entries(at)) {
-      const next = below(nodes, key, Array.isArray(at)).nodes
-      const found = next.length === 0 ? null : search(item, next, [...path, key])
+      const was = typeof left === 'object' && left !== null && Object.hasOwn(left, key) ? (left as Record<string, unknown>)[key] : undefined
+      const found = search(item, below(nodes, key, Array.isArray(at)).nodes, [...path, key], was)
       if (found !== null) return found
     }
     return null
   }
-  return search(value, [root], [])
+  return search(value, [root], [], kept)
 }
 
 /** What is wrong at one place of a value that the schema refused. */
