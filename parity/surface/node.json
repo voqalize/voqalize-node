@@ -7,8 +7,7 @@
       "kind": "cli_command",
       "parent": null,
       "signature": "",
-      "value": "Tools for writing a Voqalize brain.",
-      "stub": true
+      "value": "Tools for writing a Voqalize brain."
     },
     {
       "id": "cli:voqalize conformance",
@@ -199,24 +198,21 @@
       "kind": "cli_command",
       "parent": "cli:voqalize",
       "signature": "",
-      "value": "write TypeScript types for your app from a brain's actions and events",
-      "stub": true
+      "value": "write TypeScript types for your app from a brain's actions and events"
     },
     {
       "id": "cli:voqalize types --event-union-name",
       "kind": "cli_flag",
       "parent": "cli:voqalize types",
       "signature": "names=--event-union-name type=string default=\"AppEvent\"",
-      "value": "name of the union of all app events",
-      "stub": true
+      "value": "name of the union of all app events"
     },
     {
       "id": "cli:voqalize types --out",
       "kind": "cli_flag",
       "parent": "cli:voqalize types",
       "signature": "names=-o,--out type=string default=\"\"",
-      "value": "file to write; standard output when left out",
-      "stub": true
+      "value": "file to write; standard output when left out"
     },
     {
       "id": "cli:voqalize types --scene",
@@ -231,16 +227,14 @@
       "kind": "cli_flag",
       "parent": "cli:voqalize types",
       "signature": "names=--union-name type=string default=\"UiAction\"",
-      "value": "name of the union of all actions",
-      "stub": true
+      "value": "name of the union of all actions"
     },
     {
       "id": "cli:voqalize types <module>",
       "kind": "cli_flag",
       "parent": "cli:voqalize types",
       "signature": "nargs=?",
-      "value": "path of the module that exports your defineAction and defineEvent values",
-      "stub": true
+      "value": "path of the module that exports your defineAction and defineEvent values"
     },
     {
       "id": "voqalize",

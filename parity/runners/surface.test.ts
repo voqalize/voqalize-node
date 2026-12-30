@@ -255,6 +255,12 @@ describe('the command table', () => {
     ])
   })
 
+  test('an option that is refused for now is a stub, and its command is not', () => {
+    const flag = { names: ['--later'], type: 'string', help: 'x' } as const
+    const command: CliCommand = { path: 'a', help: 'x', run: () => 0, flags: [{ ...flag, pending: 2 }, { ...flag, names: ['--now'] }] }
+    expect(listCli('b', [root, command]).filter((item) => item.stub).map((item) => item.id)).toEqual(['cli:b a --later'])
+  })
+
   test.each<[string, CliCommand[], RegExp]>([
     ['no root', [{ path: 'x', help: 'x' }], /no entry of its own/],
     ['a command twice', [root, root], /twice/],

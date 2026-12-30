@@ -1,0 +1,83 @@
+{
+  "name": "lane_outbound_drop_speech",
+  "steps": [
+    {
+      "log": [
+        "[greet] called",
+        "[session_start] called init={} capabilities=[\"late\",\"redial\",\"speech_cancel\",\"string_config\",\"turn_steps\"]"
+      ]
+    },
+    {},
+    {},
+    {
+      "frames": [
+        {
+          "speech_start": {
+            "speech_id": "1",
+            "turn_id": "2"
+          }
+        },
+        {
+          "speech_chunk": {
+            "speech_id": "1",
+            "text": "one"
+          }
+        }
+      ],
+      "log": [
+        "[message long] called language=\"\"",
+        "[message long] start -> 1"
+      ]
+    },
+    {},
+    {},
+    {
+      "log": [
+        "[error overload] called fatal=false message=\"voqalize: outbound queue full; dropping data frames until wire catches up\""
+      ]
+    },
+    {
+      "frames": [
+        {
+          "rtvi": {
+            "type": "RTVI_TYPE_UI_COMMAND",
+            "data": "{\"command\":\"show_item\",\"payload\":{\"item_id\":\"stuck\",\"qty\":1,\"note\":null}}",
+            "turn_id": "2"
+          }
+        },
+        {
+          "speech_chunk": {
+            "speech_id": "1",
+            "text": " two"
+          }
+        },
+        {
+          "speech_chunk": {
+            "speech_id": "1",
+            "text": " three"
+          }
+        },
+        {
+          "speech_end": {
+            "speech_id": "1"
+          }
+        },
+        {
+          "end": {}
+        }
+      ]
+    },
+    {
+      "log": [
+        "[finalize 1] called heard=\"one two three\" generated=\"one two three\" interrupted=false"
+      ]
+    },
+    {
+      "log": [
+        "[session_end] called"
+      ],
+      "returned": true
+    }
+  ],
+  "ended": "ok"
+}

@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -93,6 +94,42 @@ func sameButJSONText(got, want []byte) bool {
 	gv, errG := pyjson.Parse(g.text)
 	wv, errW := pyjson.Parse(w.text)
 	return errG == nil && errW == nil && sameJSON(gv, wv)
+}
+
+// respelled is got with the JSON text of an app message (rtvi.data) spelled as
+// in the frame at the same place in want, wherever the two hold the same value.
+// Everything else, the number and order of the frames included, stays as it is.
+func respelled(got, want []any) []any {
+	out := slices.Clone(got)
+	for i := range out {
+		if i >= len(want) {
+			break
+		}
+		g, w := rtviData(out[i]), rtviData(want[i])
+		if g == nil || w == nil || *g == *w {
+			continue
+		}
+		gv, errG := pyjson.Parse([]byte(*g))
+		wv, errW := pyjson.Parse([]byte(*w))
+		if errG != nil || errW != nil || !sameJSON(gv, wv) {
+			continue
+		}
+		frame := maps.Clone(out[i].(map[string]any))
+		body := maps.Clone(frame["rtvi"].(map[string]any))
+		body["data"] = *w
+		frame["rtvi"] = body
+		out[i] = frame
+	}
+	return out
+}
+
+func rtviData(frame any) *string {
+	f, _ := frame.(map[string]any)
+	body, _ := f["rtvi"].(map[string]any)
+	if data, ok := body["data"].(string); ok {
+		return &data
+	}
+	return nil
 }
 
 // split is an envelope cut around its JSON text.

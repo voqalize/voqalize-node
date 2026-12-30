@@ -8,9 +8,9 @@ import { pyRepr } from './py-repr.ts'
 /** One node of a JSON Schema, 2020-12. */
 export type JsonSchema = { readonly [keyword: string]: unknown }
 
-const isNode = (value: unknown): value is JsonSchema => typeof value === 'object' && value !== null && !Array.isArray(value)
+export const isNode = (value: unknown): value is JsonSchema => typeof value === 'object' && value !== null && !Array.isArray(value)
 
-const list = (value: unknown): readonly JsonSchema[] => (Array.isArray(value) ? value.filter(isNode) : [])
+export const list = (value: unknown): readonly JsonSchema[] => (Array.isArray(value) ? value.filter(isNode) : [])
 
 const own = (value: object, key: string): unknown =>
   Object.hasOwn(value, key) ? (value as Record<string, unknown>)[key] : undefined
@@ -67,16 +67,18 @@ export function resolve(node: JsonSchema, root: JsonSchema): JsonSchema {
   return isNode(at) ? at : {}
 }
 
-interface Shape {
+export interface Shape {
   readonly type: unknown
   /** The declared fields, in the schema's order. */
   readonly fields: ReadonlyMap<string, JsonSchema>
   /** What other fields may hold; null when there may be none. */
   readonly rest: JsonSchema | null
+  /** The names of the fields that must be there. */
+  readonly required: ReadonlySet<string>
 }
 
 /** What a node says about an object, its `$ref` and `allOf` included. */
-function shapeOf(node: JsonSchema, root: JsonSchema): Shape {
+export function shapeOf(node: JsonSchema, root: JsonSchema): Shape {
   let type = node['type']
   const fields = new Map<string, JsonSchema>()
   const target = resolve(node, root)
@@ -90,6 +92,8 @@ function shapeOf(node: JsonSchema, root: JsonSchema): Shape {
     type ??= 'object'
     for (const [name, field] of Object.entries(properties)) fields.set(name, isNode(field) ? field : {})
   }
+  const required = new Set(parts.flatMap((part) => [...part.required]))
+  if (Array.isArray(node['required'])) for (const name of node['required']) required.add(String(name))
   let rest: JsonSchema | null = null
   const more = node['additionalProperties'] ?? node['unevaluatedProperties']
   if (isNode(more)) rest = more
@@ -97,7 +101,7 @@ function shapeOf(node: JsonSchema, root: JsonSchema): Shape {
   else rest = parts.find((part) => part.rest !== null)?.rest ?? null
   // An object that names no field at all, and does not say that it is empty, may hold anything.
   if (type !== 'object' || (fields.size === 0 && more === undefined && !isNode(properties))) rest ??= {}
-  return { type, fields, rest }
+  return { type, fields, rest, required }
 }
 
 /** The names in `value` that the schema's top level does not have. */

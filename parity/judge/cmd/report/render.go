@@ -106,11 +106,7 @@ func buildSections(r *Result) []section {
 		l2lines = append(l2lines, lang.Name+": no results.")
 	}
 	if n := r.JSONTextCases; n > 0 {
-		cases := "cases differ"
-		if n == 1 {
-			cases = "case differs"
-		}
-		l2lines = append(l2lines, fmt.Sprintf("%d %s from Python only in how the JSON text inside it is spelled (rule `%s`).", n, cases, RuleJSONText))
+		l2lines = append(l2lines, jsonTextLine(n))
 	}
 	gs := &table{head: []string{"Golden result", GoldenRoundTrip, GoldenDecodeOnly, "total"}}
 	sum := func(c map[string]int) int {
@@ -250,4 +246,13 @@ func writeText(w io.Writer, r *Result) {
 			fmt.Fprintln(w)
 		}
 	}
+}
+
+// jsonTextLine says how many cases of a layer RuleJSONText made the same.
+func jsonTextLine(n int) string {
+	cases := "cases differ"
+	if n == 1 {
+		cases = "case differs"
+	}
+	return fmt.Sprintf("%d %s from Python only in how the JSON text inside it is spelled (rule `%s`).", n, cases, RuleJSONText)
 }
