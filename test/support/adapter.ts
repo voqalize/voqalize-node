@@ -17,8 +17,8 @@ import { Capability } from '../../src/wire/vocabulary.ts'
 export const CONTEXT: CallContext = { sessionId: 's', agentId: 'agent', turnId: null, turn: null }
 
 /** Three rounds of the event loop: enough for a turn to start and for all its promises to go on. */
-export async function rest(): Promise<void> {
-  for (let i = 0; i < 3; i++) await new Promise((resolve) => setImmediate(resolve))
+export async function rest(rounds = 3): Promise<void> {
+  for (let i = 0; i < rounds; i++) await new Promise((resolve) => setImmediate(resolve))
 }
 
 export const names = (frames: readonly Frame[]): string[] => frames.map((f) => f.frame)
