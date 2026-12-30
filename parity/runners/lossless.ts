@@ -40,7 +40,7 @@ export type Json = null | boolean | string | JsonNumber | Json[] | JsonObject
 
 const SPACE = /[ \t\n\r]*/y
 const NUMBER = /-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?|NaN|-?Infinity/y
-const STRING = /"(?:[^"\\]|\\.)*"/sy
+const QUOTE_OR_ESCAPE = /["\\]/g
 const WORDS: readonly [string, Json][] = [['null', null], ['true', true], ['false', false]]
 
 /** Reads JSON text as Python's `json.loads` accepts it (bare NaN and Infinity too). */
@@ -64,7 +64,19 @@ export function parseJson(text: string): Json {
   }
   const string = (): string => {
     match(SPACE)
-    const literal = match(STRING) ?? fail('expected a string')
+    if (text[at] !== '"') fail('expected a string')
+    // Found by scanning: one regular expression for all of a string overflows the stack at some MB.
+    let end = at + 1
+    while (true) {
+      QUOTE_OR_ESCAPE.lastIndex = end
+      const found = QUOTE_OR_ESCAPE.exec(text)
+      if (found === null) return fail('unterminated string')
+      end = found.index + 1
+      if (found[0] === '"') break
+      end++ // whatever the backslash escapes
+    }
+    const literal = text.slice(at, end)
+    at = end
     return JSON.parse(literal) as string // escapes and control characters: the engine's own rules
   }
   const value = (): Json => {
@@ -192,15 +204,29 @@ function describe(v: unknown): string {
   return typeof v === 'object' && v !== null ? `a ${v.constructor.name}` : typeof v
 }
 
-/** Text in code point order, which is also UTF-8 byte order. JavaScript's own order is by UTF-16 unit. */
+/**
+ * Text in code point order, as Python compares it. JavaScript's own order is by UTF-16 unit. Lone
+ * surrogates have their own place, so this cannot go through UTF-8, which has no form for them.
+ */
 export function compareCodePoints(a: string, b: string): number {
-  return Buffer.compare(Buffer.from(a), Buffer.from(b))
+  let i = 0
+  while (i < a.length && i < b.length && a.charCodeAt(i) === b.charCodeAt(i)) i++
+  // Inside a pair whose first half is the same, the whole character decides.
+  const start = i > 0 && isHighSurrogate(a.charCodeAt(i - 1)) ? i - 1 : i
+  for (const at of [start, i]) {
+    const difference = (a.codePointAt(at) ?? -1) - (b.codePointAt(at) ?? -1)
+    if (difference !== 0) return Math.sign(difference)
+  }
+  return 0
 }
+
+const isHighSurrogate = (unit: number): boolean => unit >= 0xd800 && unit <= 0xdbff
 
 function numberText(n: number): string {
   if (Object.is(n, -0)) return '-0.0'
-  // Python writes an exponent with at least two digits.
-  return String(n).replace(/e([+-])(\d)$/, 'e$10$2')
+  // Below 0.0001 Python writes an exponent, JavaScript only below 0.000001. Python's has two digits.
+  const text = n !== 0 && Math.abs(n) < 1e-4 ? n.toExponential() : String(n)
+  return text.replace(/e([+-])(\d)$/, 'e$10$2')
 }
 
 // ─── Bytes, written as hex ────────────────────────────────────────────────────

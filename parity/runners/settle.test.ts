@@ -3,7 +3,7 @@ import { execFile } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { MessageChannel } from 'node:worker_threads'
 import { promisify } from 'node:util'
-import { gzip } from 'node:zlib'
+import { brotliCompress, createGzip, gunzip, gzip, gzipSync, zstdCompress } from 'node:zlib'
 import { afterEach, describe, expect, test } from 'vitest'
 import { FakeClock } from './fake/clock.ts'
 import { SETTLE_RULE, SettleError, Watch, type SettleRule } from './settle.ts'
@@ -64,6 +64,53 @@ describe('settled means over', () => {
         port2.postMessage(1)
       }),
   }
+  const zipped: Record<string, () => Promise<unknown>> = {
+    brotli: () => promisify(brotliCompress)(Buffer.alloc(3e6, 1)),
+    'zstd, in several jobs': () => promisify(zstdCompress)(Buffer.alloc(3e7, 1)),
+    'gzipSync': async () => gzipSync('x'),
+    'an input that is not gzip': () => promisify(gunzip)('not gzip').catch(() => {}),
+    'CompressionStream': () =>
+      new Response(new Blob([Buffer.alloc(3e6)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(),
+    'a stream left open, between two writes': () => new Promise((resolve) => createGzip().resume().write('x', resolve)),
+    'a stream left open and never used': async () => createGzip(),
+    'a stream destroyed while its job runs': async () => {
+      const zip = createGzip()
+      zip.write(Buffer.alloc(3e7, 1))
+      await rounds(1)
+      zip.destroy()
+    },
+  }
+  test.each(Object.keys(zipped))('zlib: %s', async (name) => {
+    const began = performance.now()
+    expect(await overWhenSettled(zipped[name]!)).toBe(true)
+    expect(performance.now() - began).toBeLessThan(5_000) // not given up on after 20 s
+  })
+  test('reading a blob, whose reader outlives it', async () => {
+    const kept: unknown[] = [] // so that no garbage collection helps
+    let size = 0
+    const read = async (): Promise<void> => {
+      const stream = new Blob([Buffer.alloc(3e6)]).stream()
+      kept.push(stream)
+      for await (const chunk of stream) size += chunk.length
+    }
+    expect(await overWhenSettled(read)).toBe(true)
+    expect([size, kept.length]).toEqual([3e6, 1])
+  })
+
+  test('zlib: the second job of a stream that was idle', async () => {
+    let zip!: ReturnType<typeof createGzip>
+    expect(await overWhenSettled(async () => {
+      zip = createGzip().resume()
+      await new Promise((resolve) => zip.write('x', resolve))
+      await rounds(5)
+      await new Promise((resolve) => zip.write(Buffer.alloc(3e7, 1), resolve))
+    })).toBe(true)
+    let over = false
+    watch.run(() => zip.write(Buffer.alloc(3e7, 1), () => (over = true)))
+    await watch.settled()
+    expect(over).toBe(true)
+  })
+
   test.each(Object.keys(work))('%s', async (name) => {
     expect(await overWhenSettled(work[name]!)).toBe(true)
     expect(watch.problems).toEqual([])
@@ -104,7 +151,9 @@ test('what never becomes quiet is an error', async () => {
   watch = new Watch()
   watch.start()
   watch.run(spin)
-  await expect(watch.settled()).rejects.toThrow(SettleError)
+  const error = await watch.settled().catch((e: unknown) => e)
+  expect(error).toBeInstanceOf(SettleError)
+  expect(String(error)).toMatch(/still outstanding: \d+ Immediate\. Either it is still running, or Node keeps it/)
   on = false
 })
 
