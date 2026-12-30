@@ -132,7 +132,14 @@ FIXED = [
 ]
 
 # The same numbers wherever the field does not say that it is for numbers.
-NUMBERS = ["9007199254740991", "9007199254740992", "-9007199254740993", "1" + "0" * 30, "2.5", "NaN"]
+NUMBERS = [
+    "9007199254740991",
+    "9007199254740992",
+    "-9007199254740993",
+    "1" + "0" * 30,
+    "2.5",
+    "NaN",
+]
 for number in [*NUMBERS, "-Infinity"]:
     FIXED += [
         f'{{"event":"e_any","payload":{{"v":{number}}}}}',

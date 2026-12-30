@@ -353,6 +353,22 @@ describe('which speech an interruption can still take back', () => {
     expect(takenBack).toEqual([new Set([49n, 50n])])
   })
 
+  test('a Finalize that comes late forgets no later speech, and an interruption names each only once', async () => {
+    const { adapter, takenBack } = await started(new Scripted(() => generator(...line('a'))))
+    const speak = async (turn: number) => {
+      await adapter.handleFrame(message(turn))
+      await rest()
+    }
+    await speak(2)
+    await speak(3)
+    await adapter.handleFrame(finalize(2))
+    await adapter.handleFrame(finalize(1))
+    await adapter.handleFrame(interruption(3))
+    await speak(4)
+    await adapter.handleFrame(interruption(4))
+    expect(takenBack).toEqual([new Set([1n, 2n]), new Set([3n])])
+  })
+
   test('one whose Finalize overtook its text is still found', async () => {
     const brain = new Scripted(async function* (_msg, turn, session) {
       const start = new SpeechStart()
