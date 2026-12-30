@@ -3,7 +3,7 @@
  * happened to `parity/results/frames.json`. The formats are CONTRACT.md's, "Layer 3"; the judge
  * compares, this file never does.
  *
- *     node parity/runners/frames.ts [--case NAME]... [--out FILE] [--show]
+ *     node parity/runners/frames.ts [--case NAME]... [--out FILE] [--show] [--logs]
  *
  * Each case is one `runSession` over an in-memory socket, with a clock that moves only in an
  * `advance_ms` step or at the end. After each step the session settles (`settle.ts`), then the
@@ -80,12 +80,14 @@ export function readCases(dir: string): FrameCase[] {
 function unrunnable(c: FrameCase): string | null {
   const unknown = unknownActions(c.brain)
   if (unknown.length > 0) return `the scripted brain does not have: ${unknown.join(', ')}`
+  let closed = false
   for (const [i, step] of c.steps.entries()) {
     const keys = STEP_KEYS.filter((key) => step.has(key))
     if (keys.length !== 1) return `step ${i + 1}: must have exactly one of ${STEP_KEYS.join(', ')}`
-    if ((keys[0] === 'close') !== (i === c.steps.length - 1)) return '"close" must be the last step, and only that'
+    if (closed && keys[0] !== 'open' && keys[0] !== 'advance_ms') return 'after "close" only "open" and "advance_ms"'
+    closed ||= keys[0] === 'close'
   }
-  return null
+  return closed ? null : 'no step is "close"'
 }
 
 // ─── Frames, by the protobuf library and not by the SDK ───────────────────────
@@ -259,7 +261,7 @@ export function writeResults(source: string, results: CaseResult[]): string {
 
 async function main(): Promise<number> {
   const { values } = parseArgs({
-    options: { case: { type: 'string', multiple: true }, out: { type: 'string' }, show: { type: 'boolean' } },
+    options: { case: { type: 'string', multiple: true }, out: { type: 'string' }, show: { type: 'boolean' }, logs: { type: 'boolean' } },
   })
   const only = values.case
   if (only !== undefined && values.out === undefined && values.show !== true) {
@@ -268,6 +270,8 @@ async function main(): Promise<number> {
   const cases = readCases(join(BENCH, 'cases')).filter((c) => only === undefined || only.includes(c.name))
   if (cases.length === 0) throw new Error('no such case')
   const sdk = await loadSdk()
+  // What the SDK logs is no result. It fills the screen: many cases are about failures.
+  if (values.logs !== true) sdk.silence()
 
   const guard = startGuard()
   const results: CaseResult[] = []

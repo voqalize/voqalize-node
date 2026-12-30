@@ -1,0 +1,153 @@
+{
+  "name": "interruption_queued_speech",
+  "about": "Speech of three turns waits behind a socket that takes no writes when an Interruption cuts the first two (one of them had finished): the newer turn's text, and every start, end and action, still goes out. Whether the cut turns' own text does is the language's choice (Python sends it); it counts as generated either way.",
+  "brain": {
+    "message": {
+      "done": [
+        {"do": "start"},
+        {"do": "chunk", "text": "played"},
+        {"do": "gate", "name": "g1"},
+        {"do": "dispatch", "action": {"item_id": "stuck", "qty": 1}},
+        {"do": "chunk", "text": " queued"},
+        {"do": "dispatch", "action": {"item_id": "a", "qty": 1}},
+        {"do": "chunk", "text": " more"},
+        {"do": "end"}
+      ],
+      "running": [
+        {"do": "start"},
+        {"do": "chunk", "text": "second"},
+        {"do": "end"},
+        {"do": "start"},
+        {"do": "chunk", "text": "third"},
+        {"do": "dispatch", "action": {"item_id": "b", "qty": 1}},
+        {"do": "await_cut"}
+      ],
+      "new": [
+        {"do": "start"},
+        {"do": "chunk", "text": "newer"},
+        {"do": "end"}
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {"session_start": {"session_id": "s", "turn_id": 1, "wire_version": 3, "capabilities": ["CAPABILITY_SPEECH_CANCEL", "CAPABILITY_STRING_CONFIG", "CAPABILITY_TURN_STEPS", "CAPABILITY_REDIAL", "CAPABILITY_LATE"]}},
+      "expect": {
+        "log": [
+          "[session_start] called init={} capabilities=[\"late\",\"redial\",\"speech_cancel\",\"string_config\",\"turn_steps\"]",
+          "[greet] called"
+        ]
+      }
+    },
+    {
+      "send": {"user_message": {"turn_id": 2, "text": "done"}},
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "1", "turn_id": "2"}},
+          {"speech_chunk": {"speech_id": "1", "text": "played"}}
+        ],
+        "log": [
+          "[message done] called language=\"\"",
+          "[message done] start -> 1"
+        ]
+      }
+    },
+    {
+      "hold_writes": true,
+      "expect": {}
+    },
+    {
+      "open": "g1",
+      "expect": {}
+    },
+    {
+      "send": {"user_message": {"turn_id": 3, "text": "running"}},
+      "expect": {
+        "log": [
+          "[message running] called language=\"\"",
+          "[message running] start -> 2",
+          "[message running] start -> 3"
+        ]
+      }
+    },
+    {
+      "send": {"user_message": {"turn_id": 4, "text": "new"}},
+      "expect": {
+        "log": [
+          "[message new] called language=\"\"",
+          "[message new] start -> 4"
+        ]
+      }
+    },
+    {
+      "send": {"interruption": {"through_turn": 3}},
+      "expect": {
+        "log": [
+          "[message running] cut"
+        ]
+      }
+    },
+    {
+      "hold_writes": false,
+      "expect": {
+        "frames": [
+          {"rtvi": {"type": "RTVI_TYPE_UI_COMMAND", "data": "{\"command\": \"show_item\", \"payload\": {\"item_id\": \"stuck\", \"qty\": 1, \"note\": null}}", "turn_id": "2"}},
+          {"speech_chunk": {"speech_id": "1", "text": " queued"}},
+          {"rtvi": {"type": "RTVI_TYPE_UI_COMMAND", "data": "{\"command\": \"show_item\", \"payload\": {\"item_id\": \"a\", \"qty\": 1, \"note\": null}}", "turn_id": "2"}},
+          {"speech_chunk": {"speech_id": "1", "text": " more"}},
+          {"speech_end": {"speech_id": "1"}},
+          {"speech_start": {"speech_id": "2", "turn_id": "3"}},
+          {"speech_chunk": {"speech_id": "2", "text": "second"}},
+          {"speech_end": {"speech_id": "2"}},
+          {"speech_start": {"speech_id": "3", "turn_id": "3"}},
+          {"speech_chunk": {"speech_id": "3", "text": "third"}},
+          {"rtvi": {"type": "RTVI_TYPE_UI_COMMAND", "data": "{\"command\": \"show_item\", \"payload\": {\"item_id\": \"b\", \"qty\": 1, \"note\": null}}", "turn_id": "3"}},
+          {"speech_start": {"speech_id": "4", "turn_id": "4"}},
+          {"speech_chunk": {"speech_id": "4", "text": "newer"}},
+          {"speech_end": {"speech_id": "4"}}
+        ]
+      }
+    },
+    {
+      "send": {"finalize": {"speech_id": 1, "heard_text": "played"}},
+      "expect": {
+        "log": [
+          "[finalize 1] called heard=\"played\" generated=\"played queued more\" interrupted=true"
+        ]
+      }
+    },
+    {
+      "send": {"finalize": {"speech_id": 2, "heard_text": ""}},
+      "expect": {
+        "log": [
+          "[finalize 2] called heard=\"\" generated=\"second\" interrupted=true"
+        ]
+      }
+    },
+    {
+      "send": {"finalize": {"speech_id": 3, "heard_text": ""}},
+      "expect": {
+        "log": [
+          "[finalize 3] called heard=\"\" generated=\"third\" interrupted=true"
+        ]
+      }
+    },
+    {
+      "send": {"finalize": {"speech_id": 4, "heard_text": "newer"}},
+      "expect": {
+        "log": [
+          "[finalize 4] called heard=\"newer\" generated=\"newer\" interrupted=false"
+        ]
+      }
+    },
+    {
+      "close": true,
+      "expect": {
+        "log": [
+          "[session_end] called"
+        ],
+        "returned": true
+      }
+    }
+  ]
+}

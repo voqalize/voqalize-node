@@ -66,16 +66,21 @@ func TestCheck(t *testing.T) {
 	if err := ok.Check(); err != nil {
 		t.Fatal(err)
 	}
+	after := Case{Name: "x", About: "a case", Steps: []Step{{Close: true}, {Open: "g"}, {AdvanceMs: 5}}}
+	if err := after.Check(); err != nil {
+		t.Fatal(err)
+	}
 	yes := true
 	for want, c := range map[string]Case{
-		"about is empty":            {Steps: ok.Steps},
-		"not one of":                {About: "a", Invariant: "nope", Steps: ok.Steps},
-		"unknown hook":              {About: "a", Brain: Script{"bogus": {}}, Steps: ok.Steps},
-		"unknown action":            {About: "a", Brain: Script{"message": {"*": {{Do: "dance"}}}}, Steps: ok.Steps},
-		"must be {\"close\": true}": {About: "a", Steps: []Step{{Open: "g"}}},
-		"close must be the last":    {About: "a", Steps: []Step{{Close: true}, {Close: true}}},
-		"more than one action":      {About: "a", Steps: []Step{{Open: "g", HoldWrites: &yes}, {Close: true}}},
-		"ended":                     {About: "a", Ended: "crashed", Steps: ok.Steps},
+		"about is empty":               {Steps: ok.Steps},
+		"not one of":                   {About: "a", Invariant: "nope", Steps: ok.Steps},
+		"unknown hook":                 {About: "a", Brain: Script{"bogus": {}}, Steps: ok.Steps},
+		"unknown action":               {About: "a", Brain: Script{"message": {"*": {{Do: "dance"}}}}, Steps: ok.Steps},
+		"no step is {\"close\": true}": {About: "a", Steps: []Step{{Open: "g"}}},
+		"step 2: after close":          {About: "a", Steps: []Step{{Close: true}, {Close: true}}},
+		"step 3: after close":          {About: "a", Steps: []Step{{Close: true}, {Open: "g"}, {SendHex: "00"}}},
+		"more than one action":         {About: "a", Steps: []Step{{Open: "g", HoldWrites: &yes}, {Close: true}}},
+		"ended":                        {About: "a", Ended: "crashed", Steps: ok.Steps},
 	} {
 		if err := c.Check(); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("err = %v, want %q", err, want)

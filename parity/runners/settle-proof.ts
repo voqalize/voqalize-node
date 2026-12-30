@@ -10,9 +10,8 @@
 import { scrypt } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
-import { throwawaySdk } from './fake/throwaway-sdk.ts'
 import { readCase, runCase, type CaseResult, type FrameCase } from './frames.ts'
-import type { Sdk } from './scripted/sdk.ts'
+import { loadSdk, type Sdk } from './scripted/sdk.ts'
 import { SETTLE_RULE, type SettleRule } from './settle.ts'
 
 export const rounds = async (n: number): Promise<void> => {
@@ -56,11 +55,14 @@ const hidden: (() => Promise<unknown>)[] = [
   () => slowHash(2 ** 10),
 ]
 
+const sdk = await loadSdk()
+sdk.silence()
+
 /** Before every message to the brain, and in its last hook, the hidden work, each part shown. */
 const hardSdk: Sdk = {
-  ...throwawaySdk,
+  ...sdk,
   runSession: (socket, options, internals) =>
-    throwawaySdk.runSession(
+    sdk.runSession(
       socket,
       {
         ...options,

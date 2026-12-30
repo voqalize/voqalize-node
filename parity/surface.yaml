@@ -31,10 +31,10 @@ items:
   voqalize.sdk.Action: {status: differs, node: voqalize.ActionValue, reason: "a value made by a function from defineAction, not a subclass: TypeScript's types are gone at run time"}
   voqalize.sdk.Action.to_payload: {status: differs, node: voqalize.ActionValue.payload, reason: "the fields as a property: an action is already the plain value the app receives", kind_ok: "a value has no methods: its payload is a property"}
   voqalize.sdk.AppEvent: {status: differs, node: voqalize.AppEvent, reason: "what AppEvents.parse returns: the event's name and its payload. A brain declares one with defineEvent, not with a subclass"}
-  voqalize.sdk.AppEvents: {status: pending, phase: 1, node: voqalize.AppEvents, reason: "made from the values defineEvent returns, not from classes"}
-  voqalize.sdk.AppEvents.__iter__: {status: pending, phase: 1, node: "voqalize.AppEvents.[Symbol.iterator]", reason: "gives the values defineEvent returned; Python gives the classes"}
-  voqalize.sdk.AppEvents.__len__: {status: pending, phase: 1, node: voqalize.AppEvents.size, kind_ok: "size is a property, as on Map and Set"}
-  voqalize.sdk.AppEvents.parse: {status: pending, phase: 1, node: voqalize.AppEvents.parse, reason: "returns {event, payload} or null, and follows the schema strictly: \"5\" is not 5. It does not read the deprecated client-message form"}
+  voqalize.sdk.AppEvents: {status: differs, node: voqalize.AppEvents, reason: "made from the values defineEvent returns, not from classes"}
+  voqalize.sdk.AppEvents.__iter__: {status: differs, node: "voqalize.AppEvents.[Symbol.iterator]", reason: "gives the values defineEvent returned; Python gives the classes"}
+  voqalize.sdk.AppEvents.__len__: {status: same, node: voqalize.AppEvents.size, kind_ok: "size is a property, as on Map and Set"}
+  voqalize.sdk.AppEvents.parse: {status: differs, node: voqalize.AppEvents.parse, reason: "returns {event, payload} or null, and follows the schema strictly: \"5\" is not 5. It refuses a whole number above 2^53, and NaN or an infinity in a number field. The log gives the field and the reason, and never the value. It does not read the deprecated client-message form"}
   voqalize.sdk.Brain: {status: same, node: voqalize.Brain}
   voqalize.sdk.Brain.greet: {status: same, node: voqalize.Brain.greet}
   voqalize.sdk.Brain.on_error: {status: same, node: voqalize.Brain.onError}
@@ -96,15 +96,15 @@ items:
   voqalize.sdk.Session.can_late: {status: same, node: voqalize.Session.canLate}
   voqalize.sdk.Session.can_redial: {status: same, node: voqalize.Session.canRedial}
   voqalize.sdk.Session.can_report_steps: {status: same, node: voqalize.Session.canReportSteps}
-  voqalize.sdk.Session.cancel_speech: {status: pending, phase: 1, node: voqalize.Session.cancelSpeech}
+  voqalize.sdk.Session.cancel_speech: {status: same, node: voqalize.Session.cancelSpeech}
   voqalize.sdk.Session.capabilities: {status: same, node: voqalize.Session.capabilities}
-  voqalize.sdk.Session.configure: {status: pending, phase: 1, node: voqalize.Session.configure}
-  voqalize.sdk.Session.dispatch: {status: pending, phase: 1, node: voqalize.Session.dispatch}
-  voqalize.sdk.Session.end: {status: pending, phase: 1, node: voqalize.Session.end}
+  voqalize.sdk.Session.configure: {status: differs, node: voqalize.Session.configure, reason: "true for a whole number is refused; Python takes it as 1"}
+  voqalize.sdk.Session.dispatch: {status: same, node: voqalize.Session.dispatch}
+  voqalize.sdk.Session.end: {status: same, node: voqalize.Session.end}
   voqalize.sdk.Session.id: {status: same, node: voqalize.Session.id}
   voqalize.sdk.Session.init: {status: differs, node: voqalize.Session.init, reason: "every list is refused as init; Python's dict() takes an empty list and a list of pairs"}
-  voqalize.sdk.Session.report_step: {status: pending, phase: 1, node: voqalize.Session.reportStep}
-  voqalize.sdk.Session.send_rtvi: {status: pending, phase: 1, node: voqalize.Session.sendRtvi}
+  voqalize.sdk.Session.report_step: {status: differs, node: voqalize.Session.reportStep, reason: "a step with true for a whole number is logged and not sent; Python takes it as 1"}
+  voqalize.sdk.Session.send_rtvi: {status: same, node: voqalize.Session.sendRtvi}
   voqalize.sdk.SessionRejected: {status: same, node: voqalize.SessionRejected}
   voqalize.sdk.Speech: {status: same, node: voqalize.Speech}
   voqalize.sdk.SpeechChunk: {status: same, node: voqalize.SpeechChunk}
@@ -147,7 +147,7 @@ items:
   voqalize.sdk.brain.REQUEST_TIMEOUT_S: {status: differs, node: voqalize.REQUEST_TIMEOUT_MS, reason: "milliseconds; Python has float seconds"}
   voqalize.sdk.brain._BrainAdapter: {status: left_out, reason: "private in Python: listed because Session's constructor takes it, and only the SDK makes a Session"}
   voqalize.sdk.cli: {status: left_out, reason: "the function behind Python's console script. Node's command is a file that package.json names"}
-  voqalize.sdk.configure_logging: {status: pending, phase: 1, node: voqalize.configureLogging, reason: "configures the SDK's own logger; loguru is a Python library"}
+  voqalize.sdk.configure_logging: {status: differs, node: voqalize.configureLogging, reason: "configures the SDK's own logger; loguru is a Python library"}
   voqalize.sdk.engine: {status: left_out, reason: "undocumented in Python, the queues and the runner of a session, internal in Node"}
   voqalize.sdk.engine.DEFAULT_BULK_MAXSIZE: {status: left_out, reason: "undocumented in Python, the queues and the runner of a session, internal in Node"}
   voqalize.sdk.engine.DEFAULT_PRIORITY_MAXSIZE: {status: left_out, reason: "undocumented in Python, the queues and the runner of a session, internal in Node"}
@@ -179,16 +179,16 @@ items:
   voqalize.sdk.outbound.CortexAgent.run: {status: left_out, reason: "undocumented in Python, the connection behind serve, internal in Node"}
   voqalize.sdk.outbound.CortexAgent.signal_ready: {status: left_out, reason: "undocumented in Python, the connection behind serve, internal in Node"}
   voqalize.sdk.outbound.CortexAgent.version: {status: left_out, reason: "undocumented in Python, the connection behind serve, internal in Node"}
-  voqalize.sdk.run_session: {status: pending, phase: 1, node: voqalize.runSession, reason: "brain is a function that gets the verified identity, never a class; expectAgent is required when a token is checked; the socket may be one from ws; it returns once closing is complete"}
-  voqalize.sdk.serve: {status: pending, phase: 1, node: voqalize.serve, reason: "brain is a function, never a class; a signal stops it; the options are an object, and the compiler wants exactly one of apiKey and authorizationProvider"}
+  voqalize.sdk.run_session: {status: differs, node: voqalize.runSession, reason: "brain is a function that gets the verified identity, never a class; expectAgent is required when a token is checked; the socket may be one from ws; it returns once closing is complete; refuses a token whose JSON is in UTF-16 or UTF-32 or nested thousands of levels deep, and a key marked for RSA-PSS"}
+  voqalize.sdk.serve: {status: differs, node: voqalize.serve, reason: "brain is a function, never a class; a signal stops it; the options are an object, and the compiler wants exactly one of apiKey and authorizationProvider"}
   voqalize.sdk.session: {status: differs, node: voqalize, reason: "how Python lays out its files; its names are in voqalize"}
   voqalize.sdk.session.BRAIN_AUDIENCE: {status: same, node: voqalize.BRAIN_AUDIENCE}
   voqalize.sdk.session.key_id: {status: left_out, reason: "undocumented in Python, a helper of the token check"}
   voqalize.sdk.session.normalize_keys: {status: left_out, reason: "undocumented in Python, a helper of the token check"}
   voqalize.sdk.session.serve_channel: {status: left_out, reason: "undocumented in Python, runs a session with no token check, for the test host"}
   voqalize.sdk.session.session_id_bytes: {status: left_out, reason: "undocumented in Python, a helper of the outbound connection"}
-  voqalize.sdk.session.verify_token: {status: pending, phase: 1, node: voqalize.verifyToken}
-  voqalize.sdk.session_context: {status: pending, phase: 1, node: voqalize.sessionContext, reason: "runs a function inside the context; Python has a with block"}
+  voqalize.sdk.session.verify_token: {status: differs, node: voqalize.verifyToken, reason: "refuses a token whose JSON is in UTF-16 or UTF-32 or nested thousands of levels deep, and a key marked for RSA-PSS, and logs why"}
+  voqalize.sdk.session_context: {status: differs, node: voqalize.sessionContext, reason: "runs a function inside the context; Python has a with block"}
 
   # --- voqalize.sdk.wire ---
   voqalize.sdk.wire: {status: same, node: voqalize/wire}
@@ -237,11 +237,11 @@ items:
   voqalize.sdk.wire.LateConfig.enabled: {status: same, node: voqalize.LateConfig.enabled}
   voqalize.sdk.wire.LateConfig.text: {status: same, node: voqalize.LateConfig.text}
   voqalize.sdk.wire.MalformedFrameError: {status: same, node: voqalize/wire.MalformedFrameError}
-  voqalize.sdk.wire.MultiplexedWire: {status: pending, phase: 1, node: voqalize/wire.MultiplexedWire}
-  voqalize.sdk.wire.MultiplexedWire.close: {status: pending, phase: 1, node: voqalize/wire.MultiplexedWire.close}
-  voqalize.sdk.wire.MultiplexedWire.recv: {status: pending, phase: 1, node: voqalize/wire.MultiplexedWire.recv}
-  voqalize.sdk.wire.MultiplexedWire.send: {status: pending, phase: 1, node: voqalize/wire.MultiplexedWire.send}
-  voqalize.sdk.wire.MultiplexedWire.start: {status: pending, phase: 1, node: voqalize/wire.MultiplexedWire.start}
+  voqalize.sdk.wire.MultiplexedWire: {status: same, node: voqalize/wire.MultiplexedWire}
+  voqalize.sdk.wire.MultiplexedWire.close: {status: same, node: voqalize/wire.MultiplexedWire.close}
+  voqalize.sdk.wire.MultiplexedWire.recv: {status: same, node: voqalize/wire.MultiplexedWire.recv}
+  voqalize.sdk.wire.MultiplexedWire.send: {status: same, node: voqalize/wire.MultiplexedWire.send}
+  voqalize.sdk.wire.MultiplexedWire.start: {status: same, node: voqalize/wire.MultiplexedWire.start}
   voqalize.sdk.wire.PermanentClose: {status: same, node: voqalize/wire.PermanentClose}
   voqalize.sdk.wire.PermanentClose.code: {status: same, node: voqalize/wire.PermanentClose.code}
   voqalize.sdk.wire.PermanentClose.reason: {status: same, node: voqalize/wire.PermanentClose.reason}
@@ -301,11 +301,11 @@ items:
   voqalize.sdk.wire.UserMessageFrame.turn_id: {status: differs, node: voqalize/wire.UserMessageFrame.turnId, reason: "a bigint: the wire carries unsigned 64-bit ids, which a number would round"}
   voqalize.sdk.wire.Voice: {status: left_out, reason: "deprecated: a voice is its id, a string. The codec still reads the old field"}
   voqalize.sdk.wire.WIRE_VERSION: {status: same, node: voqalize/wire.WIRE_VERSION}
-  voqalize.sdk.wire.Wire: {status: pending, phase: 1, node: voqalize/wire.Wire}
-  voqalize.sdk.wire.Wire.close: {status: pending, phase: 1, node: voqalize/wire.Wire.close}
-  voqalize.sdk.wire.Wire.recv: {status: pending, phase: 1, node: voqalize/wire.Wire.recv}
-  voqalize.sdk.wire.Wire.send: {status: pending, phase: 1, node: voqalize/wire.Wire.send}
-  voqalize.sdk.wire.Wire.start: {status: pending, phase: 1, node: voqalize/wire.Wire.start}
+  voqalize.sdk.wire.Wire: {status: same, node: voqalize/wire.Wire}
+  voqalize.sdk.wire.Wire.close: {status: same, node: voqalize/wire.Wire.close}
+  voqalize.sdk.wire.Wire.recv: {status: same, node: voqalize/wire.Wire.recv}
+  voqalize.sdk.wire.Wire.send: {status: same, node: voqalize/wire.Wire.send}
+  voqalize.sdk.wire.Wire.start: {status: same, node: voqalize/wire.Wire.start}
   voqalize.sdk.wire.WireClosed: {status: same, node: voqalize/wire.WireClosed}
   voqalize.sdk.wire.WireConfig: {status: same, node: voqalize/wire.WireConfig}
   voqalize.sdk.wire.WireConfig.backoff_jitter: {status: same, node: voqalize/wire.WireConfig.backoffJitter}
@@ -317,9 +317,9 @@ items:
   voqalize.sdk.wire.WireConfig.max_backoff_seconds: {status: differs, node: voqalize/wire.WireConfig.maxBackoffMs, reason: "milliseconds; Python has float seconds"}
   voqalize.sdk.wire.WireConfig.url: {status: same, node: voqalize/wire.WireConfig.url}
   voqalize.sdk.wire.WireSerializer: {status: same, node: voqalize/wire.WireSerializer}
-  voqalize.sdk.wire.WireSerializer.deserialize: {status: pending, phase: 1, node: voqalize/wire.WireSerializer.deserialize, reason: "waits for nothing, so it returns the value and not a promise"}
-  voqalize.sdk.wire.WireSerializer.deserialize_message: {status: pending, phase: 1, node: voqalize/wire.WireSerializer.deserializeMessage, reason: "waits for nothing, so it returns the value and not a promise"}
-  voqalize.sdk.wire.WireSerializer.serialize: {status: pending, phase: 1, node: voqalize/wire.WireSerializer.serialize, reason: "waits for nothing, so it returns the value and not a promise"}
+  voqalize.sdk.wire.WireSerializer.deserialize: {status: differs, node: voqalize/wire.WireSerializer.deserialize, reason: "waits for nothing, so it returns the value and not a promise; refuses JSON nested thousands of levels deep, sooner than Python when it holds NaN or an infinity"}
+  voqalize.sdk.wire.WireSerializer.deserialize_message: {status: differs, node: voqalize/wire.WireSerializer.deserializeMessage, reason: "waits for nothing, so it returns the value and not a promise; refuses JSON nested thousands of levels deep, sooner than Python when it holds NaN or an infinity"}
+  voqalize.sdk.wire.WireSerializer.serialize: {status: differs, node: voqalize/wire.WireSerializer.serialize, reason: "waits for nothing, so it returns the value and not a promise; refuses true for a whole number, and JSON nested thousands of levels deep"}
   voqalize.sdk.wire.frames: {status: differs, node: voqalize/wire, reason: "how Python lays out its files; its names are in voqalize/wire"}
   voqalize.sdk.wire.frames.PATIENCE_MAX: {status: same, node: voqalize/wire.PATIENCE_MAX}
   voqalize.sdk.wire.frames.PATIENCE_MIN: {status: same, node: voqalize/wire.PATIENCE_MIN}
@@ -827,11 +827,11 @@ items:
   voqalize.conformance.ConformanceBrain.messages: {status: same, node: voqalize/conformance.ConformanceBrain.messages}
   voqalize.conformance.ConformanceBrain.on_error: {status: same, node: voqalize/conformance.ConformanceBrain.onError}
   voqalize.conformance.ConformanceBrain.on_finalize: {status: same, node: voqalize/conformance.ConformanceBrain.onFinalize}
-  voqalize.conformance.ConformanceBrain.on_rtvi: {status: pending, phase: 3, node: voqalize/conformance.ConformanceBrain.onRtvi}
+  voqalize.conformance.ConformanceBrain.on_rtvi: {status: same, node: voqalize/conformance.ConformanceBrain.onRtvi}
   voqalize.conformance.ConformanceBrain.on_session_end: {status: same, node: voqalize/conformance.ConformanceBrain.onSessionEnd}
   voqalize.conformance.ConformanceBrain.on_session_start: {status: same, node: voqalize/conformance.ConformanceBrain.onSessionStart}
-  voqalize.conformance.ConformanceBrain.on_user_idle: {status: pending, phase: 3, node: voqalize/conformance.ConformanceBrain.onUserIdle, reason: "takes a third argument, turn: its signal aborts on an interruption, because JavaScript cannot stop code that waits"}
-  voqalize.conformance.ConformanceBrain.on_user_message: {status: pending, phase: 3, node: voqalize/conformance.ConformanceBrain.onUserMessage, reason: "takes a third argument, turn: its signal aborts on an interruption, because JavaScript cannot stop code that waits"}
+  voqalize.conformance.ConformanceBrain.on_user_idle: {status: differs, node: voqalize/conformance.ConformanceBrain.onUserIdle, reason: "takes a third argument, turn: its signal aborts on an interruption, because JavaScript cannot stop code that waits"}
+  voqalize.conformance.ConformanceBrain.on_user_message: {status: differs, node: voqalize/conformance.ConformanceBrain.onUserMessage, reason: "takes a third argument, turn: its signal aborts on an interruption, because JavaScript cannot stop code that waits"}
   voqalize.conformance.ConformanceBrain.session: {status: differs, node: voqalize/conformance.ConformanceBrain.session, reason: "read before the call started, its error says constructor where Python's says __init__"}
   voqalize.conformance.ConformanceError: {status: same, node: voqalize/conformance.ConformanceError}
   voqalize.conformance.DirectConnection: {status: pending, phase: 3, node: voqalize/conformance.DirectConnection}
@@ -962,17 +962,17 @@ items:
   voqalize.conformance.reference.CANCEL_OPENING: {status: same, node: voqalize/conformance.CANCEL_OPENING}
   voqalize.conformance.reference.CANCEL_PREFIX: {status: same, node: voqalize/conformance.CANCEL_PREFIX}
   voqalize.conformance.reference.COUNT_SLOWLY: {status: same, node: voqalize/conformance.COUNT_SLOWLY}
-  voqalize.conformance.reference.ConformanceState: {status: pending, phase: 3, node: voqalize/conformance.ConformanceState, kind_ok: "the type, and the function of its name that makes one"}
-  voqalize.conformance.reference.ConformanceState.app_messages: {status: pending, phase: 3, node: voqalize/conformance.ConformanceState.appMessages}
-  voqalize.conformance.reference.ConformanceState.cancelled: {status: pending, phase: 3, node: voqalize/conformance.ConformanceState.cancelled}
-  voqalize.conformance.reference.ConformanceState.messages: {status: pending, phase: 3, node: voqalize/conformance.ConformanceState.messages}
-  voqalize.conformance.reference.ConformanceState.to_payload: {status: pending, phase: 3, node: voqalize/conformance.ConformanceState.payload, reason: "the fields as a property: an action is already the plain value the app receives", kind_ok: "a value has no methods: its payload is a property"}
+  voqalize.conformance.reference.ConformanceState: {status: same, node: voqalize/conformance.ConformanceState, kind_ok: "the type, and the function of its name that makes one"}
+  voqalize.conformance.reference.ConformanceState.app_messages: {status: same, node: voqalize/conformance.ConformanceState.appMessages}
+  voqalize.conformance.reference.ConformanceState.cancelled: {status: same, node: voqalize/conformance.ConformanceState.cancelled}
+  voqalize.conformance.reference.ConformanceState.messages: {status: same, node: voqalize/conformance.ConformanceState.messages}
+  voqalize.conformance.reference.ConformanceState.to_payload: {status: differs, node: voqalize/conformance.ConformanceState.payload, reason: "the fields as a property: an action is already the plain value the app receives", kind_ok: "a value has no methods: its payload is a property"}
   voqalize.conformance.reference.DO_PREFIX: {status: same, node: voqalize/conformance.DO_PREFIX}
   voqalize.conformance.reference.GREETING_TEXT: {status: same, node: voqalize/conformance.GREETING_TEXT}
   voqalize.conformance.reference.IDLE_NUDGE: {status: same, node: voqalize/conformance.IDLE_NUDGE}
-  voqalize.conformance.reference.OpenPanel: {status: pending, phase: 3, node: voqalize/conformance.OpenPanel, kind_ok: "the type, and the function of its name that makes one"}
-  voqalize.conformance.reference.OpenPanel.foo: {status: pending, phase: 3, node: voqalize/conformance.OpenPanel.foo}
-  voqalize.conformance.reference.OpenPanel.to_payload: {status: pending, phase: 3, node: voqalize/conformance.OpenPanel.payload, reason: "the fields as a property: an action is already the plain value the app receives", kind_ok: "a value has no methods: its payload is a property"}
+  voqalize.conformance.reference.OpenPanel: {status: same, node: voqalize/conformance.OpenPanel, kind_ok: "the type, and the function of its name that makes one"}
+  voqalize.conformance.reference.OpenPanel.foo: {status: same, node: voqalize/conformance.OpenPanel.foo}
+  voqalize.conformance.reference.OpenPanel.to_payload: {status: differs, node: voqalize/conformance.OpenPanel.payload, reason: "the fields as a property: an action is already the plain value the app receives", kind_ok: "a value has no methods: its payload is a property"}
   voqalize.conformance.reference.RAISE: {status: same, node: voqalize/conformance.RAISE}
   voqalize.conformance.reference.ReferenceBrainFault: {status: same, node: voqalize/conformance.ReferenceBrainFault}
   voqalize.conformance.reference.SAY_PREFIX: {status: same, node: voqalize/conformance.SAY_PREFIX}
@@ -1021,7 +1021,7 @@ items:
   "cli:python -m voqalize.conformance --reference": {status: pending, phase: 3, node: cli:voqalize conformance --reference}
   "cli:python -m voqalize.conformance --self-test": {status: pending, phase: 3, node: cli:voqalize conformance --self-test}
   "cli:python -m voqalize.conformance --timeout": {status: pending, phase: 3, node: cli:voqalize conformance --timeout}
-  cli:voqalize: {status: pending, phase: 1, node: cli:voqalize}
+  cli:voqalize: {status: same, node: cli:voqalize}
   "cli:voqalize stage": {status: pending, phase: 2, node: cli:voqalize stage}
   "cli:voqalize stage check": {status: pending, phase: 2, node: cli:voqalize stage check}
   "cli:voqalize stage check --budget": {status: pending, phase: 2, node: cli:voqalize stage check --budget}
@@ -1035,15 +1035,15 @@ items:
   "cli:voqalize stage gen <spec>": {status: pending, phase: 2, node: "cli:voqalize stage gen <spec>"}
   "cli:voqalize stage schema": {status: pending, phase: 2, node: cli:voqalize stage schema}
   "cli:voqalize stage schema --out": {status: pending, phase: 2, node: cli:voqalize stage schema --out}
-  "cli:voqalize types": {status: pending, phase: 1, node: cli:voqalize types, reason: "reads defineAction and defineEvent values from a JavaScript or TypeScript module"}
-  "cli:voqalize types --event-union-name": {status: pending, phase: 1, node: cli:voqalize types --event-union-name}
-  "cli:voqalize types --out": {status: pending, phase: 1, node: cli:voqalize types --out}
+  "cli:voqalize types": {status: differs, node: cli:voqalize types, reason: "reads defineAction and defineEvent values from a JavaScript or TypeScript module"}
+  "cli:voqalize types --event-union-name": {status: same, node: cli:voqalize types --event-union-name}
+  "cli:voqalize types --out": {status: same, node: cli:voqalize types --out}
   "cli:voqalize types --scene": {status: pending, phase: 2, node: cli:voqalize types --scene, reason: "writes the spec as a Node brain's module, like stage gen --brain; Python writes Python"}
-  "cli:voqalize types --union-name": {status: pending, phase: 1, node: cli:voqalize types --union-name}
-  "cli:voqalize types <module>": {status: pending, phase: 1, node: "cli:voqalize types <module>", reason: "reads defineAction and defineEvent values from a JavaScript or TypeScript module"}
+  "cli:voqalize types --union-name": {status: same, node: cli:voqalize types --union-name}
+  "cli:voqalize types <module>": {status: differs, node: "cli:voqalize types <module>", reason: "reads defineAction and defineEvent values from a JavaScript or TypeScript module"}
 
 node_only:
-  voqalize.attach: {phase: 1, reason: "runs the brain on the customer's own HTTP server: node:http, Express, Fastify or Hono"}
+  voqalize.attach: {reason: "runs the brain on the customer's own HTTP server: node:http, Express, Fastify or Hono"}
   voqalize.AttachOptions: {reason: "the options of attach. Its signal ends the calls when the server shuts down"}
   voqalize.RunSessionOptions: {reason: "the options of a function that takes keywords in Python"}
   voqalize.ServeOptions: {reason: "the options of a function that takes keywords in Python"}
@@ -1051,16 +1051,16 @@ node_only:
   voqalize.Speaking: {reason: "what a speaking callback may return: speech to step through, or a promise when it never speaks"}
   voqalize.Identity: {reason: "the verified agent of a call, which the brain function gets"}
   voqalize.BrainFactory: {reason: "the type of the brain function: a fresh brain for each session"}
-  voqalize.defineAction: {phase: 1, reason: "declares an action from a written name and a schema: bundlers rename classes"}
+  voqalize.defineAction: {reason: "declares an action from a written name and a schema: bundlers rename classes"}
   voqalize.ActionDefinition: {reason: "the type of what defineAction returns"}
-  voqalize.defineEvent: {phase: 1, reason: "declares an event of the page from a written name and a schema"}
+  voqalize.defineEvent: {reason: "declares an event of the page from a written name and a schema"}
   voqalize.EventDefinition: {reason: "the type of what defineEvent returns"}
   voqalize.Schema: {reason: "a schema of any library with Standard Schema and Standard JSON Schema: our own type, so that the package needs no third dependency"}
   voqalize.SessionSocket: {reason: "what runSession needs of a WebSocket, so that the types of ws are no part of ours"}
   voqalize.TimeoutError: {reason: "Python raises the built-in TimeoutError; JavaScript has none"}
   voqalize.Session.initJson: {reason: "the raw text of init, for whole numbers above 2^53"}
   voqalize/wire.SessionStartFrame.initJson: {reason: "the raw text of init, for whole numbers above 2^53"}
-  voqalize.Session.background: {phase: 1, reason: "takes a promise nobody waits for: an error in it is logged, and never ends the process"}
+  voqalize.Session.background: {reason: "takes a promise nobody waits for: an error in it is logged, and never ends the process"}
   voqalize.ActionValue.command: {reason: "the name the app receives; Python keeps it on the class"}
   voqalize.AppEvent.event: {reason: "the parts of a parsed event: its name, to switch on, and its payload"}
   voqalize.AppEvent.payload: {reason: "the parts of a parsed event: its name, to switch on, and its payload"}
@@ -1116,7 +1116,7 @@ node_only:
   voqalize/stage.StageCue.command: {phase: 2, reason: "the name on the wire, written out: Python takes it from the class name"}
   voqalize/stage.StageMove.type: {phase: 2, reason: "says that this is an action: Node tells objects apart by a tag"}
   voqalize/stage.StageMove.command: {phase: 2, reason: "the name on the wire, written out: Python takes it from the class name"}
-  voqalize/conformance.ConformanceState.type: {phase: 3, reason: "says that this is an action: Node tells objects apart by a tag"}
-  voqalize/conformance.ConformanceState.command: {phase: 3, reason: "the name on the wire, written out: Python takes it from the class name"}
-  voqalize/conformance.OpenPanel.type: {phase: 3, reason: "says that this is an action: Node tells objects apart by a tag"}
-  voqalize/conformance.OpenPanel.command: {phase: 3, reason: "the name on the wire, written out: Python takes it from the class name"}
+  voqalize/conformance.ConformanceState.type: {reason: "says that this is an action: Node tells objects apart by a tag"}
+  voqalize/conformance.ConformanceState.command: {reason: "the name on the wire, written out: Python takes it from the class name"}
+  voqalize/conformance.OpenPanel.type: {reason: "says that this is an action: Node tells objects apart by a tag"}
+  voqalize/conformance.OpenPanel.command: {reason: "the name on the wire, written out: Python takes it from the class name"}

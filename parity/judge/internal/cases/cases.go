@@ -206,6 +206,7 @@ func (c Case) Check() error {
 	if len(c.Steps) == 0 {
 		return fmt.Errorf("no steps")
 	}
+	closed := false
 	for i, s := range c.Steps {
 		switch s.Action() {
 		case "":
@@ -213,12 +214,13 @@ func (c Case) Check() error {
 		case "(several)":
 			return fmt.Errorf("step %d: more than one action", i+1)
 		}
-		if s.Close && i != len(c.Steps)-1 {
-			return fmt.Errorf("step %d: close must be the last step", i+1)
+		if closed && s.Open == "" && s.AdvanceMs == 0 {
+			return fmt.Errorf("step %d: after close only open and advance_ms", i+1)
 		}
+		closed = closed || s.Close
 	}
-	if !c.Steps[len(c.Steps)-1].Close {
-		return fmt.Errorf("the last step must be {\"close\": true}")
+	if !closed {
+		return fmt.Errorf("no step is {\"close\": true}")
 	}
 	return nil
 }

@@ -1,0 +1,40 @@
+{
+  "name": "app_events_whole_float",
+  "about": "A whole number that the app sent as 2.0 is read as the int, as pydantic does by default.",
+  "brain": {
+    "rtvi": {
+      "*": [
+        {"do": "parse_app_event"}
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {"session_start": {"session_id": "s", "turn_id": 1, "wire_version": 3, "capabilities": ["CAPABILITY_SPEECH_CANCEL", "CAPABILITY_STRING_CONFIG", "CAPABILITY_TURN_STEPS", "CAPABILITY_REDIAL", "CAPABILITY_LATE"]}},
+      "expect": {
+        "log": [
+          "[session_start] called init={} capabilities=[\"late\",\"redial\",\"speech_cancel\",\"string_config\",\"turn_steps\"]",
+          "[greet] called"
+        ]
+      }
+    },
+    {
+      "send": {"rtvi": {"type": "RTVI_TYPE_UI_EVENT", "data": "{\"event\": \"quantity_set\", \"payload\": {\"item_id\": \"a\", \"quantity\": 2.0}}", "id": "2"}},
+      "expect": {
+        "log": [
+          "[rtvi 2] called type=ui-event data={\"event\":\"quantity_set\",\"payload\":{\"item_id\":\"a\",\"quantity\":2.0}}",
+          "[rtvi 2] app_event quantity_set {\"item_id\":\"a\",\"quantity\":2}"
+        ]
+      }
+    },
+    {
+      "close": true,
+      "expect": {
+        "log": [
+          "[session_end] called"
+        ],
+        "returned": true
+      }
+    }
+  ]
+}

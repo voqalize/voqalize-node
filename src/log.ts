@@ -1,4 +1,11 @@
-import { notImplemented } from './internal/not-implemented.ts'
+import process from 'node:process'
+import { currentCall, runInCall } from './internal/context.ts'
+import { errorText, setLogSink, type LogRecord } from './internal/logger.ts'
+import { pyRepr } from './internal/py-repr.ts'
+import { systemClock } from './internal/system-clock.ts'
+
+/** Python's levels, loguru's numbers. The SDK writes DEBUG, INFO, WARNING and ERROR. */
+const LEVELS = { TRACE: 5, DEBUG: 10, INFO: 20, SUCCESS: 25, WARNING: 30, ERROR: 40, CRITICAL: 50 }
 
 /**
  * Sets what the SDK writes to its log. It affects the SDK's own lines only, never your logger.
@@ -6,14 +13,42 @@ import { notImplemented } from './internal/not-implemented.ts'
  * Voqalize's own logs use.
  */
 export function configureLogging(
-  _options: {
+  options: {
     /** The least serious line to write. `'INFO'` by default. What callers say is at `'DEBUG'`. */
     readonly level?: 'TRACE' | 'DEBUG' | 'INFO' | 'SUCCESS' | 'WARNING' | 'ERROR' | 'CRITICAL' | undefined
     /** One JSON object per line. False by default. */
     readonly jsonLogs?: boolean | undefined
   } = {},
 ): void {
-  notImplemented('configureLogging', 1)
+  const { level = 'INFO', jsonLogs = false } = options
+  if (!Object.hasOwn(LEVELS, level)) throw new RangeError(`Level ${pyRepr(String(level))} does not exist`)
+  const least = LEVELS[level]
+  const format = jsonLogs ? asJson : asText
+  setLogSink((record) => {
+    if (LEVELS[record.level] >= least) process.stderr.write(`${format(record, new Date(systemClock.wall()))}\n`)
+  })
+}
+
+function asText({ level, message, error, call }: LogRecord, time: Date): string {
+  const two = (n: number): string => String(n).padStart(2, '0')
+  const clock = `${two(time.getHours())}:${two(time.getMinutes())}:${two(time.getSeconds())}.${String(time.getMilliseconds()).padStart(3, '0')}`
+  const more = error === undefined ? '' : `\n${errorText(error)}`
+  return `${clock} ${level.padEnd(8)} ${call?.sessionId ?? '-'} ${message}${more}`
+}
+
+/** The names are those of Voqalize's own logs, so that one search finds the lines of a call in both. */
+function asJson({ level, message, error, call }: LogRecord, time: Date): string {
+  return JSON.stringify({
+    timestamp: time.toISOString(),
+    level,
+    message,
+    logger: 'voqalize',
+    service: 'brain',
+    session_id: call?.sessionId ?? '-',
+    agent_id: call?.agentId || undefined,
+    exception: error instanceof Error ? errorText(error) : undefined,
+    fields: error === undefined || error instanceof Error ? undefined : { detail: errorText(error) },
+  })
 }
 
 /**
@@ -21,9 +56,18 @@ export function configureLogging(
  * Your callbacks already run like this; use it for work on a call that begins elsewhere.
  */
 export function sessionContext<T>(
-  _sessionId: string,
-  _fn: () => T,
-  _options: { readonly agentId?: string | undefined } = {},
+  sessionId: string,
+  fn: () => T,
+  options: { readonly agentId?: string | undefined } = {},
 ): T {
-  return notImplemented('sessionContext', 1)
+  const call = currentCall()
+  return runInCall(
+    {
+      sessionId,
+      agentId: options.agentId || (call?.agentId ?? null),
+      turnId: call?.turnId ?? null,
+      turn: call?.turn ?? null,
+    },
+    fn,
+  )
 }

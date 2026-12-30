@@ -100,7 +100,9 @@ or `…At` form with `systemClock`. `serve` also takes `random` for the jitter.
 ### Connection (`internal/connection.ts`)
 
 One open socket. `open(handlers)` is called before any `await`. `message(null)` is a text message: it is logged and
-skipped. `closed()` comes once. `bufferedAmount` is 0 for a `Channel`, whose `send` waits instead. Tests of Turns and
+skipped. `closed()` comes once. For a `Channel`, `bufferedAmount` is `Infinity` while a `send` has not settled and 0 otherwise:
+it takes one message at a time, and the rest stays where it can be taken back. `SocketWriter` looks again whenever a `send`
+settles; one that rejects means the socket is gone, and nothing more is written, as in Python. Tests of Turns and
 Hosting write a fake of this interface; `parity/runners/fake/socket.ts` is a fake of `ws` itself.
 
 ### Lanes, runner, writer (`internal/{lanes,runner,writer}.ts`)
@@ -193,8 +195,9 @@ the first connection `serve` rejects with it; on a later one Python logs `wire.r
   Schema, in its order. A field that the schema does not have is refused, and so are `Map`, `Set`, `bigint`, functions and
   numbers that are not finite.
 - `AppEvents.parse` refuses an event with unknown top-level fields itself, by the same field list, as Python does: a plain
-  `z.object` is enough. Deeper unknown fields are the schema's business. It never throws; it logs why, with the values at
-  DEBUG only.
+  `z.object` is enough. Deeper unknown fields are the schema's business. It never throws. It logs the field's path and
+  the SDK's own reason, and at no level a value, nor what the schema library says, which may quote one. Whole numbers beyond
+  2^53 in a field for whole numbers, and NaN and the infinities in a number field, are refused before the library sees them.
 - A schema whose `validate` returns a promise is refused with a `TypeError`, by `defineAction` when called and by `parse`
   with a logged line.
 
@@ -309,7 +312,6 @@ map gives the kit phase 3.
 
 `parity/runners/scripted/sdk.ts` gives the runners the SDK in `src/`. Until the bodies are there, `wire.ts` and
 `frames.ts` run and record failures. Remove a layer's `pending` in `parity/differs.yaml` when its results are the same.
-`parity/runners/fake/throwaway-*.ts` proves the runners without the SDK; it goes when the SDK passes.
 
 ## Open questions
 

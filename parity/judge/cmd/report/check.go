@@ -108,6 +108,8 @@ type Result struct {
 	// many cases RuleJSONText made the same.
 	Rules         []string
 	JSONTextCases int
+	// CaseJSONText is the same count for the cases of layer 3.
+	CaseJSONText int
 	// Verdicts is each item's result, by layer key and id (-verdicts).
 	Verdicts map[string]map[string]string
 

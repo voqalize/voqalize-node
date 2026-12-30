@@ -1,6 +1,6 @@
 {
   "name": "app_events_lax_numbers",
-  "about": "Payload values are validated as pydantic does by default (lax): a whole number sent as a string or as 2.0 is read as the int; a fraction or a non-number string is no event.",
+  "about": "Payload values are validated as pydantic does by default (lax): a whole number sent as a string is read as the int; a fraction or a non-number string is no event. 2.0 is in app_events_whole_float.",
   "brain": {
     "rtvi": {
       "*": [
@@ -24,15 +24,6 @@
         "log": [
           "[rtvi 1] called type=ui-event data={\"event\":\"quantity_set\",\"payload\":{\"item_id\":\"a\",\"quantity\":\"2\"}}",
           "[rtvi 1] app_event quantity_set {\"item_id\":\"a\",\"quantity\":2}"
-        ]
-      }
-    },
-    {
-      "send": {"rtvi": {"type": "RTVI_TYPE_UI_EVENT", "data": "{\"event\": \"quantity_set\", \"payload\": {\"item_id\": \"a\", \"quantity\": 2.0}}", "id": "2"}},
-      "expect": {
-        "log": [
-          "[rtvi 2] called type=ui-event data={\"event\":\"quantity_set\",\"payload\":{\"item_id\":\"a\",\"quantity\":2.0}}",
-          "[rtvi 2] app_event quantity_set {\"item_id\":\"a\",\"quantity\":2}"
         ]
       }
     },

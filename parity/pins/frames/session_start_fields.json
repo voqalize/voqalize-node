@@ -1,0 +1,18 @@
+{
+  "name": "session_start_fields",
+  "steps": [
+    {
+      "log": [
+        "[greet] called",
+        "[session_start] called init={\"z\": 1, \"a\": {\"big\": 12345678901234567000, \"s\": \"x\"}} capabilities=[\"late\",\"speech_cancel\"]"
+      ]
+    },
+    {
+      "log": [
+        "[session_end] called"
+      ],
+      "returned": true
+    }
+  ],
+  "ended": "ok"
+}
