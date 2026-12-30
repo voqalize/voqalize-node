@@ -404,10 +404,10 @@ function isGenerator(value: unknown): boolean {
   return Symbol.asyncIterator in value || Symbol.iterator in value
 }
 
-/** Python's `str(exc)`. Never throws, whatever was thrown. */
+/** Python's `str(exc)`. Never throws, whatever was thrown, and is always text that the wire can carry. */
 function textOf(error: unknown): string {
   try {
-    return String(error instanceof Error ? error.message : error)
+    return String(error instanceof Error ? error.message : error).toWellFormed()
   } catch {
     return 'unknown error'
   }
