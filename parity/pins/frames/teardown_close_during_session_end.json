@@ -1,0 +1,24 @@
+{
+  "name": "teardown_close_during_session_end",
+  "steps": [
+    {
+      "log": [
+        "[greet] called",
+        "[session_start] called init={} capabilities=[\"late\",\"redial\",\"speech_cancel\",\"string_config\",\"turn_steps\"]"
+      ]
+    },
+    {
+      "log": [
+        "[session_end] called"
+      ]
+    },
+    {},
+    {
+      "log": [
+        "[session_end] send_rtvi !WireError: a brain may not send RTVI 'client-message': the app originates it. Sendable types are ['error-response', 'server-message', 'server-response', 'ui-command', 'ui-job-group']."
+      ],
+      "returned": true
+    }
+  ],
+  "ended": "ok"
+}

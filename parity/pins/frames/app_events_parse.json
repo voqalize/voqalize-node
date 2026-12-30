@@ -1,0 +1,60 @@
+{
+  "name": "app_events_parse",
+  "steps": [
+    {
+      "log": [
+        "[greet] called",
+        "[session_start] called init={} capabilities=[\"late\",\"redial\",\"speech_cancel\",\"string_config\",\"turn_steps\"]"
+      ]
+    },
+    {
+      "log": [
+        "[rtvi 1] called type=ui-event data={\"event\":\"quantity_set\",\"payload\":{\"item_id\":\"a\",\"quantity\":2}}",
+        "[rtvi 1] app_event quantity_set {\"item_id\":\"a\",\"quantity\":2}"
+      ]
+    },
+    {
+      "log": [
+        "[rtvi 2] called type=client-message data={\"d\":{\"item_id\":\"b\"},\"t\":\"item_gone\"}",
+        "[rtvi 2] app_event none"
+      ]
+    },
+    {
+      "log": [
+        "[rtvi 3] called type=ui-event data={\"event\":\"item_removed\",\"payload\":{\"item_id\":\"c\"}}",
+        "[rtvi 3] app_event none"
+      ]
+    },
+    {
+      "log": [
+        "[rtvi 4] called type=ui-event data={\"event\":\"nobody\",\"payload\":{}}",
+        "[rtvi 4] app_event none"
+      ]
+    },
+    {
+      "log": [
+        "[rtvi 5] called type=server-message data={\"event\":\"quantity_set\",\"payload\":{\"item_id\":\"a\",\"quantity\":1}}",
+        "[rtvi 5] app_event none"
+      ]
+    },
+    {
+      "log": [
+        "[rtvi 6] called type=ui-event data=[\"not\",\"an\",\"object\"]",
+        "[rtvi 6] app_event none"
+      ]
+    },
+    {
+      "log": [
+        "[rtvi 7] called type=ui-event data={\"event\":\"quantity_set\",\"payload\":{\"item_id\":\"a\"}}",
+        "[rtvi 7] app_event none"
+      ]
+    },
+    {
+      "log": [
+        "[session_end] called"
+      ],
+      "returned": true
+    }
+  ],
+  "ended": "ok"
+}

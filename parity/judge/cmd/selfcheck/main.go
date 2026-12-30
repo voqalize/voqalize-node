@@ -63,21 +63,57 @@ func run() error {
 	}
 	fmt.Printf("Python relabelled as Node, empty overlay: exit 0, %s\n", n)
 
+	// The same, with the JSON text of every app message in JavaScript's spelling.
+	spelled := filepath.Join(work, "spelled")
+	if err := os.CopyFS(spelled, os.DirFS(clean)); err != nil {
+		return err
+	}
+	if err := respell(spelled); err != nil {
+		return err
+	}
+	if code, out, err = judge(bin, spelled); err != nil {
+		return err
+	}
+	if code != 0 || !strings.Contains(out, "only in how the JSON text inside it is spelled") {
+		return fmt.Errorf("Python spelled as Node: exit %d, want 0 and the rule named\n%s", code, out)
+	}
+	if n, err = allSame(filepath.Join(spelled, "verdicts.json")); err != nil {
+		return err
+	}
+	fmt.Printf("With JSON text spelled as JavaScript does, and its rule: exit 0, %s\n", n)
+
+	failed, err := spoil(bin, work, clean, mutations())
+	if err != nil {
+		return err
+	}
+	more, err := spoil(bin, work, spelled, spelledMutations())
+	if err != nil {
+		return err
+	}
+	if failed += more; failed > 0 {
+		return fmt.Errorf("%d spoiled runs were not judged right", failed)
+	}
+	return nil
+}
+
+// spoil spoils one thing at a time in copies of a folder that passes, and
+// returns how many of them the judge did not judge right.
+func spoil(bin, work, clean string, mutations []mutation) (int, error) {
 	failed := 0
-	for _, m := range mutations() {
+	for _, m := range mutations {
 		dir := filepath.Join(work, "spoiled")
 		if err := os.RemoveAll(dir); err != nil {
-			return err
+			return 0, err
 		}
 		if err := os.CopyFS(dir, os.DirFS(clean)); err != nil {
-			return err
+			return 0, err
 		}
 		if err := m.spoil(filepath.Join(dir, m.file)); err != nil {
-			return fmt.Errorf("%s: %w", m.name, err)
+			return 0, fmt.Errorf("%s: %w", m.name, err)
 		}
 		code, out, err := judge(bin, dir)
 		if err != nil {
-			return err
+			return 0, err
 		}
 		switch {
 		case code != 1:
@@ -96,10 +132,7 @@ func run() error {
 			fmt.Printf("  exit 1: %s\n", m.name)
 		}
 	}
-	if failed > 0 {
-		return fmt.Errorf("%d spoiled runs were not judged right", failed)
-	}
-	return nil
+	return failed, nil
 }
 
 func plural(n int) string {
@@ -318,7 +351,7 @@ type mutation struct {
 	name, file string
 	spoil      func(path string) error
 	want       string // the output must name this
-	errors     int    // how many errors the report must count; 0: the judge must refuse to read the file
+	errors     int    // how many errors the report must count; 0: the judge must refuse to read the file; -1: any
 }
 
 func mutations() []mutation {
@@ -447,6 +480,70 @@ func mutations() []mutation {
 			_, err = f.WriteString("layers:\n  frames: {pending: 1, reason: \"no runner yet\"}\n")
 			return errors.Join(err, f.Close())
 		}, "pending but has results", 1},
+	}
+}
+
+// respell takes the spaces out of the JSON text of every app message written
+// in layer 3, and turns the rule on that accepts it.
+func respell(dir string) error {
+	f, err := os.OpenFile(filepath.Join(dir, "differs.yaml"), os.O_APPEND|os.O_WRONLY, 0)
+	if err != nil {
+		return err
+	}
+	_, err = f.WriteString("rules:\n  json_text_by_value: {reason: \"spelled as JavaScript does\"}\n")
+	if err := errors.Join(err, f.Close()); err != nil {
+		return err
+	}
+	return appData(func(text string) string {
+		var b bytes.Buffer
+		if json.Compact(&b, []byte(text)) != nil {
+			return text
+		}
+		return b.String()
+	})(filepath.Join(dir, "results", "frames.json"))
+}
+
+// appData changes the JSON text of every app message written in layer 3.
+func appData(f func(string) string) func(string) error {
+	return edit(func(m object) {
+		for _, c := range m["cases"].([]any) {
+			for _, s := range c.(object)["steps"].([]any) {
+				frames, _ := s.(object)["frames"].([]any)
+				for _, fr := range frames {
+					if body, ok := fr.(object)["rtvi"].(object); ok {
+						if text, ok := body["data"].(string); ok {
+							body["data"] = f(text)
+						}
+					}
+				}
+			}
+		}
+	})
+}
+
+// spelledMutations spoil what respell made: the rule accepts another spelling
+// and nothing else.
+func spelledMutations() []mutation {
+	const frames = "results/frames.json"
+	// {"n":1} is in one case only.
+	one := func(to string) func(string) error {
+		return appData(func(text string) string {
+			if text == `{"n":1}` {
+				return to
+			}
+			return text
+		})
+	}
+	return []mutation{
+		{"frames: another spelling, without the rule", "differs.yaml", replace("json_text_by_value", "spoken_text_at_debug"), "case differs", -1},
+		{"frames: another value in the text", frames, one(`{"n":2}`), "case differs", 1},
+		{"frames: a value a little off in the text", frames, one(`{"n":1.0000000000000000001}`), "case differs", 1},
+		{"frames: another key in the text", frames, one(`{"m":1}`), "case differs", 1},
+		{"frames: a key more in the text", frames, one(`{"n":1,"m":1}`), "case differs", 1},
+		{"frames: two keys in another order", frames, appData(func(text string) string {
+			return strings.Replace(text, `"item_id":"sku-1","qty":2`, `"qty":2,"item_id":"sku-1"`, 1)
+		}), "case differs", 1},
+		{"frames: text that is no JSON", frames, one(`{"n":1`), "case differs", 1},
 	}
 }
 

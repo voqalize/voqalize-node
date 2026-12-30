@@ -149,6 +149,61 @@ func TestJSONTextRuleIsASwitch(t *testing.T) {
 	}
 }
 
+// In layer 3 the rule is about rtvi.data alone, by value, frame by frame.
+func TestJSONTextRuleInFrames(t *testing.T) {
+	rtvi := func(data, id string) any {
+		return map[string]any{"rtvi": map[string]any{"type": "T", "id": id, "data": data}}
+	}
+	chunk := func(text string) any { return map[string]any{"speech_chunk": map[string]any{"text": text}} }
+	const python, node = `{"a": 9007199254740992, "b": [0, "é"]}`, `{"a":9007199254740992,"b":[0,"\u00e9"]}`
+	want := []any{rtvi(python, "1"), chunk(`{"a": 1}`)}
+	run := func(rule bool, frames ...any) *Result {
+		in := loadClean(t)
+		name := in.Cases[0].Name
+		in.Cases[0].Steps[0].Expect.Frames = want
+		set := func(results *cases.Results, frames []any) {
+			for i := range results.Cases {
+				if results.Cases[i].Name == name {
+					results.Cases[i].Steps[0].Frames = frames
+				}
+			}
+		}
+		set(in.CasesPython, want)
+		set(in.CasesTarget, frames)
+		if rule {
+			in.Overlay.Rules = map[string]Accepted{RuleJSONText: {ruleReason}}
+		}
+		return analyze(in)
+	}
+	compact := rtvi(node, "1")
+	if run(false, compact, want[1]).OK() {
+		t.Error("without the rule another spelling passes")
+	}
+	if r := run(true, compact, want[1]); !r.OK() || r.CaseJSONText != 1 {
+		t.Errorf("with the rule: %d cases, %s", r.CaseJSONText, problemsText(r))
+	}
+	if r := run(true, want...); !r.OK() || r.CaseJSONText != 0 {
+		t.Errorf("Python's own spelling: %d cases, %s", r.CaseJSONText, problemsText(r))
+	}
+	for name, frames := range map[string][]any{
+		"another value":               {rtvi(strings.Replace(node, `\u00e9`, "e", 1), "1"), want[1]},
+		"the neighbour of 2^53":       {rtvi(strings.Replace(node, "0992", "0993", 1), "1"), want[1]},
+		"-0.0 for 0":                  {rtvi(strings.Replace(node, "[0", "[-0.0", 1), "1"), want[1]},
+		"another order of keys":       {rtvi(`{"b":[0,"é"],"a":9007199254740992}`, "1"), want[1]},
+		"a key more":                  {rtvi(strings.Replace(node, "{", `{"c":1,`, 1), "1"), want[1]},
+		"no JSON":                     {rtvi(node[:len(node)-1], "1"), want[1]},
+		"another id":                  {rtvi(node, "2"), want[1]},
+		"speech that looks like JSON": {want[0], chunk(`{"a":1}`)},
+		"a frame less":                {compact},
+		"a frame more":                {compact, want[1], compact},
+		"another order of frames":     {want[1], compact},
+	} {
+		if run(true, frames...).OK() {
+			t.Errorf("%s passes", name)
+		}
+	}
+}
+
 func TestSpokenTextRuleIsASwitch(t *testing.T) {
 	const spoken, plain = "INFO stage: c1 move core.show {'target': 'x'} (now)", "INFO stage: cart.add queued behind core.page (c1)"
 	run := func(rule bool, lines ...string) *Result {

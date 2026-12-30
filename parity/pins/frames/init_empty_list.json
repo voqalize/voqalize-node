@@ -1,0 +1,11 @@
+{
+  "name": "init_empty_list",
+  "steps": [
+    {},
+    {},
+    {
+      "returned": true
+    }
+  ],
+  "ended": "ok"
+}

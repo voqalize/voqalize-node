@@ -125,8 +125,8 @@ contract:                              # per script: an engine, or left_out
 
 A rule accepts one kind of difference everywhere. A language that does not turn it on is held to Python exactly.
 
-- **`json_text_by_value`** (layer 2, encode): the JSON text in `SessionStart.init` and `RTVIFrame.data` may be spelled in
-  another way: spaces, escapes, `1` for `1.0`. The values must be equal, numbers by their exact value. Named keys keep
+- **`json_text_by_value`** (layer 2, encode; layer 3, `rtvi.data` of the frames written, not the log): the JSON text in
+  `SessionStart.init` and `RTVIFrame.data` may be spelled in another way: spaces, escapes, `1` for `1.0`. The values must be equal, numbers by their exact value. Named keys keep
   their order; whole-number keys (`"10"`) may move, since a JavaScript object lists those first. Every byte outside that
   text is compared, its length included. The report counts the cases this touched.
 - **`spoken_text_at_debug`** (layer 4): the Stage's INFO lines that hold what was said, a move's arguments or a value from
