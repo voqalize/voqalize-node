@@ -82,6 +82,7 @@ class Link {
   #resolveGone: () => void
   #arrived = Promise.withResolvers<void>()
   #sending: ((sent: boolean) => void) | null = null
+  #closing = false
 
   constructor(ws: WebSocket, clock: Clock) {
     this.#ws = ws
@@ -91,6 +92,8 @@ class Link {
     this.#resolveGone = resolve
     // Before the socket is open: a message can come right behind the upgrade.
     ws.on('message', (data, isBinary) => {
+      // Nobody reads these. Kept, they would pause the socket again before the peer's answer is read.
+      if (this.#closing) return
       this.inbox.push(isBinary ? bytesOf(data) : null)
       if (this.inbox.length >= PAUSE_AT) ws.pause()
       this.wake()
@@ -142,6 +145,7 @@ class Link {
 
   /** Closes the socket, politely at first. */
   async close(code: number): Promise<void> {
+    this.#closing = true
     this.#sending?.(false)
     if (this.closed !== null) return
     // A paused socket would never read the answer.

@@ -59,12 +59,19 @@ test('ordinary ids and messages look as they are', () => {
 test.each(FORMATS)('a refused caller can forge nothing, whatever it sends: %s', async (_name, configure) => {
   configure()
   const keys = makeKeys()
-  const id = `${EVIL}${'y'.repeat(5_000)}`
-  const agent = `${EVIL}${'z'.repeat(5_000)}`
+  const id = `${EVIL}${'y'.repeat(2_000)}`
+  const agent = `${EVIL}${'z'.repeat(2_000)}`
   const { server, port } = await httpServer()
-  attachWith(server, { path: '/b', brain: () => new Quiet(), expectAgent: 'mine', publicKeys: keys.publicPem }, { clock: new FakeClock() })
-  const tokens = [undefined, 'Bearer nonsense', bearer(keys, 'another', { agent_id: 'mine' }), bearer(keys, id, { agent_id: agent })]
-  for (const token of tokens) {
+  const clock = new FakeClock()
+  attachWith(server, { path: '/b', brain: () => new Quiet(), expectAgent: 'mine', publicKeys: keys.publicPem }, { clock })
+  const now = clock.wall()
+  const tokens = [
+    [undefined, 'unauthorized session'],
+    ['Bearer nonsense', 'unauthorized session'],
+    [bearer(keys, 'another', { agent_id: 'mine' }, now), 'token sub != session id'],
+    [bearer(keys, id, { agent_id: agent }, now), 'token is for agent'],
+  ] as const
+  for (const [token, reason] of tokens) {
     written = []
     const headers = token === undefined ? {} : { Authorization: token }
     const ws = new WebSocket(`ws://127.0.0.1:${port}/b?session_id=${encodeURIComponent(id)}`, { headers })
@@ -74,10 +81,10 @@ test.each(FORMATS)('a refused caller can forge nothing, whatever it sends: %s', 
     ws.on('close', (given) => void (code = given))
     await until(() => code !== 0)
     expect(code).toBe(4000)
-    expect(written.length).toBeGreaterThan(0)
+    expect(written.join('')).toContain(reason)
     for (const line of written) {
       expect(line.slice(0, -1)).not.toMatch(ANY_BREAK)
-      expect(line.length).toBeLessThan(1_000)
+      expect(line.length).toBeLessThan(700)
     }
   }
 })

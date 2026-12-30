@@ -440,19 +440,21 @@ test('a send goes on when the recv that acted on the drop has failed', async () 
     ws.on('message', (data: Buffer) => received.push(data.toString()))
   })
   let asked = 0
+  let sent: ReturnType<typeof watch> | undefined
   const headersProvider = () => {
-    if (++asked === 2) throw new Error('no token now')
-    return {}
+    if (++asked !== 2) return {}
+    // While that recv connects, a sender begins to wait for it.
+    sent = watch(wire.send(Buffer.from('still')))
+    throw new Error('no token now')
   }
   const { wire } = open({ url, headersProvider })
   await wire.start()
   const receiving = watch(wire.recv())
   await until(() => peers.length === 1)
   peers[0]!.terminate()
-  await until(() => receiving.state === 'rejected' || asked === 2)
-  const sent = watch(wire.send(Buffer.from('still')))
-  await until(() => sent.state !== 'pending' && received.length > 0)
-  expect([receiving.state, sent.state, received]).toEqual(['rejected', 'resolved', ['still']])
+  await until(() => receiving.state === 'rejected')
+  await until(() => received.length > 0)
+  expect([sent!.state, received]).toEqual(['resolved', ['still']])
 })
 
 test('offer sends only what the socket has room for, behind what was sent before', async () => {
