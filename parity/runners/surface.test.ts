@@ -42,14 +42,14 @@ describe('the fixture package', () => {
   })
 
   test('a name exported under another name is listed as the customer writes it', () => {
-    expect(item('voqalize.publicName')).toMatchObject({ kind: 'constant', value: 'x' })
+    expect(item('voqalize.publicName')).toMatchObject({ kind: 'constant', value: '"x"' })
     expect(ids('voqalize')).not.toContain('renamed')
   })
 
   test('an `as const` object and a type of its name are one enum', () => {
     expect(item('voqalize.Color')).toMatchObject({ kind: 'enum', signature: 'enum(string)' })
     expect(item('voqalize.Color.DARK_BLUE')).toEqual({
-      id: 'voqalize.Color.DARK_BLUE', kind: 'enum_value', parent: 'voqalize.Color', signature: '', value: 'dark-blue',
+      id: 'voqalize.Color.DARK_BLUE', kind: 'enum_value', parent: 'voqalize.Color', signature: '', value: '"dark-blue"',
     })
   })
 
@@ -163,7 +163,9 @@ describe('what is published', () => {
       '--emitDeclarationOnly', '--declarationMap', 'false', '--outDir', out,
     ])
     writeFileSync(join(out, 'tsconfig.json'), JSON.stringify({
-      extends: join(REPO_ROOT, 'tsconfig.base.json'), compilerOptions: { noEmit: true }, include: ['.'], exclude: [],
+      extends: join(REPO_ROOT, 'tsconfig.base.json'), compilerOptions: { noEmit: true }, exclude: [],
+      // The names of the browser that @google/genai needs: src/ declares them for our compiler only.
+      include: ['.', join(REPO_ROOT, 'src', 'gemini', 'dom-globals.d.ts')],
     }))
     return (await listSurface(packageDir, { declarations: out, allowMissing: true })).surface.items
   }

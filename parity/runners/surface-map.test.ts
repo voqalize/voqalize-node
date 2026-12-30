@@ -49,7 +49,7 @@ const after = (from: string, to: string) => {
 }
 
 test('a good map has no problem, and every item is counted, those that inherit left_out too', () => {
-  expect(check(GOOD)).toEqual({ problems: [], undecided: [], counts: { same: 3, differs: 1, pending: 2, left_out: 3 } })
+  expect(check(GOOD)).toEqual({ problems: [], counts: { same: 3, differs: 1, pending: 2, left_out: 3 } })
 })
 
 test.each<[string, string, string, RegExp]>([
@@ -70,7 +70,8 @@ test.each<[string, string, string, RegExp]>([
   ['pending with no phase', 'phase: 1, ', '', /needs a phase/],
   ['pending with a phase that does not exist', 'phase: 1, ', 'phase: 5, ', /needs a phase/],
   ['a phase on what is done', '{status: same, node: n.A}', '{status: same, phase: 1, node: n.A}', /phase is only for pending/],
-  ['pending with no name and no question', ', node: n.gone', '', /not decided/],
+  ['pending with no name', ', node: n.gone', '', /pending needs the name/],
+  ['pending with a question in place of a name', 'node: n.gone', 'reason: "not decided: nobody knows"', /pending needs the name/],
   ['differs with no reason', ', reason: "a real reason"}\n  p.A.size', '}\n  p.A.size', /p\.A\.run: needs a real reason/],
   ['a reason of nothing', 'n.A.run, reason: "a real reason"', 'n.A.run, reason: "  \\u200b\\u200b\\u200b\\u200b\\u200b\\u200b\\u200b\\u200b n/a "', /p\.A\.run: needs a real reason/],
   ['left out with no reason', '{status: left_out, reason: "a real reason"}', '{status: left_out}', /p\.old: needs a real reason/],
@@ -91,9 +92,34 @@ test.each<[string, string, string, RegExp]>([
   expect(after(from, to).join('\n')).toMatch(message)
 })
 
-test('a name that is not decided is counted apart', () => {
-  const text = GOOD.replace('node: n.gone', 'reason: "not decided: nobody knows"')
-  expect(check(text)).toMatchObject({ problems: [], undecided: ['p.gone'] })
+const constants = (inPython: Partial<PythonItem>, inNode: Partial<SurfaceItem>, status = 'same') => {
+  const reason = status === 'differs' ? ', reason: "a real reason"' : ''
+  return checkMap(
+    `python: sdk 1\nitems:\n  p.C: {status: ${status}, node: n.C${reason}}\nnode_only: {}\n`,
+    { source: 'sdk 1', items: [item('p.C', 'constant', null, inPython)] },
+    { ...node, items: [item('n.C', 'constant', null, inNode)] },
+  ).problems
+}
+
+test.each<[string, Partial<PythonItem>, Partial<SurfaceItem>]>([
+  ['the same text', { value: '"a b"' }, { value: '"a b"' }],
+  ['a number that Python writes as 45.0', { value: '45.0' }, { value: '45' }],
+  ['a list with other spaces', { value: '["a", 1]' }, { value: '["a",1]' }],
+  ['a value that only one side has in its list', { value: '"a"' }, {}],
+  ['a member of an enum', { kind: 'enum_value', value: '"a"' }, { kind: 'enum_value', value: '"a"' }],
+])('takes %s as the same value', (_, inPython, inNode) => {
+  expect(constants(inPython, inNode)).toEqual([])
+})
+
+test.each<[string, Partial<PythonItem>, Partial<SurfaceItem>]>([
+  ['another text', { value: '"a b"' }, { value: '"a  b"' }],
+  ['a text for a number', { value: '1' }, { value: '"1"' }],
+  ['another number', { value: '45.0' }, { value: '45000' }],
+  ['a value that is not JSON', { value: 'Policy(serial=True)' }, { value: '1' }],
+  ['another member of an enum', { kind: 'enum_value', value: '"a"' }, { kind: 'enum_value', value: '"b"' }],
+])('refuses %s as the same value', (_, inPython, inNode) => {
+  expect(constants(inPython, inNode)).toEqual([expect.stringMatching(/not the same/)])
+  expect(constants(inPython, inNode, 'differs')).toEqual([])
 })
 
 test('a property that holds a function fits a method', () => {
@@ -126,6 +152,16 @@ describe('parity/surface.yaml', () => {
   test.skipIf(noBenchYet)('accounts for every public item of Python and of this package', () => {
     const real = JSON.parse(readFileSync(sharedPath('surface', 'python.json'), 'utf8')) as PythonSurface
     expect(checkMap(text, real, JSON.parse(readFileSync(NODE_PATH, 'utf8')) as Surface).problems).toEqual([])
+  })
+
+  test.skipIf(noBenchYet)('does not let one character of RETRY_TEXT change', () => {
+    const real = JSON.parse(readFileSync(sharedPath('surface', 'python.json'), 'utf8')) as PythonSurface
+    const listed = JSON.parse(readFileSync(NODE_PATH, 'utf8')) as Surface
+    const items = listed.items.map((each) =>
+      each.id === 'voqalize/voice.RETRY_TEXT' ? { ...each, value: each.value!.replace('No function ran', 'no function ran') } : each)
+    expect(checkMap(text, real, { ...listed, items }).problems).toEqual([
+      expect.stringMatching(/^voqalize\.sdk\.voice\._RETRY_TEXT: .* not the same$/),
+    ])
   })
 
   test('is checked against a node.json that says what src/ holds now', async () => {

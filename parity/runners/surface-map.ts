@@ -9,7 +9,7 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { parseArgs } from 'node:util'
+import { isDeepStrictEqual, parseArgs } from 'node:util'
 import { isMap, isScalar, parseDocument, type Node } from 'yaml'
 import { REPO_ROOT, sharedPath } from './shared.ts'
 import type { Surface, SurfaceItem } from './surface-lister.ts'
@@ -21,8 +21,6 @@ export interface MapCheck {
   readonly problems: readonly string[]
   /** Python's items by status, with those that inherit `left_out`. */
   readonly counts: Readonly<Record<string, number>>
-  /** Pending with no planned name: the owner has yet to decide. */
-  readonly undecided: readonly string[]
 }
 
 interface Entry { readonly status?: unknown; readonly phase?: unknown; readonly node?: unknown; readonly reason?: unknown; readonly kind_ok?: unknown }
@@ -42,6 +40,20 @@ function kindFits(python: PythonItem, node: SurfaceItem): boolean {
   if ((FITS[python.kind] ?? []).includes(node.kind)) return true
   const callable = python.kind === 'method' || python.kind === 'function'
   return callable && ['field', 'attribute', 'constant'].includes(node.kind) && /^(<.*>)?\(.*\) => /.test(node.signature)
+}
+
+/** A constant or an enum's member whose value is in the list. */
+const isValue = (item: PythonItem): item is PythonItem & { readonly value: string } =>
+  (item.kind === 'constant' || item.kind === 'enum_value') && item.value !== undefined
+
+/** Both lists write a value as JSON, and one as it prints where JSON has no form for it. `45.0` is `45`. */
+function sameValue(python: string, node: string): boolean {
+  if (python === node) return true
+  try {
+    return isDeepStrictEqual(JSON.parse(python), JSON.parse(node))
+  } catch {
+    return false
+  }
 }
 
 const isReason = (value: unknown): value is string =>
@@ -71,11 +83,10 @@ function section(root: Readonly<Record<string, unknown>>, name: string, problems
 export function checkMap(text: string, python: PythonSurface, node: Surface): MapCheck {
   const problems: string[] = []
   const counts: Record<string, number> = { same: 0, differs: 0, pending: 0, left_out: 0 }
-  const undecided: string[] = []
   const document = parseDocument(text)
-  if (document.errors.length > 0) return { problems: document.errors.map((error) => error.message), counts, undecided }
+  if (document.errors.length > 0) return { problems: document.errors.map((error) => error.message), counts }
   const root: unknown = document.toJS()
-  if (typeof root !== 'object' || root === null) return { problems: ['the map is empty'], counts, undecided }
+  if (typeof root !== 'object' || root === null) return { problems: ['the map is empty'], counts }
   const map = root as Readonly<Record<string, unknown>>
   for (const key of Object.keys(map)) if (!['python', 'items', 'node_only'].includes(key)) problems.push(`${key}: an unknown section`)
   if (map['python'] !== python.source) problems.push(`python: the map is for ${String(map['python'])}, the bench has ${python.source}`)
@@ -121,9 +132,7 @@ export function checkMap(text: string, python: PythonSurface, node: Surface): Ma
       continue
     }
     if (target === undefined) {
-      if (status !== 'pending') add(`${status} needs the name in Node`)
-      else if (!isReason(reason) || !reason.startsWith('not decided')) add('pending with no name in Node needs a reason that starts with "not decided"')
-      else undecided.push(id)
+      add(`${status} needs the name in Node`)
       if (kindOk !== undefined) add('kind_ok without a name in Node')
       continue
     }
@@ -142,6 +151,9 @@ export function checkMap(text: string, python: PythonSurface, node: Surface): Ma
     const fits = kindFits(item, found)
     if (!fits && kindOk === undefined) add(`a ${item.kind} in Python, a ${found.kind} in Node: say why in kind_ok`)
     if (fits && kindOk !== undefined) add('kind_ok, and the kinds do fit')
+    if (status === 'same' && isValue(item) && isValue(found) && !sameValue(item.value, found.value)) {
+      add(`${item.value} in Python, ${found.value} in Node: not the same`)
+    }
   }
   for (const id of entries.keys()) if (!pythonItems.has(id)) problems.push(`${id}: not in Python's public interface`)
   for (const [target, ids] of targets) if (ids.length > 1) problems.push(`${target}: ${ids.join(' and ')} cannot all be the same`)
@@ -166,7 +178,7 @@ export function checkMap(text: string, python: PythonSurface, node: Surface): Ma
     if (mapped.has(id) || nodeOnly.has(id) || parentChain(nodeItems, id).some((parent) => nodeOnly.has(parent))) continue
     problems.push(`${id}: in Node, and not in the map`)
   }
-  return { problems, counts, undecided }
+  return { problems, counts }
 }
 
 /** The map with what has landed marked, comments and layout kept. */
@@ -216,9 +228,8 @@ if (import.meta.main) {
     writeFileSync(MAP_PATH, text)
     for (const id of result.settled) console.log(`settled: ${id}`)
   }
-  const { problems, counts, undecided } = checkMap(text, python, node)
+  const { problems, counts } = checkMap(text, python, node)
   for (const problem of problems) console.error(problem)
-  console.log(`${python.items.length} Python items: ${Object.entries(counts).map(([status, count]) => `${count} ${status}`).join(', ')}` +
-    ` (${undecided.length} of the pending ones not decided)`)
+  console.log(`${python.items.length} Python items: ${Object.entries(counts).map(([status, count]) => `${count} ${status}`).join(', ')}`)
   if (problems.length > 0) process.exitCode = 1
 }
