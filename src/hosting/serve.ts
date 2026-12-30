@@ -83,6 +83,8 @@ interface Entry {
   readonly id: Uint8Array
   readonly runner: SessionRunner
   readonly context: CallContext
+  /** Nothing more of it goes out: the connection that it was on is gone, or it failed. */
+  dropped: boolean
 }
 
 /** Python's `CortexAgent`: one connection, a runner for each session, and one writer that takes turns. */
@@ -92,7 +94,7 @@ class CortexAgent {
   readonly #queueSize: number | undefined
   readonly #wire: MultiplexedWire
   readonly #serializer = new WireSerializer()
-  /** By the name of the session. One that has ended is taken out, and what it still had to say is dropped. */
+  /** By the name of the session. One that has ended is taken out; what it still had to say goes out. */
   readonly #sessions = new Map<string, Entry>()
   /** The sessions with something to send, the next one first. */
   readonly #ready = new Set<Entry>()
@@ -176,6 +178,7 @@ class CortexAgent {
       const { runner, context } = entry
       runInCall(context, () => log.error('cortex: the session failed; closing it', error))
       this.#sessions.delete(name)
+      entry.dropped = true
       const left = runner.cancel().then(() => void this.#leaving.delete(left))
       this.#leaving.add(left)
     }
@@ -192,7 +195,7 @@ class CortexAgent {
     }
     const factory = this.#factoryFor(context)
     const runner = new SessionRunner({ factory, host, context, clock: this.#clock, bulkMax: this.#queueSize })
-    const entry: Entry = { id, runner, context }
+    const entry: Entry = { id, runner, context, dropped: false }
     this.#sessions.set(name, entry)
     runner.start()
     runInCall(context, () => log.info(`cortex: opened session ${name}`))
@@ -215,7 +218,7 @@ class CortexAgent {
       }
       this.#ready.delete(entry)
       const { id, runner, context } = entry
-      if (this.#sessions.get(context.sessionId) !== entry) continue
+      if (entry.dropped) continue
       const frame = runner.popOut()
       if (frame === null) continue
       let payload: Uint8Array | null = null
@@ -244,7 +247,10 @@ class CortexAgent {
   #endAll(): Promise<void>[] {
     const entries = [...this.#sessions.values()]
     this.#sessions.clear()
-    return entries.map(({ runner }) => runner.cancel())
+    return entries.map((entry) => {
+      entry.dropped = true
+      return entry.runner.cancel()
+    })
   }
 }
 
