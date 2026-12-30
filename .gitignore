@@ -1,0 +1,13 @@
+node_modules/
+dist/
+coverage/
+reports/
+.stryker-tmp/
+*.tsbuildinfo
+*.tgz
+# The bench: fetched data and raw results are never committed.
+parity/.shared/
+parity/results/
+parity/report.md
+.venv/
+__pycache__/
