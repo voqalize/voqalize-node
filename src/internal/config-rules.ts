@@ -75,6 +75,10 @@ export function checkConfig(config: Config): void {
       )
     }
   }
+  // Checked here because rounding would make true into 1.
+  for (const [where, ms] of [['idle.timeoutMs', config.idle?.timeoutMs], ['late.afterMs', config.late?.afterMs]] as const) {
+    if (ms != null && typeof ms !== 'number') throw new TypeError(`${where} must be a number`)
+  }
   const spoken = tts?.language != null
   const heard = (stt?.languages?.length ?? 0) > 0
   if (spoken !== heard) {

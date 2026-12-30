@@ -53,6 +53,19 @@ function initOf(init: unknown): Record<string, unknown> {
   return { ...init }
 }
 
+/** The first of a step's numbers that is none, by name. Times may have a fraction, which is rounded away. */
+function notWhole(step: TurnStep, turnId: number): string | null {
+  const { durationMs, startMs, firstOutputMs, counts } = step
+  if (!Number.isInteger(turnId)) return 'turnId'
+  if (typeof durationMs !== 'number') return 'durationMs'
+  if (startMs != null && typeof startMs !== 'number') return 'startMs'
+  if (firstOutputMs != null && typeof firstOutputMs !== 'number') return 'firstOutputMs'
+  for (const [name, count] of Object.entries(counts ?? {})) {
+    if (typeof count !== 'bigint' && !Number.isInteger(count)) return `counts[${pyRepr(name)}]`
+  }
+  return null
+}
+
 export class SessionCore implements Session {
   readonly id: string
   readonly agentId: string | null
@@ -215,6 +228,13 @@ export class SessionCore implements Session {
         'report_step was called outside a turn without a turn_id; pass the turn the step belongs to.',
       )
     }
+    // As for anything else the wire cannot carry: the step is lost, not the turn that reports it. Here
+    // and not in the codec, because `Math.round` and `BigInt` turn true into 1.
+    const wrong = notWhole(step, turnId)
+    if (wrong !== null) {
+      log.error(`session ${this.id}: a step was not sent: ${wrong} must be a whole number`)
+      return
+    }
     const durationMs = Math.round(step.durationMs)
     let startMs = step.startMs
     if (startMs == null) {
@@ -226,14 +246,7 @@ export class SessionCore implements Session {
       }
       startMs = Math.max(0, Math.round(this.#clock.now() - began) - durationMs)
     }
-    let counts: Record<string, bigint>
-    try {
-      counts = Object.fromEntries(Object.entries(step.counts ?? {}).map(([name, count]) => [name, BigInt(count)]))
-    } catch (error) {
-      // As for anything else the wire cannot carry: the step is lost, not the turn that reports it.
-      log.error(`session ${this.id}: a step with a count that is not a whole number was not sent`, error)
-      return
-    }
+    const counts = Object.fromEntries(Object.entries(step.counts ?? {}).map(([name, count]) => [name, BigInt(count)]))
     this.#emitter.send(new TurnStepFrame({
       turnId: BigInt(turnId),
       kind: step.kind,

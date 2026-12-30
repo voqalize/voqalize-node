@@ -9,6 +9,8 @@ Voqalize key. So the file is the same each time, and has a checksum.
 - keys: the test keys by name, as PEM.
 - cases: {"name", "token", "session_id", "keys", "now", "accepts", "claims"}. ``claims`` is JSON text,
   or null when the token is refused.
+- refused_by_node: {"name", "token", "session_id", "keys", "now", "accepts"}, which Python accepts and
+  Node refuses, with the owner's yes.
 - key_forms: one public key written in many ways: does it verify A's token, and what is its kid?
 - mint: tokens as the conformance kit signs them.
 - session_ids: {"id", "bytes"}, the 16 bytes that name a session on a shared connection.
@@ -244,6 +246,19 @@ case(
         json.dumps(claims()).encode()[:-1] + b',"exp":1765699000,"exp":1765700100}',
         A,
     ),
+)
+case(
+    "surrogates as three bytes in the payload",
+    craft(hdr(), cj(claims())[:-1] + b',"x":"a\xed\xa0\xbd\xc3\xa9\xed\xb8\x80"}', A),
+)
+case(
+    "surrogate as three bytes in the header",
+    craft(cj(hdr())[:-1] + b',"x":"\xed\xa0\x80"}', cj(claims()), A),
+)
+case("surrogate cut short", craft(hdr(), cj(claims())[:-1] + b',"x":"\xed\xa0"}', A))
+case(
+    "BOM inside after a surrogate",
+    craft(hdr(), cj(claims())[:-1] + b',"x":"\xed\xa0\x80\xef\xbb\xbf"}', A),
 )
 case("payload with UTF-8 BOM", craft(hdr(), b"\xef\xbb\xbf" + json.dumps(claims()).encode(), A))
 case("padded signature segment", f"{head}.{body}.{sig}{'=' * (-len(sig) % 4)}")
@@ -550,6 +565,68 @@ for i, (mint_sid, agent, org, ttl, now) in enumerate(
         }
     )
 
+
+def pss_pem(k, algorithm):
+    """The key, marked for RSA-PSS: the same numbers under another algorithm."""
+
+    def seq(b):
+        n = len(b)
+        return b"\x30" + (bytes([n]) if n < 128 else b"\x82" + n.to_bytes(2, "big")) + b
+
+    der = k.public_key().public_bytes(s.Encoding.DER, s.PublicFormat.SubjectPublicKeyInfo)
+    bits = der[der.index(b"\x05\x00") + 2 :]
+    text = base64.encodebytes(seq(seq(algorithm) + bits)).decode()
+    return f"-----BEGIN PUBLIC KEY-----\n{text}-----END PUBLIC KEY-----\n"
+
+
+ENCODINGS = ("utf-16", "utf-16-le", "utf-16-be", "utf-32", "utf-32-le", "utf-32-be")
+PSS = bytes.fromhex("06092a864886f70d01010a")
+PSS_SHA256 = PSS + bytes.fromhex(
+    "3034a00f300d06096086480165030402010500a11c301a06092a864886f70d010108"
+    "300d06096086480165030402010500a203020120"
+)
+DEEP = b'"x":' + b"[" * 5000 + b"NaN" + b"]" * 5000
+odd = {
+    **{
+        f"header in {e}": (craft(cj(hdr()).decode().encode(e), cj(claims()), A), PUB["A"])
+        for e in ENCODINGS
+    },
+    **{
+        f"payload in {e}": (craft(cj(hdr()), cj(claims()).decode().encode(e), A), PUB["A"])
+        for e in ENCODINGS
+    },
+    "header in utf-16-be with its mark": (
+        craft(b"\xfe\xff" + cj(hdr()).decode().encode("utf-16-be"), cj(claims()), A),
+        PUB["A"],
+    ),
+    "payload 5000 levels deep, with an exp of 400 digits": (
+        craft(
+            hdr(),
+            cj(claims(exp=10**400))[:-1] + b',"x":' + b"[" * 5000 + b"]" * 5000 + b"}",
+            A,
+        ),
+        PUB["A"],
+    ),
+    "key marked for RSA-PSS": (good, pss_pem(A, PSS)),
+    "key marked for RSA-PSS with SHA-256": (good, pss_pem(A, PSS_SHA256)),
+    "header 5000 levels deep": (
+        craft(cj(hdr())[:-1] + b"," + DEEP + b"}", cj(claims()), A),
+        PUB["A"],
+    ),
+    "payload 5000 levels deep": (craft(hdr(), cj(claims())[:-1] + b"," + DEEP + b"}", A), PUB["A"]),
+}
+refused_by_node = [
+    {
+        "name": name,
+        "token": token,
+        "session_id": SID,
+        "keys": [pem],
+        "now": NOW,
+        "accepts": verify_at(NOW, token, SID, [pem]) is not None,
+    }
+    for name, (token, pem) in odd.items()
+]
+
 HEX = SID.replace("-", "")
 session_ids = [
     SID,
@@ -585,6 +662,7 @@ session_ids = [{"id": i, "bytes": session_id_bytes(i).hex()} for i in session_id
 doc = {
     "keys": keys,
     "cases": cases,
+    "refused_by_node": refused_by_node,
     "key_forms": key_forms,
     "mint": mint_cases,
     "session_ids": session_ids,

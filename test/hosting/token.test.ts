@@ -24,6 +24,7 @@ interface Data {
     readonly accepts: boolean
     readonly claims: string | null
   }[]
+  readonly refused_by_node: Data['cases']
   readonly key_forms: readonly { readonly name: string; readonly pem: string; readonly kid: string; readonly verifies_A: boolean }[]
   readonly session_ids: readonly { readonly id: string; readonly bytes: string }[]
 }
@@ -73,6 +74,25 @@ describe('the same verdict as Python', () => {
 
   test.each(data.session_ids.map((each) => [each.id.slice(0, 60), each] as const))('the bytes of the session id %j', (_name, each) => {
     expect(Buffer.from(sessionIdBytes(each.id)).toString('hex')).toBe(each.bytes)
+  })
+
+  test.each(data.refused_by_node.map((each) => [each.name, each] as const))('Python takes it and Node says why it does not: %s', (name, each) => {
+    expect(each.accepts).toBe(true)
+    expect(check(each.token, each.session_id, each.keys, each.now)).toBeNull()
+    const part = name.startsWith('header') ? 'its header' : 'its payload'
+    const why = name.startsWith('key')
+      ? 'publicKeys has a key that is marked for RSA-PSS, and tokens are signed with plain RSA (RS256). Give the plain RSA key'
+      : name.includes('deep') ? `${part} is nested too deeply` : `${part} is in UTF-16 or UTF-32, and only UTF-8 is read`
+    expect(lines).toEqual([
+      { level: 'WARNING', message: `session: refused the token for ${SESSION}: ${why}`, error: undefined, call: null },
+    ])
+  })
+
+  test('a key marked for RSA-PSS does not stand in the way of a good one', () => {
+    const pss = data.refused_by_node.find((each) => each.name === 'key marked for RSA-PSS')!
+    // With no kid the keys are tried in the order they were given.
+    expect(check(signed(claims), SESSION, [...pss.keys, A.public_pem], NOW)).toEqual(claims)
+    expect(lines).toEqual([])
   })
 
   test('the data covers both verdicts', () => {

@@ -26,7 +26,7 @@ const shapesOf = (module: object): string =>
 
 /** Python's text of rev2, with the one line that differs as Node writes it. */
 function withWholeFloat(python: string): string {
-  // a whole float: waiting for the owner's answer, see doc/progress.md
+  // JavaScript cannot tell 1.0 from 1. Approved by the owner on 2026-12-30: doc/progress.md, "Numbers and odd inputs".
   const [written, here] = ['export type Ratio = 0.5 | 1.0 | 0.25;\n', 'export type Ratio = 0.5 | 1 | 0.25;\n']
   expect(python.split(written)).toHaveLength(2)
   return python.replace(written, here)
