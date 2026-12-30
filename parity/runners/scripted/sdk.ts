@@ -46,6 +46,7 @@ import type { SessionSocket } from '../../../src/hosting/channel.ts'
 import type { RunSessionOptions } from '../../../src/hosting/options.ts'
 import { runSessionWith } from '../../../src/hosting/run-session.ts'
 import type { Clock } from '../../../src/internal/clock.ts'
+import { setLogSink } from '../../../src/internal/logger.ts'
 import type { Frame } from '../../../src/wire/frames.ts'
 import { WireSerializer } from '../../../src/wire/serializer.ts'
 
@@ -93,6 +94,8 @@ export interface Sdk {
   readonly AppEvents: typeof AppEvents
   runSession(socket: SessionSocket, options: RunSessionOptions, internals: SessionInternals): Promise<void>
   readonly codec: WireCodec
+  /** Throws the SDK's log lines away. */
+  silence(): void
 }
 
 /** The SDK in `src/`. */
@@ -108,6 +111,7 @@ export async function loadSdk(): Promise<Sdk> {
     defineEvent,
     AppEvents,
     runSession: runSessionWith,
+    silence: () => setLogSink(() => {}),
     codec: {
       encode: (frame) => serializer.serialize(frame),
       decode: (data) => serializer.deserialize(data),

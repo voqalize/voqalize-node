@@ -3,7 +3,7 @@
  * happened to `parity/results/frames.json`. The formats are CONTRACT.md's, "Layer 3"; the judge
  * compares, this file never does.
  *
- *     node parity/runners/frames.ts [--case NAME]... [--out FILE] [--show]
+ *     node parity/runners/frames.ts [--case NAME]... [--out FILE] [--show] [--logs]
  *
  * Each case is one `runSession` over an in-memory socket, with a clock that moves only in an
  * `advance_ms` step or at the end. After each step the session settles (`settle.ts`), then the
@@ -261,7 +261,7 @@ export function writeResults(source: string, results: CaseResult[]): string {
 
 async function main(): Promise<number> {
   const { values } = parseArgs({
-    options: { case: { type: 'string', multiple: true }, out: { type: 'string' }, show: { type: 'boolean' } },
+    options: { case: { type: 'string', multiple: true }, out: { type: 'string' }, show: { type: 'boolean' }, logs: { type: 'boolean' } },
   })
   const only = values.case
   if (only !== undefined && values.out === undefined && values.show !== true) {
@@ -270,6 +270,8 @@ async function main(): Promise<number> {
   const cases = readCases(join(BENCH, 'cases')).filter((c) => only === undefined || only.includes(c.name))
   if (cases.length === 0) throw new Error('no such case')
   const sdk = await loadSdk()
+  // What the SDK logs is no result. It fills the screen: many cases are about failures.
+  if (values.logs !== true) sdk.silence()
 
   const guard = startGuard()
   const results: CaseResult[] = []

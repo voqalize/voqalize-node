@@ -1,0 +1,27 @@
+{
+  "name": "session_end_still_sends",
+  "steps": [
+    {
+      "log": [
+        "[greet] called",
+        "[session_start] called init={} capabilities=[\"late\",\"redial\",\"speech_cancel\",\"string_config\",\"turn_steps\"]"
+      ]
+    },
+    {
+      "frames": [
+        {
+          "rtvi": {
+            "type": "RTVI_TYPE_UI_COMMAND",
+            "data": "{\"command\":\"show_item\",\"payload\":{\"item_id\":\"last\",\"qty\":1,\"note\":null}}"
+          }
+        }
+      ],
+      "log": [
+        "[session_end] called"
+      ],
+      "returned": true
+    },
+    {}
+  ],
+  "ended": "ok"
+}
