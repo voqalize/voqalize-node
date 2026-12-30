@@ -11,11 +11,11 @@ export const EVERYTHING = Object.values(Capability)
 /** Lets every promise that can go on do so. */
 export const settled = (): Promise<void> => new Promise((resolve) => setImmediate(resolve))
 
-export function openSession(capabilities: Iterable<Capability> = EVERYTHING) {
+export function openSession(capabilities: Iterable<Capability> = EVERYTHING, sessionId = 's') {
   const clock = new FakeClock()
   const sent: Frame[] = []
   const session = new SessionCore({
-    start: new SessionStartFrame({ sessionId: 's', turnId: 1n, initJson: '{}', capabilities: new Set(capabilities) }),
+    start: new SessionStartFrame({ sessionId, turnId: 1n, initJson: '{}', capabilities: new Set(capabilities) }),
     agentId: null,
     emitter: { send: (frame) => sent.push(frame) > 0, removeChunks: () => [] },
     clock,

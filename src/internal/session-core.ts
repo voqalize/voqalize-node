@@ -21,6 +21,7 @@ import { Capability, RTVIType } from '../wire/vocabulary.ts'
 import type { Clock } from './clock.ts'
 import { checkConfig, copyConfig, namesAString } from './config-rules.ts'
 import { currentCall } from './context.ts'
+import { idForLog } from './log-text.ts'
 import { log } from './logger.ts'
 import { pyRepr } from './py-repr.ts'
 import type { Emitter } from './runner.ts'
@@ -146,7 +147,7 @@ export class SessionCore implements Session {
   end(reason = 'agent_ended'): void {
     if (this.#ended) return
     this.#ended = true
-    log.info(`session ${this.id}: ending (reason=${reason})`)
+    log.info(`session ${idForLog(this.id)}: ending (reason=${reason})`)
     this.#emitter.send(new EndFrame())
   }
 
@@ -232,7 +233,7 @@ export class SessionCore implements Session {
     // and not in the codec, because `Math.round` and `BigInt` turn true into 1.
     const wrong = notWhole(step, turnId)
     if (wrong !== null) {
-      log.error(`session ${this.id}: a step was not sent: ${wrong} must be a whole number`)
+      log.error(`session ${idForLog(this.id)}: a step was not sent: ${wrong} must be a whole number`)
       return
     }
     const durationMs = Math.round(step.durationMs)
@@ -261,8 +262,8 @@ export class SessionCore implements Session {
 
   background(promise: Promise<unknown>): void {
     Promise.resolve(promise).catch((error: unknown) => {
-      if (isAbort(error)) log.debug(`session ${this.id}: background work was aborted`, error)
-      else log.error(`session ${this.id}: background work failed`, error)
+      if (isAbort(error)) log.debug(`session ${idForLog(this.id)}: background work was aborted`, error)
+      else log.error(`session ${idForLog(this.id)}: background work failed`, error)
     })
   }
 
@@ -283,7 +284,7 @@ export class SessionCore implements Session {
   /** A forgotten `await` must not end the process, nor hide that the request failed. */
   #handOut<T>(op: string, work: Promise<T>): Promise<T> {
     work.catch((error: unknown) => {
-      const line = `session ${this.id}: ${op} failed: ${String(error)}`
+      const line = `session ${idForLog(this.id)}: ${op} failed: ${String(error)}`
       if (isAbort(error)) log.debug(line)
       else log.warning(line)
     })
@@ -330,7 +331,7 @@ export class SessionCore implements Session {
   settleResponse(frame: ResponseFrame): void {
     const answer = this.#answers.get(frame.requestId)
     if (answer === undefined) {
-      log.warning(`session ${this.id}: answer to request ${frame.requestId} arrived with nobody waiting`)
+      log.warning(`session ${idForLog(this.id)}: answer to request ${frame.requestId} arrived with nobody waiting`)
       return
     }
     this.#answers.delete(frame.requestId)
