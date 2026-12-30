@@ -178,7 +178,7 @@ export async function runConnection(
   const end = (): void => over.resolve()
   let gone = false
   /** Set when Voqalize has ended the session, and it now has to close the socket. */
-  let closing: Timer | null = null
+  let closing = null as Timer | null
 
   const serializer = new WireSerializer()
   const host = {
