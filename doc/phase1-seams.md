@@ -100,7 +100,9 @@ or `…At` form with `systemClock`. `serve` also takes `random` for the jitter.
 ### Connection (`internal/connection.ts`)
 
 One open socket. `open(handlers)` is called before any `await`. `message(null)` is a text message: it is logged and
-skipped. `closed()` comes once. `bufferedAmount` is 0 for a `Channel`, whose `send` waits instead. Tests of Turns and
+skipped. `closed()` comes once. For a `Channel`, `bufferedAmount` is `Infinity` while a `send` has not settled and 0 otherwise:
+it takes one message at a time, and the rest stays where it can be taken back. `SocketWriter` looks again whenever a `send`
+settles; one that rejects means the socket is gone, and nothing more is written, as in Python. Tests of Turns and
 Hosting write a fake of this interface; `parity/runners/fake/socket.ts` is a fake of `ws` itself.
 
 ### Lanes, runner, writer (`internal/{lanes,runner,writer}.ts`)

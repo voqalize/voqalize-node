@@ -1,4 +1,6 @@
-import { notImplemented } from './internal/not-implemented.ts'
+import { declared } from './internal/declared.ts'
+import { complete, objectSchema, pathOf, unknownFields, validateNow, type JsonSchema } from './internal/standard-schema.ts'
+import { pyRepr } from './internal/py-repr.ts'
 import type { Schema } from './schema.ts'
 
 /** Something for the app to do on screen, ready for `session.dispatch()`. */
@@ -33,8 +35,39 @@ export interface ActionDefinition<Name extends string = string, Fields = never> 
  * object, and a field it does not have is refused.
  */
 export function defineAction<const Name extends string, Input, Output>(
-  _name: Name,
-  _schema: Schema<Input, Output>,
+  name: Name,
+  schema: Schema<Input, Output>,
 ): ActionDefinition<Name, Input> {
-  return notImplemented('defineAction', 1)
+  if (typeof name !== 'string') throw new TypeError('defineAction: the name must be a string')
+  const what = `defineAction(${pyRepr(name)})`
+  // Read now, so that a schema that cannot work fails when the program starts, not in a call.
+  const output = objectSchema(what, schema, 'output')
+  const input = inputSchema(what, schema as Schema) ?? output
+  const define = (fields: Input): ActionValue => {
+    const [unknown] = typeof fields === 'object' && fields !== null ? unknownFields(fields, input) : []
+    // Many libraries drop an unknown field without a word, and it would never reach the screen.
+    if (unknown !== undefined) throw new TypeError(`${name}: there is no field ${pyRepr(unknown)}`)
+    const result = validateNow(schema as Schema<unknown, Output>, fields)
+    if (result.issues !== undefined) {
+      const reasons = result.issues.map((issue) => [pathOf(issue), issue.message].filter((part) => part !== '').join(': '))
+      throw new TypeError(`${name}: ${reasons.join('; ')}`)
+    }
+    try {
+      const payload = complete(result.value, output, output) as Record<string, unknown>
+      return { type: 'action', command: name, payload }
+    } catch (error) {
+      if (error instanceof TypeError) error.message = `${name}: ${error.message}`
+      throw error
+    }
+  }
+  return declared(Object.assign(define, { command: name, schema: schema as Schema }))
+}
+
+/** Null when the fields that are written cannot be JSON, such as a `Date` that the schema makes into text. */
+function inputSchema(what: string, schema: Schema<unknown, unknown>): JsonSchema | null {
+  try {
+    return objectSchema(what, schema, 'input')
+  } catch {
+    return null
+  }
 }
