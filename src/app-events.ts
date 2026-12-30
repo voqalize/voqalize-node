@@ -2,7 +2,8 @@ import type { RTVIMessage } from './events.ts'
 import { declared } from './internal/declared.ts'
 import { log } from './internal/logger.ts'
 import { pyRepr } from './internal/py-repr.ts'
-import { AsyncSchemaError, objectSchema, pathOf, tooDeepField, unknownFields, validateNow, type JsonSchema } from './internal/standard-schema.ts'
+import { badNumber, reasonAt } from './internal/refusals.ts'
+import { AsyncSchemaError, objectSchema, type pathOf, tooDeepField, unknownFields, validateNow, type JsonSchema } from './internal/standard-schema.ts'
 import type { Schema } from './schema.ts'
 import { RTVIType } from './wire/vocabulary.ts'
 
@@ -33,6 +34,10 @@ export interface EventDefinition<Name extends string = string, Payload = unknown
  *
  * The schema is an object. It is followed strictly: `'5'` is not 5, and a field it does not have
  * is refused.
+ *
+ * Send long ids as text, not as numbers. JavaScript holds whole numbers exactly only up to 2^53, so a
+ * longer one would arrive as the id of something else: an event with such a number in a field for
+ * whole numbers is dropped. So is one with NaN or an infinity in a number field.
  */
 export function defineEvent<const Name extends string, Input, Output>(
   name: Name,
@@ -56,6 +61,10 @@ const knownTo = (events: object): Known => KNOWN.get(events)!
  * const event = EVENTS.parse(msg)
  * if (event?.event === 'quantity_set') this.setQuantity(event.payload)
  * ```
+ *
+ * An event that does not fit its schema is dropped and the call goes on. The log says which field and
+ * why, and never what was in it. Send long ids as text: a whole number above 2^53 is not exact in
+ * JavaScript, and such an event is dropped.
  */
 export class AppEvents<const Definitions extends readonly EventDefinition[] = readonly EventDefinition[]> {
   /** Throws when two of them have the same name. */
@@ -72,7 +81,7 @@ export class AppEvents<const Definitions extends readonly EventDefinition[] = re
 
   /**
    * The event in this message, or null when it is not one of these or does not fit its schema,
-   * which is logged. Never throws.
+   * which is logged without its values. Never throws.
    */
   parse(msg: RTVIMessage): {
     [I in keyof Definitions]: Definitions[I] extends EventDefinition<infer Name, infer Payload>
@@ -92,17 +101,21 @@ export class AppEvents<const Definitions extends readonly EventDefinition[] = re
     // The page is not to blame for a schema that fails, and a page must never end a call.
     try {
       const unknown = unknownFields(payload, known.input)
-      if (unknown.length > 0) return misfit(name, unknown, payload, 'there is no such field')
+      if (unknown.length > 0) return refused(name, unknown.map((field) => `there is no field ${pyRepr(field)}`))
+      const number = badNumber(payload, known.input)
+      if (number !== null) return refused(name, [number])
       const result = validateNow(known.definition.schema, payload)
-      if (result.issues !== undefined) return misfit(name, result.issues.map(topField), payload, result.issues)
+      if (result.issues !== undefined) {
+        return refused(name, result.issues.map((issue) => reasonAt(partsOf(issue), payload, known.input)))
+      }
       return { event: name, payload: result.value } as never
     } catch (error) {
       const deep = tooDeepField(error, payload)
+      // Not what was thrown: a library's error can quote what somebody said.
       const reason = deep !== null
         ? `${pyRepr(deep)} is nested too deeply`
-        : error instanceof AsyncSchemaError ? error.message : 'its schema failed'
-      log.error(`${pyRepr(name)} could not be checked: ${reason}`)
-      log.debug(`${pyRepr(name)} could not be checked`, error)
+        : error instanceof AsyncSchemaError ? error.message : `its schema threw ${kindOf(error)}`
+      log.error(`app event ${pyRepr(name)} is dropped: ${reason}`)
       return null
     }
   }
@@ -121,13 +134,21 @@ export class AppEvents<const Definitions extends readonly EventDefinition[] = re
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
-/** Only the field at the top: below it, a key can be something the caller wrote. */
-const topField = (issue: Parameters<typeof pathOf>[0]): string => pathOf({ path: issue.path?.slice(0, 1) })
+const partsOf = ({ path = [] }: StandardSchemaV1Issue): (string | number)[] =>
+  path.map((part) => (typeof part === 'object' ? part.key : part)).map((key) => (typeof key === 'number' ? key : String(key)))
+type StandardSchemaV1Issue = Parameters<typeof pathOf>[0]
 
-/** Names the fields for everyone, and says what was in them at DEBUG only. */
-function misfit(name: string, fields: readonly string[], payload: object, why: unknown): null {
-  const named = [...new Set(fields)].filter((field) => field !== '').map(pyRepr)
-  log.warning(`${pyRepr(name)} did not fit its schema${named.length === 0 ? '' : `: see ${named.join(', ')}`}`)
-  log.debug(`${pyRepr(name)} did not fit its schema`, { why, payload })
+/** Which of JavaScript's own errors it is. */
+const kindOf = (error: unknown): string =>
+  [TypeError, RangeError, ReferenceError, SyntaxError].find((kind) => error instanceof kind)?.name ?? 'an error'
+
+/** How many reasons one line gives. */
+const REASONS = 5
+
+/** Says where and why, and never what was there. */
+function refused(name: string, reasons: readonly string[]): null {
+  const all = [...new Set(reasons)]
+  const more = all.length > REASONS ? `; and ${all.length - REASONS} more` : ''
+  log.warning(`app event ${pyRepr(name)} is dropped: ${all.slice(0, REASONS).join('; ')}${more}`)
   return null
 }

@@ -34,7 +34,7 @@ items:
   voqalize.sdk.AppEvents: {status: differs, node: voqalize.AppEvents, reason: "made from the values defineEvent returns, not from classes"}
   voqalize.sdk.AppEvents.__iter__: {status: differs, node: "voqalize.AppEvents.[Symbol.iterator]", reason: "gives the values defineEvent returned; Python gives the classes"}
   voqalize.sdk.AppEvents.__len__: {status: same, node: voqalize.AppEvents.size, kind_ok: "size is a property, as on Map and Set"}
-  voqalize.sdk.AppEvents.parse: {status: differs, node: voqalize.AppEvents.parse, reason: "returns {event, payload} or null, and follows the schema strictly: \"5\" is not 5. It does not read the deprecated client-message form"}
+  voqalize.sdk.AppEvents.parse: {status: differs, node: voqalize.AppEvents.parse, reason: "returns {event, payload} or null, and follows the schema strictly: \"5\" is not 5. It refuses a whole number above 2^53, and NaN or an infinity in a number field. The log gives the field and the reason, and never the value. It does not read the deprecated client-message form"}
   voqalize.sdk.Brain: {status: same, node: voqalize.Brain}
   voqalize.sdk.Brain.greet: {status: same, node: voqalize.Brain.greet}
   voqalize.sdk.Brain.on_error: {status: same, node: voqalize.Brain.onError}

@@ -26,7 +26,7 @@ test('an app event with a deep field is dropped, and the log names the field', (
   const events = new AppEvents(defineEvent('moved', z.object({ title: z.string(), tree: z.json() })))
   const event = (levels: number) => ({ type: RTVIType.UI_EVENT, data: { event: 'moved', payload: { title: 't', tree: nested(levels) } }, id: null })
   expect(events.parse(event(50_000))).toBeNull()
-  expect(logs.lines[0]).toMatchObject({ level: 'ERROR', message: "'moved' could not be checked: 'tree' is nested too deeply", error: undefined })
+  expect(logs.lines[0]).toMatchObject({ level: 'ERROR', message: "app event 'moved' is dropped: 'tree' is nested too deeply", error: undefined })
   expect(events.parse(event(50))).toMatchObject({ event: 'moved' })
 })
 

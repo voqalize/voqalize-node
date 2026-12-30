@@ -92,7 +92,7 @@ test('every message gives what Python gives, except for the causes that are know
     'none': 2817,
     // Approved: "5" is not 5 (`AppEvents.parse` in parity/surface.yaml).
     'the schema is followed strictly': 93,
-    // Not approved: waiting for the owner's answer, see doc/progress.md.
+    // Approved by the owner on 2026-12-30: doc/progress.md, "Numbers and odd inputs".
     'a whole number past 2^53 is refused': 12,
     'NaN and the infinities are refused': 12,
     'a whole -0 stays -0': 105,
