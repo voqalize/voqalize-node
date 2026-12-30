@@ -31,6 +31,9 @@ runtime dependency. A question that does not block goes under "Open for the owne
   delivers the later ones until their first real wait, an accident of asyncio's order. Recommended: accept.
 - **Holds the merge of phase 1.** Order inside one instant: two turns woken by the same event may take turns in another order, and
   an interruption in the same burst as an answer cuts it a moment sooner. 40 of 9,000 random sessions. Recommended: accept.
+- **Before phase 2.** `pyRepr` and characters newer than Unicode 15.0 (10,615 of them, such as the newest emoji and rare scripts):
+  Node prints them, Python 3.12 writes an escape such as `\U0001fae9`. Python versions differ among themselves in the same way. It can
+  reach text the model reads. Recommended: accept.
 - For information, a fault that Node shares with Python: a brain takes back a piece of speech, then begins another without ending
   the first. When Voqalize never answers the cancel, the first never gets its end. Found by the timing checks. Not blocking.
 
