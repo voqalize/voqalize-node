@@ -118,4 +118,3 @@ export function openCall(brain: Brain, options: { bulkMax?: number; onFrame?: (f
   return call
 }
 
-export { SpeechChunkFrame }

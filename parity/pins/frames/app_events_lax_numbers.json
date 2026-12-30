@@ -1,0 +1,36 @@
+{
+  "name": "app_events_lax_numbers",
+  "steps": [
+    {
+      "log": [
+        "[greet] called",
+        "[session_start] called init={} capabilities=[\"late\",\"redial\",\"speech_cancel\",\"string_config\",\"turn_steps\"]"
+      ]
+    },
+    {
+      "log": [
+        "[rtvi 1] called type=ui-event data={\"event\":\"quantity_set\",\"payload\":{\"item_id\":\"a\",\"quantity\":\"2\"}}",
+        "[rtvi 1] app_event none"
+      ]
+    },
+    {
+      "log": [
+        "[rtvi 3] called type=ui-event data={\"event\":\"quantity_set\",\"payload\":{\"item_id\":\"a\",\"quantity\":2.5}}",
+        "[rtvi 3] app_event none"
+      ]
+    },
+    {
+      "log": [
+        "[rtvi 4] called type=ui-event data={\"event\":\"quantity_set\",\"payload\":{\"item_id\":\"a\",\"quantity\":\"two\"}}",
+        "[rtvi 4] app_event none"
+      ]
+    },
+    {
+      "log": [
+        "[session_end] called"
+      ],
+      "returned": true
+    }
+  ],
+  "ended": "ok"
+}

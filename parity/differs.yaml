@@ -5,7 +5,6 @@ source: "@voqalize/agent-sdk"
 
 # Layers with no results yet, and the phase that brings them. Remove a line when its runner runs.
 layers:
-  frames: {pending: 1, reason: "the session arrives in phase 1"}
   stage: {pending: 2, reason: "Stage arrives in phase 2"}
   contract: {pending: 2, reason: "the Gemini and OpenAI brains arrive in phase 2"}
   schemas: {pending: 2, reason: "its cases and format are decided in phase 2"}
@@ -48,7 +47,15 @@ wire:
   configure_tts_language_te: {part: encode, status: left_out, reason: "there is no Language enum; Node sends tts.language_tag"}
   configure_tts_language_ur: {part: encode, status: left_out, reason: "there is no Language enum; Node sends tts.language_tag"}
 
-# Per case, pinned in pins/<layer>/. None is accepted yet.
-frames: {}
+# Per case, pinned in pins/<layer>/.
+frames:
+  app_events_lax_numbers: {reason: "the schema is followed strictly: \"2\" is not 2"}
+  app_events_parse: {reason: "the deprecated client-message form of an app event is not read"}
+  init_empty_list: {reason: "every list is refused as init; Python's dict() takes an empty one by accident"}
+  init_list_of_pairs: {reason: "every list is refused as init; Python's dict() takes a list of pairs by accident"}
+  interruption_queued_speech: {reason: "on an interruption, queued text of the turns it cut is thrown away. It still counts as generated"}
+  lane_outbound_drop_speech: {reason: "text that a full queue dropped does not count as generated (issue 307)"}
+  session_start_fields: {reason: "a JavaScript number rounds whole numbers beyond 2^53; initJson keeps the exact text"}
+  teardown_close_during_session_end: {reason: "runSession returns only after onSessionEnd has finished (issue 306)"}
 stage: {}
 contract: {}

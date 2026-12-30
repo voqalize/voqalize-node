@@ -1,11 +1,14 @@
 /** The rules of the adapter that Python's tests do not name: order, cuts, what counts as said, the end. */
+import { create, toBinary } from '@bufbuild/protobuf'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { Brain, SpeechChunk, SpeechEnd, SpeechStart, type Finalize, type Session, type Turn, type UserMessage } from '../../src/index.ts'
 import { CLOSE_TIMEOUT_MS, STUCK_TURN_MS } from '../../src/internal/brain-adapter.ts'
 import { currentCall } from '../../src/internal/context.ts'
 import {
-  EndFrame, FinalizeFrame, InterruptionFrame, ResponseFrame, RTVIFrame, UserIdleFrame, UserMessageFrame, type Frame,
+  EndFrame, FinalizeFrame, InterruptionFrame, ResponseFrame, RTVIFrame, UserIdleFrame, UserMessageFrame, WIRE_VERSION, type Frame,
 } from '../../src/wire/frames.ts'
+import { EnvelopeSchema } from '../../src/wire/gen/voqalize/frames/frames_pb.ts'
+import { WireSerializer } from '../../src/wire/serializer.ts'
 import { RTVIType } from '../../src/wire/vocabulary.ts'
 import { names, ofKind, openAdapter, openCall, rest, startFrame, textOf } from '../support/adapter.ts'
 import { captureLogs } from '../support/session.ts'
@@ -124,6 +127,17 @@ describe('what starts, and when', () => {
     expect(brain.seen).toEqual(['rtvi r'])
     expect(logged()).toEqual(['brain: turn 2 failed'])
   })
+})
+
+// The bench case session_start_fields shows the rounded number; its brain cannot log initJson.
+test('init is rounded beyond 2^53, and initJson has every digit that Voqalize sent', async () => {
+  const init = '{"z": 1, "a": {"big": 12345678901234567890, "s": "x"}}'
+  const sessionStart = { sessionId: 's', turnId: 1n, init, wireVersion: WIRE_VERSION }
+  const bytes = toBinary(EnvelopeSchema, create(EnvelopeSchema, { body: { case: 'sessionStart', value: sessionStart } }))
+  const brain = new Scripted()
+  await openCall(brain).receive(new WireSerializer().deserialize(bytes))
+  expect(brain.session.init).toEqual({ z: 1, a: { big: 12345678901234567000, s: 'x' } })
+  expect(brain.session.initJson).toBe(init)
 })
 
 describe('the greeting', () => {

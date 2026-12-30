@@ -149,6 +149,16 @@ func analyzeCases(in *Inputs, r *Result, add addFunc) {
 				add(3, ClassRunner, c.Name, "%s", oneLine(runnerTrouble(res)))
 			default:
 				diffs := cases.Compare(c, res)
+				if len(diffs) > 0 && in.Overlay.rule(RuleJSONText) && len(res.Steps) == len(c.Steps) {
+					spelled := res
+					spelled.Steps = slices.Clone(res.Steps)
+					for i := range spelled.Steps {
+						spelled.Steps[i].Frames = respelled(res.Steps[i].Frames, c.Steps[i].Expect.Frames)
+					}
+					if diffs = cases.Compare(c, spelled); len(diffs) == 0 {
+						r.CaseJSONText++
+					}
+				}
 				switch {
 				case len(diffs) == 0 && isAccepted:
 					row.Target = CaseSame
@@ -203,6 +213,9 @@ func casesSection(r *Result) section {
 		lines = append(lines, pendingLine(r, LayerFrames))
 	} else if !r.CasesTargetRun {
 		lines = append(lines, r.Lang.Name+": no results.")
+	}
+	if n := r.CaseJSONText; n > 0 {
+		lines = append(lines, jsonTextLine(n))
 	}
 	sec.lines = lines
 	counts := &table{head: []string{r.Lang.Name + " result", "Cases"}}
