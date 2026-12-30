@@ -43,6 +43,7 @@ npm test                 # vitest; npx vitest run test/x.test.ts for one file
 npm run parity:generate  # what Python does -> parity/generated/, not committed (needs uv). Before npm test
 npm run test:load        # 100 calls in one process: silence, latency, leaks
 npm run parity           # run every runner, then the judge (needs Go 1.26+)
+npm run mutation         # Stryker over src/internal, minutes long, in no other check; -- -m FILE for one file
 ```
 
 Node runs `.ts` files directly (`node parity/runners/surface.ts`), so write only erasable TypeScript: no enums,
