@@ -1,3 +1,4 @@
+import { isUtf8 } from 'node:buffer'
 import { fromBinary, ScalarType, type DescField, type DescMessage } from '@bufbuild/protobuf'
 import { BinaryReader, WireType } from '@bufbuild/protobuf/wire'
 import { EnvelopeSchema, type Envelope } from './gen/voqalize/frames/frames_pb.ts'
@@ -36,15 +37,20 @@ function wholeNumbers(value: Uint8Array): Uint8Array {
 
 /**
  * An entry of a map is a message of a key and a value; the wire has one map, of strings to whole
- * numbers. Python leaves out the whole entry when it holds anything else.
+ * numbers. Python leaves out the whole entry when it holds anything else, but refuses a key
+ * that is not text all the same.
  */
 function onlyEntry(data: Uint8Array): Uint8Array | null {
-  const typed = keepTyped(data, (number, wireType) =>
-    (number === 1 && wireType === WireType.LengthDelimited) || (number === 2 && wireType === WireType.Varint)
-      ? asItIs
-      : null,
-  )
+  const typed = keepTyped(data, (number, wireType) => {
+    if (number === 1 && wireType === WireType.LengthDelimited) return utf8
+    return number === 2 && wireType === WireType.Varint ? asItIs : null
+  })
   return typed === data ? data : null
+}
+
+function utf8(value: Uint8Array): Uint8Array {
+  if (!isUtf8(value)) throw new TypeError('not UTF-8')
+  return value
 }
 
 function keepTyped(data: Uint8Array, cleaner: (number: number, wireType: WireType) => Clean): Uint8Array {
