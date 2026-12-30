@@ -170,7 +170,7 @@ const isThenable = (value: unknown): value is PromiseLike<unknown> =>
 
 /** The kind of a value, for an error message. Never the value: it may be what a caller said. */
 export function describe(value: unknown): string {
-  if (value === null) return 'null'
+  if (value === null || value === undefined) return String(value)
   if (typeof value !== 'object') return `a ${typeof value}`
   const name: unknown = (value as { constructor?: { name?: unknown } }).constructor?.name
   return typeof name === 'string' && name !== '' ? `a ${name}` : 'an object'
