@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import type { Connection } from '../internal/connection.ts'
 import { log } from '../internal/logger.ts'
-import { handled } from '../internal/promises.ts'
+import { handled, isStrayPromise } from '../internal/promises.ts'
 import { errorMessage } from '../internal/safe-text.ts'
 import { bytesOf } from '../wire/transport.ts'
 import type { Channel, SessionSocket } from './channel.ts'
@@ -20,7 +20,8 @@ export interface HostedConnection extends Connection {
 export function connect(socket: Channel | SessionSocket): HostedConnection {
   if ('recv' in socket) return new ChannelConnection(socket)
   if (typeof socket.on === 'function' && typeof socket.terminate === 'function') return new SocketConnection(socket)
-  throw new TypeError('the socket must be a WebSocket of the ws package, or a Channel with send() and recv()')
+  const why = isStrayPromise(socket, 'runSession: the socket') ? ', not a promise of one' : ''
+  throw new TypeError(`the socket must be a WebSocket of the ws package, or a Channel with send() and recv()${why}`)
 }
 
 const CLOSED = 3

@@ -5,7 +5,7 @@ import type { Clock, Timer } from '../internal/clock.ts'
 import { runInCall, type CallContext } from '../internal/context.ts'
 import { cutId, idForLog } from '../internal/log-text.ts'
 import { log } from '../internal/logger.ts'
-import { handled } from '../internal/promises.ts'
+import { handled, isStrayPromise, refusePromises } from '../internal/promises.ts'
 import { pyRepr } from '../internal/py-repr.ts'
 import { SessionRunner, type SessionFactory } from '../internal/runner.ts'
 import { systemClock } from '../internal/system-clock.ts'
@@ -63,6 +63,7 @@ async function checkAndRun(
 ): Promise<void> {
   // First of all: also a socket that is refused may fail before its owner has closed it.
   const connection = connect(socket)
+  refusePromises(options, 'runSession')
   const { brain, sessionId, token, queueSize } = options
   const identity = identify(checkRules(options), sessionId, token, clock)
   const context = contextOf(sessionId, identity.agentId)
@@ -106,6 +107,12 @@ export function brainFactory(build: BrainFactory, identity: Identity, context: C
     const brain: Brain | undefined = runInCall(context, () => build(identity))
     // Without this, a factory that forgot its `return` fails much later and says nothing of the cause.
     if (typeof brain?.onUserMessage !== 'function') {
+      if (runInCall(context, () => isStrayPromise(brain, 'the brain option'))) {
+        throw new TypeError(
+          'the brain option must return a new Brain at once, not a promise: it may not be async. ' +
+            'Do what takes time in onSessionStart',
+        )
+      }
       throw new TypeError('the brain option must be a function that returns a new Brain')
     }
     return new BrainAdapter({ brain, emitter, context, clock })
