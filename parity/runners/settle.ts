@@ -21,6 +21,8 @@
  * - A real timer (`setTimeout`, `AbortSignal.timeout`) is not waited for: time moves only through
  *   the fake clock. It is reported as a problem instead (`Watch.problems`), because SDK code must
  *   take a `Clock`.
+ * - Under vitest, work that lost its async context is not seen (`SettleRule.countUnowned`). The
+ *   command `node parity/runners/frames.ts` has the process to itself and does see it.
  * - V8's own background tasks are not async resources: `WebAssembly.compile`, `Atomics.waitAsync`,
  *   `FinalizationRegistry`. Nor is a native addon that uses none of Node's interfaces. Work hidden
  *   there looks like a session that waits for ever. No code under test uses them.
@@ -38,9 +40,19 @@ export interface SettleRule {
    * a few rounds" (`touch()`), and exists only to prove that the tests notice it is too weak.
    */
   watchWork: boolean
+  /**
+   * Whether work whose owner is unknown counts as the session's. It must: code that lost its async
+   * context must not hide. The one exception is a process we share with vitest, whose reporter starts
+   * timers and writes of its own at any moment; there, unowned work is nearly always vitest's.
+   */
+  countUnowned: boolean
 }
 
-export const SETTLE_RULE: Readonly<SettleRule> = { quietRounds: 3, watchWork: true }
+export const SETTLE_RULE: Readonly<SettleRule> = {
+  quietRounds: 3,
+  watchWork: true,
+  countUnowned: process.env['VITEST'] === undefined,
+}
 
 /** Rounds with nothing but `setImmediate` work before we call it endless. */
 const MAX_BUSY_ROUNDS = 20_000
@@ -60,7 +72,7 @@ const owner = new AsyncLocalStorage<Watch>()
 
 /**
  * Follows the async work of one session, from `start()` to `stop()`. One at a time per process.
- * Work with no known owner counts as the session's: losing the context must not hide work.
+ * For work with no known owner see `SettleRule.countUnowned`.
  */
 export class Watch {
   readonly rule: Readonly<SettleRule>
@@ -76,7 +88,7 @@ export class Watch {
     const started = (id: number, type: string, _trigger: number, resource: object): void => {
       if (this.#ownRound) return
       const by = owner.getStore()
-      if (by !== undefined && by !== this) return // left over from an earlier session
+      if (by === undefined ? !rule.countUnowned : by !== this) return // vitest's, or an earlier session's
       if (type === 'Timeout') {
         this.problems.push(`a real timer was started${callSite()}: time must come from the Clock`)
         return
