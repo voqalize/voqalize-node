@@ -1,6 +1,7 @@
 import { declared } from './internal/declared.ts'
-import { complete, objectSchema, pathOf, unknownFields, validateNow, type JsonSchema } from './internal/standard-schema.ts'
+import { complete, objectSchema, pathOf, tooDeepField, unknownFields, validateNow, type JsonSchema } from './internal/standard-schema.ts'
 import { pyRepr } from './internal/py-repr.ts'
+import { MalformedFrameError } from './wire/errors.ts'
 import type { Schema } from './schema.ts'
 
 /** Something for the app to do on screen, ready for `session.dispatch()`. */
@@ -43,7 +44,7 @@ export function defineAction<const Name extends string, Input, Output>(
   // Read now, so that a schema that cannot work fails when the program starts, not in a call.
   const output = objectSchema(what, schema, 'output')
   const input = inputSchema(what, schema as Schema) ?? output
-  const define = (fields: Input): ActionValue => {
+  const make = (fields: Input): ActionValue => {
     const [unknown] = typeof fields === 'object' && fields !== null ? unknownFields(fields, input) : []
     // Many libraries drop an unknown field without a word, and it would never reach the screen.
     if (unknown !== undefined) throw new TypeError(`${name}: there is no field ${pyRepr(unknown)}`)
@@ -58,6 +59,15 @@ export function defineAction<const Name extends string, Input, Output>(
     } catch (error) {
       if (error instanceof TypeError) error.message = `${name}: ${error.message}`
       throw error
+    }
+  }
+  const define = (fields: Input): ActionValue => {
+    try {
+      return make(fields)
+    } catch (error) {
+      const deep = tooDeepField(error, fields)
+      if (deep === null) throw error
+      throw new MalformedFrameError(`${name}: ${pyRepr(deep)} is nested too deeply`)
     }
   }
   return declared(Object.assign(define, { command: name, schema: schema as Schema }))

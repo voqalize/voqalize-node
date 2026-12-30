@@ -86,7 +86,7 @@ or `…At` form with `systemClock`. `serve` also takes `random` for the jitter.
 - `init` and `data` are parsed values. `SessionStartFrame.initJson` is the text as it came, `'{}'` when it was empty, and
   `serialize` ignores it. The codec takes any JSON value as `init`, as Python's does. JSON text that Python reads and
   `JSON.parse` does not (`NaN`, `Infinity`) must be read.
-- `isPriority` and `isDroppable` say which lane a frame takes. `TurnStep.counts` is sorted by UTF-8 bytes.
+- `isPriority` and `isDroppable` say which lane a frame takes. `TurnStep.counts` is sorted by UTF-8 bytes, but a name comes after the longer ones that start with it.
 - What cannot be carried (a float in a whole-number field, a value JSON cannot hold) throws `MalformedFrameError`.
   `SocketWriter` logs it and goes on.
 
@@ -124,6 +124,9 @@ Hosting write a fake of this interface; `parity/runners/fake/socket.ts` is a fak
 - `SessionRunner.cancel()` resolves when `onSessionEnd` has finished, also when an `EndFrame` had begun the closing.
   `runSession` returns only then. After an `EndFrame` or a `CancelFrame`, `RunnerHost.closeSession` is called.
 - `SessionRunner.send` drops everything once the session is over.
+- After an `EndFrame` or a `CancelFrame`, `runSession` returns when closing is complete: `onSessionEnd` has finished or used up
+  its 5 s, and what was queued before is with the socket. It does not wait for the peer. Python waits for the next socket
+  event. Settled by the owner; pinned in `teardown_on_end`, `lane_cancel_overtakes_queued` and `…_finalize`.
 
 ### Turn (`internal/turn.ts`)
 
@@ -192,8 +195,9 @@ the first connection `serve` rejects with it; on a later one Python logs `wire.r
   Schema, in its order. A field that the schema does not have is refused, and so are `Map`, `Set`, `bigint`, functions and
   numbers that are not finite.
 - `AppEvents.parse` refuses an event with unknown top-level fields itself, by the same field list, as Python does: a plain
-  `z.object` is enough. Deeper unknown fields are the schema's business. It never throws; it logs why, with the values at
-  DEBUG only.
+  `z.object` is enough. Deeper unknown fields are the schema's business. It never throws. It logs the field's path and
+  the SDK's own reason, and at no level a value, nor what the schema library says, which may quote one. Whole numbers beyond
+  2^53 in a field for whole numbers, and NaN and the infinities in a number field, are refused before the library sees them.
 - A schema whose `validate` returns a promise is refused with a `TypeError`, by `defineAction` when called and by `parse`
   with a logged line.
 

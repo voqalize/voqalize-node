@@ -216,12 +216,11 @@ class Connector {
 
   offer(payload: Uint8Array): boolean {
     const link = this.#link
-    const usable = (): boolean => this.#link === link && link?.closed === null && this.#closing === null
-    if (link === null || !usable() || link.waiting + this.#offered > WRITE_LIMIT) return false
+    if (link === null || link.closed !== null || link.waiting + this.#offered > WRITE_LIMIT) return false
     this.#offered += payload.length
     this.#last = this.#last.then(() => {
       this.#offered -= payload.length
-      if (usable()) link.push(payload)
+      link.push(payload) // to this socket only: if it has closed since, the message is lost
     })
     return true
   }

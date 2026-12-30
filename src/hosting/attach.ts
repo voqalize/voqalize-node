@@ -4,6 +4,7 @@ import { WebSocketServer, type WebSocket } from 'ws'
 import { SessionRejected } from '../errors.ts'
 import type { Clock } from '../internal/clock.ts'
 import { keepAlive } from '../internal/keep-alive.ts'
+import { idForLog } from '../internal/log-text.ts'
 import { log } from '../internal/logger.ts'
 import { systemClock } from '../internal/system-clock.ts'
 import { CLOSE_TIMEOUT_MS, MAX_MESSAGE_BYTES } from '../wire/transport.ts'
@@ -85,7 +86,7 @@ function runCall(ws: WebSocket, request: IncomingMessage, query: string, options
         log.warning(`attach: refused: ${error.message}`)
         return hangUp(ws, CLOSE_REJECTED, 'unauthorized', clock)
       }
-      log.error(`attach: session ${sessionId} failed`, error)
+      log.error(`attach: session ${idForLog(sessionId)} failed`, error)
       hangUp(ws, CLOSE_NORMAL, '', clock)
     },
   )

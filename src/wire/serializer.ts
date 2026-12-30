@@ -25,6 +25,7 @@ import {
   type Frame,
 } from './frames.ts'
 import * as pb from './gen/voqalize/frames/frames_pb.ts'
+import { pyRepr } from '../internal/py-repr.ts'
 import { readJson, writeJson } from './json.ts'
 import { Capability, ErrorCode, RTVIType } from './vocabulary.ts'
 
@@ -120,7 +121,7 @@ function uint32(value: number, what: string): number {
 
 function uint64(value: bigint, what: string): bigint {
   if (typeof value !== 'bigint' || value < 0n || value > 0xffff_ffff_ffff_ffffn) {
-    throw new TypeError(`${what} must be a bigint from 0 to 18446744073709551615`)
+    throw new TypeError(`${what} must be a whole number from 0 to 18446744073709551615, as a bigint`)
   }
   return value
 }
@@ -135,7 +136,7 @@ const ENCODERS: { readonly [T in Frame['frame']]: (frame: Extract<Frame, { frame
     value: {
       turnId: uint64(f.turnId, 'turnId'),
       sessionId: text(f.sessionId, 'sessionId'),
-      init: writeJson(f.init),
+      init: writeJson(f.init, 'init'),
       wireVersion: uint32(f.wireVersion, 'wireVersion'),
       capabilities: [...f.capabilities]
         .map((capability) => named(CAPABILITY_TO_PB, capability, 'a capability'))
@@ -202,7 +203,7 @@ const ENCODERS: { readonly [T in Frame['frame']]: (frame: Extract<Frame, { frame
     case: 'rtvi',
     value: {
       type: named(RTVI_TO_PB, f.type, 'the RTVI type') as pb.RTVIType,
-      data: writeJson(f.data),
+      data: writeJson(f.data, 'data'),
       ...(f.id === null ? {} : { id: text(f.id, 'id') }),
       ...(f.turnId === null ? {} : { turnId: uint64(f.turnId, 'turnId') }),
     },
@@ -228,7 +229,7 @@ function countEntries(counts: Readonly<Record<string, bigint>>): Uint8Array[] {
   return Object.entries(counts)
     .map(([key, value]) => {
       const name = Buffer.from(text(key, 'a name in counts'))
-      return { name, sortBy: Buffer.concat([name, Buffer.of(0xff)]), count: uint64(value, 'a count') }
+      return { name, sortBy: Buffer.concat([name, Buffer.of(0xff)]), count: uint64(value, `counts[${pyRepr(key)}]`) }
     })
     .sort((a, b) => Buffer.compare(a.sortBy, b.sortBy))
     .map(({ name, count }) => {
@@ -281,7 +282,7 @@ const DECODERS: { readonly [T in BodyName]: (message: Extract<Known, { case: T }
     new SessionStartFrame({
       sessionId: m.sessionId,
       turnId: m.turnId,
-      init: m.init === '' ? {} : readJson(m.init),
+      init: m.init === '' ? {} : readJson(m.init, 'init'),
       initJson: m.init === '' ? '{}' : m.init,
       wireVersion: m.wireVersion,
       // One that a newer Voqalize added is one this version cannot use: it is dropped, not refused.
@@ -320,7 +321,7 @@ const DECODERS: { readonly [T in BodyName]: (message: Extract<Known, { case: T }
   rtvi: (m) => {
     const type = RTVI_FROM_PB.get(m.type)
     if (type === undefined) throw new MalformedFrameError(`RTVI type ${m.type} is not one this build carries.`)
-    return new RTVIFrame({ type, data: m.data === '' ? null : readJson(m.data), id: m.id, turnId: m.turnId })
+    return new RTVIFrame({ type, data: m.data === '' ? null : readJson(m.data, 'data'), id: m.id, turnId: m.turnId })
   },
   end: () => new EndFrame(),
   cancel: (m) => new CancelFrame({ reason: m.reason === '' ? null : m.reason }),

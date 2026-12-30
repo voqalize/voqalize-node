@@ -3,12 +3,13 @@
  * taken down, and its name is free again. Python looks at the agent's map; here a frame for a session
  * that has ended is dropped with a warning, and a new start makes a new adapter.
  */
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 import type { WebSocket } from 'ws'
 import { Brain, SpeechChunk, SpeechEnd, SpeechStart, type Session, type Speaking } from '../../src/index.ts'
 import type { Emitter } from '../../src/internal/runner.ts'
 import { EndFrame, RTVIFrame, SessionStartFrame, SpeechChunkFrame, UserMessageFrame, type Frame } from '../../src/wire/frames.ts'
 import { WireSerializer } from '../../src/wire/serializer.ts'
+import { MultiplexedWire } from '../../src/wire/transport.ts'
 import { openCall, startAgent, startCortex, TestAdapter } from '../support/agent.ts'
 import { quiet, socketServer, until } from '../support/net.ts'
 import { captureLogs } from '../support/session.ts'
@@ -138,4 +139,19 @@ test('what a full connection does not take by the end of the session is dropped,
   expect(first.length).toBeLessThan(200)
   expect(first.length).toBeGreaterThan(0)
   expect(first).toEqual(expectedNames(200).slice(0, first.length).map((name) => `1/${name}`))
+})
+
+test('a connection that stands still is given what it has room for, and the rest does not wait', async () => {
+  const cortex = await startCortex()
+  let closed = 0
+  startAgent(cortex, { factory: (emitter) => new Wordy(emitter, 3, 10, () => closed++) })
+  const { voice } = await openCall(cortex, 's1')
+  // The writer's own send never ends, as over a socket that takes nothing; this one still has room.
+  vi.spyOn(MultiplexedWire.prototype, 'send').mockReturnValueOnce(new Promise(() => {}))
+  onTestFinished(() => void vi.restoreAllMocks())
+  await voice.send(new UserMessageFrame({ turnId: 2n, text: 'go' }))
+  await voice.send(new EndFrame())
+  await until(() => closed === 1)
+  const frames = await voice.collectUntil((f) => f.length === 7)
+  expect(frames.map((f) => (f instanceof SpeechChunkFrame ? f.text.split(':')[0] : null))).toEqual(expectedNames(3).slice(1))
 })

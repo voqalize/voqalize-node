@@ -409,3 +409,76 @@ test('close while it connects gives up the attempt', async () => {
   await until(() => peer!.destroyed)
   expect(clock.nextDue()).toBeNull()
 })
+
+test('a peer is closed politely although much of what it sent is unread', async () => {
+  const { url } = await socketServer((ws) => {
+    for (let i = 0; i < 50; i++) ws.send(Buffer.alloc(100_000))
+  })
+  const { wire, clock } = open({ url })
+  await wire.start()
+  await quiet(200)
+  await wire.close() // no time passes, so the 10 s after which it is dropped are not what ends it
+  expect(clock.now()).toBe(0)
+})
+
+test('a recv that waits ends at close, also when the peer never answers it', async () => {
+  const { url } = await silentServer()
+  const { wire } = open({ url })
+  await wire.start()
+  const waiting = watch(wire.recv())
+  await quiet(3)
+  void wire.close()
+  await until(() => waiting.state !== 'pending')
+  expect(waiting.error).toBeInstanceOf(WireClosed)
+})
+
+test('a send goes on when the recv that acted on the drop has failed', async () => {
+  const received: string[] = []
+  const peers: WebSocket[] = []
+  const { url } = await socketServer((ws) => {
+    peers.push(ws)
+    ws.on('message', (data: Buffer) => received.push(data.toString()))
+  })
+  let asked = 0
+  const headersProvider = () => {
+    if (++asked === 2) throw new Error('no token now')
+    return {}
+  }
+  const { wire } = open({ url, headersProvider })
+  await wire.start()
+  const receiving = watch(wire.recv())
+  await until(() => peers.length === 1)
+  peers[0]!.terminate()
+  await until(() => receiving.state === 'rejected' || asked === 2)
+  const sent = watch(wire.send(Buffer.from('still')))
+  await until(() => sent.state !== 'pending' && received.length > 0)
+  expect([receiving.state, sent.state, received]).toEqual(['rejected', 'resolved', ['still']])
+})
+
+test('offer sends only what the socket has room for, behind what was sent before', async () => {
+  const received: string[] = []
+  const peers: WebSocket[] = []
+  const { url } = await socketServer((ws) => {
+    peers.push(ws)
+    ws.on('message', (data: Buffer) => received.push(data.subarray(16, 18).toString()))
+  })
+  const { clock, random } = clockFor()
+  const wire = MultiplexedWire.withInternals({ url }, null, { clock, random })
+  onTestFinished(() => wire.close())
+  const id = Buffer.alloc(16, 1)
+  const part = (name: string) => Buffer.from(name.padEnd(20_000))
+  expect(wire.offer(id, part('no'))).toBe(false) // not connected
+  await wire.start()
+  void wire.send(id, part('s0'))
+  // Within one step nothing has left, so the third is one too many.
+  expect(['o1', 'o2', 'o3'].map((name) => wire.offer(id, part(name)))).toEqual([true, true, false])
+  await until(() => received.length === 3)
+  for (const name of ['o4', 'o5', 'o6']) {
+    expect(wire.offer(id, part(name))).toBe(true)
+    await until(() => received.at(-1) === name)
+  }
+  expect(received).toEqual(['s0', 'o1', 'o2', 'o4', 'o5', 'o6'])
+  peers[0]!.terminate()
+  await quiet()
+  expect(wire.offer(id, part('no'))).toBe(false)
+})

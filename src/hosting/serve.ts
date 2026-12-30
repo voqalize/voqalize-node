@@ -98,8 +98,6 @@ class CortexAgent {
   readonly #sessions = new Map<string, Entry>()
   /** The sessions with something to send, the next one first. */
   readonly #ready = new Set<Entry>()
-  /** Sessions that have ended, and still have something to send. */
-  readonly #ending = new Set<Entry>()
   /** How many messages the connection has taken. */
   #written = 0
   /** Sessions that this side ended while the others go on. */
@@ -212,7 +210,6 @@ class CortexAgent {
    * the connection takes it, and the rest is dropped: a connection that stands still holds nothing.
    */
   async #sendLast(entry: Entry): Promise<void> {
-    this.#ending.add(entry)
     let written = -1
     while (!entry.dropped && !this.#stopped && !entry.runner.outEmpty && written !== this.#written) {
       written = this.#written
@@ -224,7 +221,6 @@ class CortexAgent {
       if (payload !== null && !this.#wire.offer(entry.id, payload)) break
     }
     entry.dropped = true
-    this.#ending.delete(entry)
   }
 
   #encode({ context }: Entry, frame: Frame): Uint8Array | null {
@@ -269,7 +265,6 @@ class CortexAgent {
 
   /** Voqalize ended the calls of the old connection when it dropped. They are never taken up again. */
   async #afterReconnect(): Promise<void> {
-    for (const entry of this.#ending) entry.dropped = true
     if (this.#sessions.size === 0) return
     log.info(`cortex: reconnected, tearing down ${this.#sessions.size} sessions`)
     await Promise.all(this.#endAll())

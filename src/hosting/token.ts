@@ -1,9 +1,10 @@
 import { createHash, verify } from 'node:crypto'
 import type { Clock } from '../internal/clock.ts'
+import { idForLog } from '../internal/log-text.ts'
 import { log } from '../internal/logger.ts'
 import { pyStrip } from '../internal/py-space.ts'
 import { systemClock } from '../internal/system-clock.ts'
-import { isWholeNumber, readJson } from '../wire/json.ts'
+import { isWholeNumber, readJson, TooDeepError } from '../wire/json.ts'
 import { keyIdOf, rsaPublicKey } from './public-key.ts'
 
 /** What the token of a connection says it is for (its `aud`). */
@@ -39,11 +40,18 @@ export function verifyTokenAt(
   if (typeof token !== 'string' || token === '') return null
   try {
     return check(/^bearer /i.test(token) ? pyStrip(token.slice(7)) : token, sessionId, options.publicKeys, clock)
-  } catch {
-    // Whatever is wrong with it, it is not a good token. What it holds is not for the log.
+  } catch (error) {
+    // Whatever is wrong with it, it is not a good token. What it holds is not for the log. Python
+    // says nothing either, but it would have taken these two.
+    if (error instanceof OddToken || error instanceof TooDeepError) {
+      log.warning(`session: refused the token for ${idForLog(sessionId)}: ${error.message}`)
+    }
     return null
   }
 }
+
+/** Something that Python takes and that this SDK refuses, so the log says why. */
+class OddToken extends Error {}
 
 /** The first 16 hex digits of the SHA-256 of a key: the `kid` that Voqalize puts in its tokens. @internal */
 export function keyId(publicPem: string): string {
@@ -57,7 +65,7 @@ function check(token: string, sessionId: string, publicKeys: readonly string[], 
   const last = token.lastIndexOf('.')
   const first = token.indexOf('.')
   if (first === last) return null
-  const header = readObject(segment(token.slice(0, first)))
+  const header = readObject(segment(token.slice(0, first)), 'its header')
   const payload = segment(token.slice(first + 1, last))
   const signature = segment(token.slice(last + 1))
   checkHeader(header)
@@ -68,17 +76,27 @@ function check(token: string, sessionId: string, publicKeys: readonly string[], 
   // a token that names none, or one we do not have, is tried against every key.
   const named = (pem: string): boolean => typeof kid === 'string' && kid !== '' && keyId(pem) === kid
   const keys = [...publicKeys.filter(named), ...publicKeys.filter((pem) => !named(pem))]
+  let forPss = false
   const good = keys.some((pem) => {
     const key = rsaPublicKey(pem)
+    if (key === 'rsa-pss') {
+      forPss = true
+      return false
+    }
     // RS256 and nothing else: plain RSA (PKCS #1 v1.5) with SHA-256, whatever the token says.
     return key !== null && verify('sha256', signed, key, signature)
   })
+  if (!good && forPss) {
+    throw new OddToken(
+      'publicKeys has a key that is marked for RSA-PSS, and tokens are signed with plain RSA (RS256). Give the plain RSA key',
+    )
+  }
   if (!good) return null
 
-  const claims = readObject(payload)
+  const claims = readObject(payload, 'its payload')
   checkClaims(claims, payload, clock.wall() / 1000)
   if (own(claims, 'sub') === sessionId) return claims
-  log.warning(`session: token sub != session id for ${sessionId}`)
+  log.warning(`session: token sub != session id for ${idForLog(sessionId)}`)
   return null
 }
 
@@ -95,11 +113,28 @@ function segment(text: string): Buffer {
   return bytes
 }
 
-function readObject(bytes: Uint8Array): Json {
-  // A byte order mark at the start is skipped, as in Python.
-  const value = readJson(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
+function readObject(bytes: Buffer, what: string): Json {
+  const value = readJson(readText(bytes, what), what)
   if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new Error('not an object')
   return value as Json
+}
+
+/** The text of a part, as Python's JSON reader sees it: a byte order mark at the start is skipped. */
+function readText(bytes: Buffer, what: string): string {
+  const [first, second] = bytes
+  // Python tells the encodings apart by these. JSON in UTF-8 has no zero byte.
+  if (first === 0 || second === 0 || (first === 0xff && second === 0xfe) || (first === 0xfe && second === 0xff)) {
+    throw new OddToken(`${what} is in UTF-16 or UTF-32, and only UTF-8 is read`)
+  }
+  // Python also reads half of a surrogate pair written as three bytes, which is no good UTF-8.
+  const parts = bytes.toString('latin1').split(/(\xed[\xa0-\xbf][\x80-\xbf])/)
+  return parts
+    .map((part, i) => {
+      const utf8 = Buffer.from(part, 'latin1')
+      if (i % 2 === 1) return String.fromCharCode(0xd000 | ((utf8[1]! & 0x3f) << 6) | (utf8[2]! & 0x3f))
+      return new TextDecoder('utf-8', { fatal: true, ignoreBOM: i > 0 }).decode(utf8)
+    })
+    .join('')
 }
 
 function checkHeader(header: Json): void {
@@ -116,7 +151,7 @@ function checkHeader(header: Json): void {
 }
 
 /** `now` is in seconds. There is no leeway: Python gives none. */
-function checkClaims(claims: Json, payload: Uint8Array, now: number): void {
+function checkClaims(claims: Json, payload: Buffer, now: number): void {
   const time = (name: string): number => wholeNumber(own(claims, name), name, payload)
   if (Object.hasOwn(claims, 'iat') && time('iat') > now) throw new Error('issued in the future')
   if (Object.hasOwn(claims, 'nbf') && time('nbf') > now) throw new Error('not valid yet')
@@ -137,13 +172,13 @@ function checkClaims(claims: Json, payload: Uint8Array, now: number): void {
  * Python's `int()` of a claim: a number loses its fraction, a string may hold a number, and true is 1.
  * Throws for the rest. A time beyond 2^53 is rounded, which changes no answer.
  */
-function wholeNumber(value: unknown, name: string, payload: Uint8Array): number {
+function wholeNumber(value: unknown, name: string, payload: Buffer): number {
   if (typeof value === 'boolean') return value ? 1 : 0
   if (typeof value === 'string') return fromText(value)
   if (typeof value !== 'number') throw new Error(`${name} is not a time`)
   if (Number.isFinite(value)) return Math.trunc(value)
   // A whole number of more than 308 digits is infinite here and a number in Python; 1e999 is infinite in both.
-  if (isWholeNumber(new TextDecoder().decode(payload), name)) return value
+  if (isWholeNumber(readText(payload, 'its payload'), name, 'its payload')) return value
   throw new Error(`${name} is not a time`)
 }
 
