@@ -1,7 +1,7 @@
 /** What a broken network does to calls under `attach`, over real sockets. */
 import { once } from 'node:events'
 import { createServer, type Server } from 'node:http'
-import type { AddressInfo } from 'node:net'
+import type { AddressInfo, Socket } from 'node:net'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { ConformanceBrain, COUNT_SLOWLY } from '../../src/conformance/reference.ts'
 import {
@@ -34,6 +34,10 @@ class Watched extends ConformanceBrain {
   flooded = 0
   /** How many when the queue was full. */
   full = 0
+  /** The length of a chunk of `flood`. */
+  chunkChars = FLOOD.chars
+  /** Called when any other message than `flood` arrives, before it is answered. */
+  onNext: () => void = () => {}
   readonly #ending = Promise.withResolvers<void>()
   readonly over = this.#ending.promise
 
@@ -47,10 +51,13 @@ class Watched extends ConformanceBrain {
       if (msg.text === 'flood') {
         yield new SpeechStart()
         while (this.flooded < FLOOD.chunks) {
-          yield new SpeechChunk(`${this.flooded++} `.padEnd(FLOOD.chars, 'x'))
+          yield new SpeechChunk(`${this.flooded++} `.padEnd(this.chunkChars, 'x'))
         }
         yield new SpeechEnd()
-      } else yield* super.onUserMessage(session, msg, turn)
+      } else {
+        this.onNext()
+        yield* super.onUserMessage(session, msg, turn)
+      }
     } finally {
       this.log.push(`${msg.text}: left`)
     }
@@ -151,20 +158,37 @@ test('a peer that reads no more costs a bounded queue, and its call goes on when
 })
 
 test('what waits for a peer that reads no more is thrown away when the caller cuts it off', async () => {
+  // The number of each chunk of `flood` that the SDK gave to the socket. How many that are depends on the system's buffers.
+  const given: number[] = []
+  server.once('connection', (socket: Socket) => {
+    const write = socket.write.bind(socket) as (...args: unknown[]) => boolean
+    socket.write = ((data: unknown, ...rest: unknown[]) => {
+      if (Buffer.isBuffer(data)) given.push(...Array.from(data.toString('latin1').matchAll(/(\d+) x{100}/g), (found) => Number(found[1])))
+      return write(data, ...rest)
+    }) as never
+  })
   const caller = await dial(faulty, 'slow')
+  // A full queue of these is 10 MB: far more than a system takes for a peer that does not read.
+  brain('slow').chunkChars = 40_000
   proxy.stopReading()
   const cut = caller.say('flood')
-  await expect.poll(() => brain('slow').full, { timeout: 5_000 }).toBeGreaterThan(QUEUE)
+  await expect.poll(() => brain('slow').flooded, { timeout: 5_000, interval: 1 }).toBe(FLOOD.chunks)
+  // Its last chunks were dropped because the queue was full. The 256 before them still wait, but for what the socket took since.
+  const { full } = brain('slow')
+  expect(full).toBeGreaterThan(QUEUE)
+  let givenAtNext = -1
+  brain('slow').onNext = () => (givenAtNext = given.length)
   caller.interrupt()
-  // Says that the interruption has arrived.
-  await expect.poll(() => brain('slow').flooded, { timeout: 5_000 }).toBe(FLOOD.chunks)
+  // Arrives after the interruption, on the same socket.
   const next = caller.say('say next')
   await expect.poll(() => brain('slow').log, { timeout: 5_000 }).toContain('say next: left')
   proxy.readAgain()
   expect(await caller.answered(next)).toBe('next')
-  // The queue held the last 256 chunks before it was full: none of them was spoken.
-  const spoken = caller.words(cut).match(/\d+ /g)?.map(Number) ?? []
-  expect(Math.max(...spoken)).toBeLessThan(brain('slow').full - QUEUE + 10)
+  // The interruption threw away what waited, and nothing of the cut turn went to the socket after it.
+  expect(given.length).toBe(givenAtNext)
+  expect(Math.max(...given)).toBeLessThan(full - QUEUE / 4)
+  // What the socket had is all that was spoken.
+  expect(caller.words(cut).match(/\d+ /g)?.map(Number)).toEqual(given)
 })
 
 test('two turns that overlap reach the caller each in its own speech, and one interruption cuts both', async () => {

@@ -160,3 +160,7 @@ Node 26.15.1 (checksum verified), Go 1.27.5, uv with Python 3.12, 4 cores, 15 GB
   data matches its checksums, wire types, typecheck, 1,777 tests in 93 files, package check, 1,000 settle repeats and the weak rule
   caught, interface list, whole calls with Python's kit and Go's, judge PASS with 0 errors, 3 x 100 calls with memory back at the start,
   bench lint, tests and self-check. One pull request for the phase: the five parts do not build without each other.
+- 2026-12-30. Pull request 3 opened. CI's first run failed on one socket test, not on the SDK: it took the system's network buffers to
+  be as small as ours, and CI's took more. It now measures the rule itself: nothing of a cut turn goes to the socket after the
+  interruption. Shown: the old test fails when the peer takes more, the new one does not, and a queue that is not cleared, or only
+  in part, fails it.
