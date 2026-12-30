@@ -58,6 +58,7 @@ describe('a turn that is left alone', () => {
 
   test.each<[string, () => unknown, string]>([
     ['nothing', () => undefined, 'done'],
+    ['null', () => null, 'done'],
     ['a promise', async () => {}, 'done'],
     ['a promise that rejects', async () => { throw new Error('late') }, 'failed: late'],
     ['a throw at once', () => { throw new Error('early') }, 'failed: early'],
@@ -248,6 +249,44 @@ test('the first step, the later ones, the cleanup and the abort listeners run in
   expect(seen.at(-1)).toBe('returned 7')
 })
 
+test('a turn that is cut while its callback is called never runs a line of the generator', async () => {
+  const ran: string[] = []
+  const { run, events } = turn(() => {
+    run.cut()
+    return (async function* () {
+      ran.push('body')
+      yield say('x')
+    })()
+  })
+  await run.start()
+  expect([ran, events]).toEqual([[], ['cut']])
+})
+
+test('an iterator without return() can be cut', async () => {
+  const gate = Promise.withResolvers<{ done: boolean; value: unknown }>()
+  const { run, events } = turn(() => ({ [Symbol.asyncIterator]: () => ({ next: () => gate.promise }) }))
+  const finished = run.start()
+  run.cut()
+  gate.resolve({ done: false, value: say('late') })
+  await finished
+  expect([events, logs.lines]).toEqual([['cut'], []])
+})
+
+test('what is thrown after a cut and is no Error is an error, except the reason itself', async () => {
+  for (const [thrown, level] of [[() => 'aborted text', 'ERROR'], [(t: Turn) => t.signal.reason, 'DEBUG']] as const) {
+    const gate = Promise.withResolvers<void>()
+    const { run } = turn(async function* (t) {
+      await gate.promise
+      throw thrown(t)
+    })
+    const finished = run.start()
+    run.cut()
+    gate.resolve()
+    await finished
+    expect(logs.lines.at(-1)!.level).toBe(level)
+  }
+})
+
 test('race can be taken out of the turn', async () => {
   const { run, events } = turn(async function* ({ race }) { yield say(await race(Promise.resolve('a'))) })
   await run.start()
@@ -257,9 +296,9 @@ test('race can be taken out of the turn', async () => {
 describe('raceAbort', () => {
   test('gives what the work gives, and stops listening', async () => {
     const { signal } = new AbortController()
-    const listeners = new Set<unknown>()
-    signal.addEventListener = (_: string, l: unknown) => void listeners.add(l)
-    signal.removeEventListener = (_: string, l: unknown) => void listeners.delete(l)
+    const listeners = new Map<unknown, string>()
+    signal.addEventListener = (type: string, l: unknown) => void listeners.set(l, type)
+    signal.removeEventListener = (type: string, l: unknown) => void (listeners.get(l) === type && listeners.delete(l))
     await expect(raceAbort(signal, Promise.resolve(1))).resolves.toBe(1)
     await expect(raceAbort(signal, Promise.reject(new Error('own')))).rejects.toThrow('own')
     expect(listeners.size).toBe(0)
@@ -275,6 +314,8 @@ describe('raceAbort', () => {
   test('is an AbortError whatever the reason was, also when aborted already', async () => {
     const reason = new Error('mine')
     await expect(raceAbort(AbortSignal.abort(reason), never)).rejects.toMatchObject({ name: 'AbortError', cause: reason })
+    const own = abortError('of the turn')
+    await expect(raceAbort(AbortSignal.abort(own), never)).rejects.toBe(own)
   })
 
   test('forgotten, it does not end the process; nor does work that fails later', async () => {
