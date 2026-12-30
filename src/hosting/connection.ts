@@ -142,7 +142,8 @@ class ChannelConnection implements HostedConnection {
 
   open(handlers: Handlers): void {
     this.#handlers = handlers
-    void this.#receive()
+    // Not at once: a recv() that throws would call `closed` before this returns.
+    queueMicrotask(() => void this.#receive())
   }
 
   get bufferedAmount(): number {
