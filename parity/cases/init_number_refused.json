@@ -1,0 +1,32 @@
+{
+  "name": "init_number_refused",
+  "about": "An init that is JSON but no object: the session never starts. No hook is called, nothing is sent, later frames are ignored, and run_session returns normally when the socket closes.",
+  "brain": {
+    "greet": {
+      "*": [
+        {"do": "return", "text": "Hello"}
+      ]
+    },
+    "message": {
+      "*": [
+        {"do": "say", "text": "hi"}
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {"session_start": {"session_id": "s", "turn_id": 1, "wire_version": 3, "capabilities": ["CAPABILITY_SPEECH_CANCEL", "CAPABILITY_STRING_CONFIG", "CAPABILITY_TURN_STEPS", "CAPABILITY_REDIAL", "CAPABILITY_LATE"], "init": "5"}},
+      "expect": {}
+    },
+    {
+      "send": {"user_message": {"turn_id": 2, "text": "a"}},
+      "expect": {}
+    },
+    {
+      "close": true,
+      "expect": {
+        "returned": true
+      }
+    }
+  ]
+}
