@@ -103,6 +103,10 @@ test('a line outside any session is written, too', () => {
   configureLogging()
   log.info('no session here')
   expect(written).toMatch(/^\d\d:\d\d:\d\d\.\d{3} INFO     - no session here\n$/)
+  written = ''
+  configureLogging({ jsonLogs: true })
+  log.info('no session here')
+  expect(JSON.parse(written)).toMatchObject({ session_id: '-', message: 'no session here' })
 })
 
 // ─── Beyond Python's tests ────────────────────────────────────────────────────

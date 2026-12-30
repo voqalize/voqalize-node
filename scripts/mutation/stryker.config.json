@@ -1,0 +1,14 @@
+{
+  "$schema": "../../node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "_comment": "npm run mutation [-- -m src/internal/turn.ts]. Not part of any other check: it takes long. Report: reports/mutation/.",
+  "mutate": ["src/internal/**/*.ts"],
+  "testRunner": "vitest",
+  "vitest": { "configFile": "scripts/mutation/vitest.config.ts" },
+  "coverageAnalysis": "perTest",
+  "ignoreStatic": true,
+  "ignorePatterns": ["/parity/.venv", "/parity/judge/build", "/dist"],
+  "reporters": ["clear-text", "json", "html"],
+  "clearTextReporter": { "allowColor": false, "logTests": false, "allowEmojis": false },
+  "concurrency": 2,
+  "timeoutMS": 10000
+}

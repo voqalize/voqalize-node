@@ -308,7 +308,6 @@ map gives the kit phase 3.
 
 `parity/runners/scripted/sdk.ts` gives the runners the SDK in `src/`. Until the bodies are there, `wire.ts` and
 `frames.ts` run and record failures. Remove a layer's `pending` in `parity/differs.yaml` when its results are the same.
-`parity/runners/fake/throwaway-*.ts` proves the runners without the SDK; it goes when the SDK passes.
 
 ## Open questions
 
