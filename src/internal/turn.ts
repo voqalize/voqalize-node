@@ -25,8 +25,8 @@ export interface TurnRunOptions {
   readonly onSettled: (how: 'done' | 'failed' | 'cut', error: unknown) => void
 }
 
-/** How often `return()` is tried on a generator that goes on yielding in its cleanup. */
-const RETURN_ATTEMPTS = 10
+/** How much a generator may yield in its cleanup, to nobody, before it is given up on. */
+const CLEANUP_YIELDS = 100
 
 export class TurnRun {
   readonly turnId: number
@@ -134,13 +134,12 @@ export class TurnRun {
     }
   }
 
-  /** Runs the generator's `finally`. One that yields there is not listened to, and asked again. */
+  /** Runs the generator's `finally`. One that yields there is not listened to, but may finish it. */
   async #return(generator: AsyncIterator<unknown>): Promise<void> {
-    for (let i = 0; i < RETURN_ATTEMPTS; i++) {
-      const step = await generator.return?.()
-      if (step?.done !== false) return
-    }
-    log.warning(`brain: turn ${this.turnId} goes on yielding after it was closed; giving up on it`)
+    let step = await generator.return?.()
+    // Not `return()` again: it would leave the cleanup at that `yield`.
+    for (let i = 0; i < CLEANUP_YIELDS && step?.done === false; i++) step = await generator.next()
+    if (step?.done === false) log.warning(`brain: turn ${this.turnId} goes on yielding after it was closed; giving up on it`)
   }
 
   #settle(how: 'done' | 'failed' | 'cut', error: unknown): void {
@@ -171,7 +170,7 @@ const isThenable = (value: unknown): value is PromiseLike<unknown> =>
 
 /** The kind of a value, for an error message. Never the value: it may be what a caller said. */
 export function describe(value: unknown): string {
-  if (value === null) return 'null'
+  if (value === null || value === undefined) return String(value)
   if (typeof value !== 'object') return `a ${typeof value}`
   const name: unknown = (value as { constructor?: { name?: unknown } }).constructor?.name
   return typeof name === 'string' && name !== '' ? `a ${name}` : 'an object'

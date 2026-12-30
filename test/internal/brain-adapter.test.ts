@@ -1,0 +1,469 @@
+/** The rules of the adapter that Python's tests do not name: order, cuts, what counts as said, the end. */
+import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import { Brain, SpeechChunk, SpeechEnd, SpeechStart, type Finalize, type Session, type Turn, type UserMessage } from '../../src/index.ts'
+import { CLOSE_TIMEOUT_MS, STUCK_TURN_MS } from '../../src/internal/brain-adapter.ts'
+import { currentCall } from '../../src/internal/context.ts'
+import {
+  EndFrame, FinalizeFrame, InterruptionFrame, ResponseFrame, RTVIFrame, UserIdleFrame, UserMessageFrame, type Frame,
+} from '../../src/wire/frames.ts'
+import { RTVIType } from '../../src/wire/vocabulary.ts'
+import { names, ofKind, openAdapter, openCall, rest, startFrame, textOf } from '../support/adapter.ts'
+import { captureLogs } from '../support/session.ts'
+
+let logs: ReturnType<typeof captureLogs>
+let strays: unknown[]
+const stray = (error: unknown): void => void strays.push(error)
+beforeEach(() => {
+  logs = captureLogs()
+  strays = []
+  process.on('unhandledRejection', stray)
+})
+afterEach(async () => {
+  await rest()
+  logs.stop()
+  process.off('unhandledRejection', stray)
+  expect(strays).toEqual([])
+})
+const logged = (level = 'ERROR') => logs.lines.filter((l) => l.level === level).map((l) => l.message)
+
+const message = (turnId: number, text = '') => new UserMessageFrame({ turnId: BigInt(turnId), text })
+const interruption = (throughTurn: number) => new InterruptionFrame({ throughTurn: BigInt(throughTurn) })
+const finalize = (speechId: number, heardText = '') => new FinalizeFrame({ speechId: BigInt(speechId), heardText })
+const rtvi = (id: string) => new RTVIFrame({ type: RTVIType.CLIENT_MESSAGE, id })
+const never = new Promise<never>(() => {})
+
+type Speak = (msg: UserMessage, turn: Turn, session: Session) => unknown
+
+/** A brain whose turns are `speak`, and which keeps what it was told. */
+class Scripted extends Brain {
+  seen: string[] = []
+  finals: Finalize[] = []
+  speak: Speak
+  constructor(speak: Speak = () => {}) {
+    super()
+    this.speak = speak
+  }
+  override onUserMessage(session: Session, msg: UserMessage, turn: Turn) {
+    this.seen.push(`message ${msg.text}`)
+    return this.speak(msg, turn, session) as void
+  }
+  override onUserIdle(): void {
+    this.seen.push('idle')
+  }
+  override onRtvi(_session: Session, msg: { id: string | null }): Promise<void> | void {
+    this.seen.push(`rtvi ${msg.id}`)
+  }
+  override onFinalize(_session: Session, fin: Finalize): Promise<void> | void {
+    this.finals.push(fin)
+  }
+  override onSessionEnd(): Promise<void> | void {
+    this.seen.push('session end')
+  }
+}
+
+async function call(brain: Brain, options: Parameters<typeof openCall>[1] = {}) {
+  const open = openCall(brain, options)
+  await open.receive(startFrame())
+  return open
+}
+
+const generator = (...speech: unknown[]) => (async function* () { yield* speech })()
+const line = (...texts: string[]) => [new SpeechStart(), ...texts.map((t) => new SpeechChunk(t)), new SpeechEnd()]
+
+describe('what starts, and when', () => {
+  test('a message and an EndFrame that arrive together: the brain is never asked', async () => {
+    const brain = new Scripted()
+    const { receive } = await call(brain)
+    await receive(message(2, 'a'), rtvi('r'), new EndFrame())
+    expect(brain.seen).toEqual(['session end'])
+  })
+
+  test('nor when the interruption is right behind it', async () => {
+    const brain = new Scripted()
+    const { receive } = await call(brain)
+    await receive(message(2, 'a'), interruption(2))
+    expect(brain.seen).toEqual([])
+  })
+
+  test('turns and app messages start in the order they arrived', async () => {
+    const brain = new Scripted()
+    const { receive } = await call(brain)
+    await receive(message(2, 'a'), rtvi('r'), new UserIdleFrame({ turnId: 3n }), message(4, 'b'))
+    expect(brain.seen).toEqual(['message a', 'rtvi r', 'idle', 'message b'])
+  })
+
+  test('also while the feeder waits in onFinalize', async () => {
+    const gate = Promise.withResolvers<void>()
+    const brain = new Scripted()
+    brain.onFinalize = () => gate.promise
+    const { receive } = await call(brain)
+    await receive(message(2, 'a'), finalize(9), message(3, 'b'))
+    expect(brain.seen).toEqual(['message a'])
+    gate.resolve()
+    await rest()
+    expect(brain.seen).toEqual(['message a', 'message b'])
+  })
+
+  test('app messages overlap', async () => {
+    const brain = new Scripted()
+    const told = brain.onRtvi.bind(brain)
+    brain.onRtvi = async (...args) => {
+      await told(...args)
+      await never
+    }
+    const { receive } = await call(brain)
+    await receive(rtvi('1'), rtvi('2'))
+    expect(brain.seen).toEqual(['rtvi 1', 'rtvi 2'])
+  })
+
+  test('one that cannot start leaves the others alone', async () => {
+    const brain = new Scripted()
+    const { receive } = await call(brain)
+    brain.onUserMessage = undefined as never // a JavaScript brain without the callback
+    await receive(message(2), rtvi('r'))
+    expect(brain.seen).toEqual(['rtvi r'])
+    expect(logged()).toEqual(['brain: turn 2 failed'])
+  })
+})
+
+describe('the greeting', () => {
+  class Greeter extends Scripted {
+    override greet() {
+      return 'Hello'
+    }
+  }
+
+  test('leaves as one burst', async () => {
+    const { frames, receive } = openCall(new Greeter(() => generator(...line('answer'))))
+    await receive(startFrame(), message(2))
+    expect(names(frames).slice(0, 3)).toEqual(['SpeechStartFrame', 'SpeechChunkFrame', 'SpeechEndFrame'])
+    expect(textOf(frames)).toBe('Helloanswer')
+  })
+
+  test('is not said when an interruption came first', async () => {
+    const { frames, receive } = openCall(new Greeter())
+    await receive(startFrame(), interruption(1))
+    expect(frames).toEqual([])
+  })
+
+  test('must be text', async () => {
+    const brain = new Greeter()
+    brain.greet = (() => generator()) as never
+    const { frames } = await call(brain)
+    expect(frames[0]).toMatchObject({ frame: 'ErrorFrame', message: expect.stringMatching(/^greet failed: greet must not be a generator/) })
+  })
+
+  test('is not asked for when the call ended during onSessionStart', async () => {
+    const brain = new Greeter()
+    const gate = Promise.withResolvers<void>()
+    brain.onSessionStart = () => gate.promise
+    brain.greet = () => {
+      brain.seen.push('greet')
+      return ''
+    }
+    const { runner, frames } = await call(brain)
+    const over = runner.cancel()
+    gate.resolve()
+    await over
+    expect([brain.seen, frames]).toEqual([['session end'], []])
+  })
+})
+
+describe('what counts as generated', () => {
+  test('an emoji split over two chunks is whole, and a half that is left comes out at the end', async () => {
+    const brain = new Scripted(() => generator(...line('a\ud83d', '\ude42b\ud83d')))
+    const { frames, receive } = await call(brain)
+    await receive(message(2))
+    expect(ofKind(frames, 'SpeechChunkFrame').map((f) => f.text)).toEqual(['a', '🙂b', '\ufffd'])
+    expect(names(frames).at(-1)).toBe('SpeechEndFrame')
+    await receive(finalize(1, 'a🙂b\ufffd'))
+    expect(brain.finals[0]).toMatchObject({ generated: 'a🙂b\ufffd', interrupted: false })
+  })
+
+  test('the half also comes out when the SDK ends the speech, but not after a cut', async () => {
+    const brain = new Scripted((msg, { race }) => (async function* () {
+      yield new SpeechStart()
+      yield new SpeechChunk('a\ud83d')
+      if (msg.text === 'wait') await race(never)
+    })())
+    const { frames, receive } = await call(brain)
+    await receive(message(2))
+    expect(ofKind(frames, 'SpeechChunkFrame').map((f) => f.text)).toEqual(['a', '\ufffd'])
+    frames.length = 0
+    await receive(message(3, 'wait'))
+    await receive(interruption(3))
+    expect(names(frames)).toEqual(['SpeechStartFrame', 'SpeechChunkFrame'])
+  })
+
+  test('not a chunk that the full queue dropped (issue 307)', async () => {
+    const brain = new Scripted(() => generator(...line('one ', 'two ', 'three')))
+    const open = await call(brain, { bulkMax: 3 })
+    open.reading = false
+    await open.receive(message(2))
+    open.read()
+    expect(textOf(open.frames)).toBe('one two ')
+    await open.receive(finalize(1, 'one two '))
+    expect(brain.finals[0]).toMatchObject({ generated: 'one two ', interrupted: false })
+  })
+
+  test('but a chunk that an interruption took back does, of every turn up to it and of no other', async () => {
+    const brain = new Scripted((msg) => generator(...line(msg.text)))
+    brain.greet = () => 'greeting '
+    const open = openCall(brain)
+    open.reading = false
+    await open.receive(startFrame(), message(2, 'two '), message(3, 'three '), message(4, 'four '))
+    await open.receive(interruption(3))
+    open.read()
+    expect(textOf(open.frames)).toBe('four ')
+    expect([ofKind(open.frames, 'SpeechStartFrame').length, ofKind(open.frames, 'SpeechEndFrame').length]).toEqual([4, 4])
+    const turnOf = new Map(ofKind(open.frames, 'SpeechStartFrame').map((f) => [Number(f.turnId), Number(f.speechId)]))
+    await open.receive(finalize(turnOf.get(2)!), finalize(turnOf.get(4)!, 'four '))
+    expect(brain.finals).toMatchObject([
+      { heard: '', generated: 'two ', interrupted: true }, { generated: 'four ', interrupted: false },
+    ])
+  })
+})
+
+describe('speech in the wrong place', () => {
+  const cases: [string, unknown[], string[], string][] = [
+    ['a chunk before a start', [new SpeechChunk('x')], [], 'SpeechChunk outside a speech unit'],
+    ['an end before a start', [new SpeechEnd()], [], 'SpeechEnd with no open speech unit'],
+    ['a start inside speech', [new SpeechStart(), new SpeechStart()], ['SpeechStartFrame', 'SpeechEndFrame'], 'SpeechStart inside an open speech unit'],
+    ['text', ['hello'], [], 'a brain may not yield a string'],
+    ['nothing', [undefined], [], 'a brain may not yield undefined'],
+    ['a chunk of a number', [new SpeechStart(), new SpeechChunk(5 as never)], ['SpeechStartFrame', 'SpeechEndFrame'], 'the text of a SpeechChunk must be a string, not a number'],
+  ]
+  test.each(cases)('%s ends the turn', async (_name, speech, expected, why) => {
+    const { frames, receive } = await call(new Scripted(() => generator(...speech)))
+    await receive(message(2))
+    expect(names(frames)).toEqual(expected)
+    expect(logs.lines).toMatchObject([{ level: 'ERROR', message: 'brain: turn 2 failed', error: { message: why } }])
+  })
+
+  test('a chunk without text says nothing', async () => {
+    const { frames, receive } = await call(new Scripted(() => generator(...line(undefined as never, null as never, ''))))
+    await receive(message(2))
+    expect(names(frames)).toEqual(['SpeechStartFrame', 'SpeechEndFrame'])
+  })
+
+  test('the speech is closed before what the cleanup sends', async () => {
+    const { frames, receive } = await call(new Scripted((_msg, _turn, session) => (async function* () {
+      try {
+        yield new SpeechStart()
+        yield 'wrong'
+      } finally {
+        session.end()
+      }
+    })()))
+    await receive(message(2))
+    expect(names(frames)).toEqual(['SpeechStartFrame', 'SpeechEndFrame', 'EndFrame'])
+  })
+
+  test('speech of another copy of the package is speech', async () => {
+    const { frames, receive } = await call(new Scripted(() =>
+      generator({ type: 'speechStart', speechId: null }, { type: 'speechChunk', text: 'hi' }, { type: 'speechEnd' })))
+    await receive(message(2))
+    expect(textOf(frames)).toBe('hi')
+  })
+})
+
+describe('an error in the brain', () => {
+  test('in the middle of speech closes it, and the next turn runs', async () => {
+    const { frames, receive } = await call(new Scripted((msg) => (async function* () {
+      yield new SpeechStart()
+      yield new SpeechChunk(msg.text)
+      if (msg.text === 'bad') throw new Error('crash')
+    })()))
+    await receive(message(2, 'bad'))
+    await receive(message(3, 'good'))
+    expect([names(frames).filter((n) => n === 'SpeechEndFrame').length, textOf(frames)]).toEqual([2, 'badgood'])
+  })
+
+  test('in onFinalize, thrown or rejected, does not stop the feeder', async () => {
+    const brain = new Scripted()
+    const { receive } = await call(brain)
+    for (const fail of [() => { throw new Error('at once') }, async () => { throw new Error('later') }]) {
+      brain.onFinalize = fail
+      await receive(finalize(1), message(2, 'next'))
+    }
+    expect(brain.seen).toEqual(['message next', 'message next'])
+    expect(logged()).toEqual(Array(2).fill('session: adapter.handleFrame failed for FinalizeFrame'))
+  })
+
+  test.each<[unknown, string]>([
+    ['text', 'text'], [null, 'null'], [Object.create(null), 'unknown error'], [new Error('half \ud83d'), 'half \ufffd'],
+  ])('that is not an Error is told all the same: %j', async (thrown, words) => {
+    const brain = new Scripted()
+    brain.onSessionStart = () => { throw thrown }
+    const { frames } = await call(brain)
+    expect(frames).toMatchObject([{ message: `on_session_start failed: ${words}` }, { frame: 'EndFrame' }])
+  })
+
+  test('an init that is no object: nothing runs and nothing is sent, not even at the end', async () => {
+    const brain = new Scripted()
+    const open = openCall(brain)
+    await open.receive(startFrame({ init: [1] }), message(2), rtvi('r'), finalize(1), new ResponseFrame(), new EndFrame())
+    expect([brain.seen, open.frames, open.closed.length]).toEqual([[], [], 1])
+    expect(logged()).toEqual(['session: adapter.handleFrame failed for SessionStartFrame'])
+  })
+})
+
+describe('a turn that was cut', () => {
+  const deaf = (gate: Promise<void>): Speak => (msg, _turn, session) => (async function* () {
+    yield new SpeechStart()
+    if (msg.text !== 'deaf') return
+    await gate
+    session.sendRtvi(RTVIType.SERVER_MESSAGE, 'late')
+    yield new SpeechChunk('never')
+  })()
+
+  test('is not waited for; what it does later goes through, but not its speech', async () => {
+    const gate = Promise.withResolvers<void>()
+    const { frames, receive } = await call(new Scripted(deaf(gate.promise)))
+    await receive(message(2, 'deaf'))
+    await receive(interruption(2), message(3))
+    expect(ofKind(frames, 'SpeechStartFrame').map((f) => f.turnId)).toEqual([2n, 3n])
+    gate.resolve()
+    await rest()
+    expect(frames.at(-1)).toMatchObject({ frame: 'RTVIFrame', data: 'late', turnId: 2n })
+    expect(textOf(frames)).toBe('')
+  })
+
+  test('is named once when it still runs after two seconds', async () => {
+    const gate = Promise.withResolvers<void>()
+    const { receive, advance } = await call(new Scripted(deaf(gate.promise)))
+    await receive(message(2, 'deaf'))
+    await receive(interruption(2))
+    await advance(STUCK_TURN_MS - 1)
+    expect(logged('WARNING')).toEqual([])
+    await advance(STUCK_TURN_MS * 5)
+    expect(logged('WARNING')).toEqual([expect.stringMatching(/^brain: turn 2 still runs 2 s after/)])
+    gate.resolve()
+  })
+
+  test('that stops in time is not named, and leaves no timer', async () => {
+    const { receive, clock } = await call(new Scripted((_msg, { race }) => race(never)))
+    await receive(message(2))
+    await receive(interruption(2))
+    expect([clock.nextDue(), logged('WARNING'), logged()]).toEqual([null, [], []])
+  })
+
+  test('only turns through the watermark are, and it never goes back', async () => {
+    const aborted: string[] = []
+    const { receive } = await call(new Scripted((msg, { signal, race }) => {
+      signal.addEventListener('abort', () => void aborted.push(msg.text))
+      return race(never)
+    }))
+    await receive(message(2, '2'), message(3, '3'), message(4, '4'))
+    await receive(interruption(3))
+    await receive(interruption(1))
+    expect(aborted).toEqual(['2', '3'])
+    await receive(message(3, 'old'))
+    await receive(interruption(4))
+    expect(aborted).toEqual(['2', '3', '4'])
+  })
+
+  test('is still cut while its cleanup runs, after it broke a rule', async () => {
+    let stopped = false
+    const { receive } = await call(new Scripted((_msg, { race }) => (async function* () {
+      try { yield 'wrong' } finally {
+        await race(never).catch(() => (stopped = true))
+      }
+    })()))
+    await receive(message(2))
+    expect(stopped).toBe(false)
+    await receive(interruption(2))
+    expect(stopped).toBe(true)
+  })
+})
+
+describe('the end', () => {
+  test('cuts the turns, and onSessionEnd comes after their cleanup', async () => {
+    const brain = new Scripted((_msg, { race }) => (async function* () {
+      try { await race(never) } finally {
+        await null
+        brain.seen.push('cleaned up')
+      }
+    })())
+    const { receive, runner } = await call(brain)
+    await receive(message(2, 'a'))
+    await runner.cancel()
+    expect(brain.seen).toEqual(['message a', 'cleaned up', 'session end'])
+  })
+
+  test('waits five seconds for a callback that is stuck, names it, and goes on', async () => {
+    const brain = new Scripted()
+    brain.onRtvi = () => never
+    const { receive, advance } = await call(brain)
+    await receive(rtvi('r'))
+    await receive(new EndFrame())
+    await advance(CLOSE_TIMEOUT_MS - 1)
+    expect(brain.seen).toEqual([])
+    await advance(1)
+    expect(brain.seen).toEqual(['session end'])
+    expect(logged('WARNING')).toEqual(['brain: the session closes while this still runs: onRtvi'])
+  })
+
+  test('waits five seconds for onSessionEnd', async () => {
+    const brain = new Scripted()
+    brain.onSessionEnd = () => never
+    const { receive, advance, closed } = await call(brain)
+    await receive(new EndFrame())
+    await advance(CLOSE_TIMEOUT_MS - 1)
+    expect(closed).toHaveLength(0)
+    await advance(1)
+    expect(closed).toHaveLength(1)
+    expect(logged('WARNING')).toEqual(['brain: onSessionEnd still runs after 5 s; not waiting'])
+  })
+
+  test('an onSessionEnd that fails is logged, and the call ends', async () => {
+    const brain = new Scripted()
+    brain.onSessionEnd = () => { throw new Error('disk full') }
+    const { receive, closed } = await call(brain)
+    await receive(new EndFrame())
+    expect([closed.length, logged()]).toEqual([1, ['brain: onSessionEnd failed']])
+  })
+
+  test('ends a wait for an answer, and leaves no timer', async () => {
+    const brain = new Scripted((_msg, _turn, session) => session.configure({ idle: { timeoutMs: 5000 } }))
+    const { receive, clock, closed } = await call(brain)
+    await receive(message(2))
+    await receive(new EndFrame())
+    expect([closed.length, clock.nextDue(), logged()]).toEqual([1, null, []])
+  })
+})
+
+test('an answer reaches a callback that holds the feeder', async () => {
+  const brain = new Scripted()
+  brain.onFinalize = async () => {
+    await brain.session.configure({ idle: { timeoutMs: 5000 } })
+    brain.seen.push('configured')
+  }
+  const { frames, receive } = await call(brain)
+  await receive(finalize(1))
+  const [request] = ofKind(frames, 'ConfigureFrame')
+  await receive(new ResponseFrame({ requestId: request!.requestId, accepted: true }))
+  expect(brain.seen).toEqual(['configured'])
+})
+
+test('every callback runs in the context of its call, and only a turn has a turn', async () => {
+  const contexts: Record<string, unknown> = {}
+  const note = (name: string): void => {
+    const c = currentCall()
+    contexts[name] = c && [c.sessionId, c.agentId, c.turnId, c.turn !== null]
+  }
+  const brain = new Scripted(() => note('message'))
+  brain.onSessionStart = () => note('start')
+  brain.onRtvi = () => note('rtvi')
+  brain.onFinalize = () => note('finalize')
+  brain.onSessionEnd = () => note('end')
+  const { adapter } = openAdapter(brain) // without a runner, whose context would hide a gap
+  const frames: Frame[] = [startFrame(), message(2), rtvi('r'), finalize(1)]
+  for (const frame of frames) await adapter.handleFrame(frame)
+  await rest()
+  await adapter.close()
+  expect(contexts).toEqual({
+    start: ['s', 'agent', null, false], message: ['s', 'agent', 2, true], rtvi: ['s', 'agent', null, false],
+    finalize: ['s', 'agent', null, false], end: ['s', 'agent', null, false],
+  })
+})

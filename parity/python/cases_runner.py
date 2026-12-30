@@ -50,9 +50,6 @@ CASES_DIR = ROOT / "cases"
 RESULTS = ROOT / "generated" / "results" / "frames.json"
 SOURCE_FILE = ROOT / "PIN"
 
-# Steps that end the session; a case's last step must be one of them.
-ENDING = ("end", "cancel")
-
 
 # ─── A clock that moves only when told ────────────────────────────────────────
 
@@ -163,8 +160,12 @@ def load_cases() -> list[dict[str, Any]]:
 
 def check_case(case: dict[str, Any]) -> None:
     """What the runners need of a case (the report checks the full schema)."""
-    if not case.get("steps") or case["steps"][-1] != {**case["steps"][-1], "close": True}:
-        raise SystemExit(f'{case["name"]}: the last step must be {{"close": true}}')
+    closes = [i for i, step in enumerate(case.get("steps", [])) if step.get("close") is True]
+    if len(closes) != 1:
+        raise SystemExit(f'{case["name"]}: exactly one step must be {{"close": true}}')
+    for step in case["steps"][closes[0] + 1 :]:
+        if "open" not in step and "advance_ms" not in step:
+            raise SystemExit(f'{case["name"]}: after "close" only "open" and "advance_ms"')
     for hook, table in case.get("brain", {}).items():
         for key, actions in table.items():
             for a in actions:
