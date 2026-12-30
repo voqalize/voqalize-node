@@ -39,7 +39,7 @@ export class BrainAdapter implements SessionAdapter {
   /** The last turn that is over because the caller interrupted. */
   #watermark = 0
   /** Turns, the greeting and app messages that wait for the feeder to rest. See `#startSoon`. */
-  #starts: (() => void)[] = []
+  #starts = new Set<{ readonly name: string; readonly start: () => void }>()
   /** Callbacks that run now, by the name to log when one is stuck. */
   #running = new Map<Promise<unknown>, string>()
   /** What went on the wire for each speech whose Finalize has not come. */
@@ -93,7 +93,7 @@ export class BrainAdapter implements SessionAdapter {
         return
       }
       case 'RTVIFrame':
-        this.#startSoon(() => this.#deliverRtvi(session, frame))
+        this.#startSoon('an app message', () => this.#deliverRtvi(session, frame))
         return
       case 'ErrorFrame': {
         const error = { code: frame.code, message: frame.message, fatal: frame.fatal }
@@ -156,7 +156,7 @@ export class BrainAdapter implements SessionAdapter {
 
   /** A turn like any other, which an interruption can cut. No generator: it leaves in one burst. */
   #greetSoon(session: SessionCore, turnId: number, text: unknown): void {
-    this.#startSoon(() => {
+    this.#startSoon('the greeting', () => {
       if (turnId <= this.#watermark) return
       const mouth = this.#mouth(session, turnId)
       mouth.start({ speechId: null })
@@ -195,7 +195,7 @@ export class BrainAdapter implements SessionAdapter {
       },
     })
     this.#turns.set(run, null)
-    this.#startSoon(() => {
+    this.#startSoon(`turn ${turnId}`, () => {
       if (!this.#turns.has(run)) return // cut before it began: the brain is never asked
       const finished = run.start()
       // A cut in that first step has taken it out already.
@@ -274,17 +274,19 @@ export class BrainAdapter implements SessionAdapter {
    * round of the event loop, so an `EndFrame` or an interruption right behind a message still comes
    * in time to stop it, and a feeder that waits inside `onFinalize` holds nothing up. In Python a
    * new task waits in the same way until the feeder rests.
+   *
+   * Each in a `setImmediate` of its own: Node empties the queue of promises between two of them. So of
+   * two turns that start together, the first says all it can without waiting before the second begins.
    */
-  #startSoon(start: () => void): void {
-    this.#starts.push(start)
-    if (this.#starts.length > 1) return
+  #startSoon(name: string, start: () => void): void {
+    const waiting = { name, start }
+    this.#starts.add(waiting)
     setImmediate(() => {
-      for (const next of this.#starts.splice(0)) {
-        try {
-          next()
-        } catch (error) {
-          log.error('brain: a turn or a message could not be started', error)
-        }
+      if (!this.#starts.delete(waiting)) return
+      try {
+        start()
+      } catch (error) {
+        log.error(`brain: ${name} could not be started`, error)
       }
     })
   }
@@ -314,7 +316,8 @@ export class BrainAdapter implements SessionAdapter {
   // ─── The end ──────────────────────────────────────────────────────────────
 
   async #close(): Promise<void> {
-    this.#starts.length = 0
+    for (const { name } of this.#starts) log.debug(`brain: ${name} was not started: the session closes`)
+    this.#starts.clear()
     const turns = [...this.#turns.keys()]
     this.#turns.clear()
     for (const run of turns) run.cut()
@@ -330,6 +333,10 @@ export class BrainAdapter implements SessionAdapter {
       log.error('brain: onSessionEnd failed', error)
     })
     await this.#within(ending, () => log.warning(`brain: onSessionEnd still runs after ${CLOSE_TIMEOUT_MS / 1000} s; not waiting`))
+    // A brain that somebody keeps leads here.
+    this.#generated.clear()
+    this.#turnOf.clear()
+    this.#finalized.clear()
   }
 
   /** Waits for `work`, which never rejects, but not longer than closing may take. */

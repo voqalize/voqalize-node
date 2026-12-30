@@ -51,6 +51,10 @@ export interface Turn {
    * `fetch`, to every request of this turn. Do not pass it to work that must go on after the turn,
    * such as saving a record with `session.background`: it would be stopped as soon as you finish
    * speaking. Give that work a signal of its own, or none.
+   *
+   * A listener that throws, or an async one that rejects, is logged and does no harm. That holds for
+   * this signal only. A listener on a signal that you derive from it, with `AbortSignal.any`, is
+   * yours to guard: if it throws, Node ends the process.
    */
   readonly signal: AbortSignal
   /**

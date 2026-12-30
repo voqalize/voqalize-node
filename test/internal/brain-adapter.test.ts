@@ -5,7 +5,7 @@ import { Brain, SpeechChunk, SpeechEnd, SpeechStart, type Finalize, type Session
 import { CLOSE_TIMEOUT_MS, STUCK_TURN_MS } from '../../src/internal/brain-adapter.ts'
 import { currentCall } from '../../src/internal/context.ts'
 import {
-  EndFrame, ErrorFrame, FinalizeFrame, InterruptionFrame, ResponseFrame, RTVIFrame, UserIdleFrame, UserMessageFrame, WIRE_VERSION, type Frame,
+  CancelFrame, EndFrame, ErrorFrame, FinalizeFrame, InterruptionFrame, ResponseFrame, RTVIFrame, UserIdleFrame, UserMessageFrame, WIRE_VERSION, type Frame,
 } from '../../src/wire/frames.ts'
 import { EnvelopeSchema } from '../../src/wire/gen/voqalize/frames/frames_pb.ts'
 import { WireSerializer } from '../../src/wire/serializer.ts'
@@ -305,6 +305,36 @@ describe('speech in the wrong place', () => {
       generator({ type: 'speechStart', speechId: null }, { type: 'speechChunk', text: 'hi' }, { type: 'speechEnd' })))
     await receive(message(2))
     expect(textOf(frames)).toBe('hi')
+  })
+})
+
+describe('what waits when the session closes', () => {
+  test.each([['End', () => new EndFrame()], ['Cancel', () => new CancelFrame()]])('is told at DEBUG without its content: %s', async (_, last) => {
+    const brain = new Scripted()
+    const { receive } = await call(brain)
+    await receive(message(2, 'PRIVATE'), rtvi('PRIVATE'), last())
+    expect(brain.seen).toEqual(['session end'])
+    const lines = logs.lines.filter((l) => l.message.includes('the session closes'))
+    expect(lines.map((l) => [l.level, l.message, l.call?.sessionId])).toEqual(
+      (_ === 'End' // a Cancel overtakes them in the queue, an End comes behind
+        ? ['brain: turn 2 was not started: the session closes', 'brain: an app message was not started: the session closes']
+        : ['session: a UserMessageFrame was not handled: the session closes', 'session: a RTVIFrame was not handled: the session closes']
+      ).map((text) => ['DEBUG', text, 's']))
+  })
+})
+
+describe('turns that start together', () => {
+  test('the first says all it can without waiting before the next begins, app messages too', async () => {
+    const brain = new Scripted((msg) => (async function* () { yield* line(`${msg.text}1`, `${msg.text}2`); yield* line(`${msg.text}3`) })())
+    const gate = Promise.withResolvers<void>()
+    brain.greet = async () => { await gate.promise; return 'hello ' }
+    const { receive, frames } = await call(brain)
+    await receive(message(2, 'a'), rtvi('r'), message(3, 'b'))
+    gate.resolve()
+    await rest()
+    expect(textOf(frames)).toBe('hello a1a2a3b1b2b3')
+    expect(ofKind(frames, 'SpeechStartFrame').map((f) => [f.speechId, f.turnId])).toEqual([[1n, 1n], [2n, 2n], [3n, 2n], [4n, 3n], [5n, 3n]])
+    expect(brain.seen).toEqual(['message a', 'rtvi r', 'message b'])
   })
 })
 

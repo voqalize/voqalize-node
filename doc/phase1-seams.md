@@ -123,7 +123,8 @@ Hosting write a fake of this interface; `parity/runners/fake/socket.ts` is a fak
   `SocketWriter.ready()`, which pops with `popOut()` while `bufferedAmount` is under 64 KiB.
 - `SessionRunner.cancel()` resolves when `onSessionEnd` has finished, also when an `EndFrame` had begun the closing.
   `runSession` returns only then. After an `EndFrame` or a `CancelFrame`, `RunnerHost.closeSession` is called.
-- `SessionRunner.send` drops everything once the session is over.
+- `SessionRunner.send` drops everything once the session is over. The host then calls `SessionRunner.release()`, last of
+  all: it empties the outbound queue, so that a brain that somebody keeps does not keep the text of its call.
 - After an `EndFrame` or a `CancelFrame`, `runSession` returns when closing is complete: `onSessionEnd` has finished or used up
   its 5 s, and what was queued before is with the socket. It does not wait for the peer. Python waits for the next socket
   event. Settled by the owner; pinned in `teardown_on_end`, `lane_cancel_overtakes_queued` and `…_finalize`.
@@ -137,7 +138,8 @@ turns, the watermark and the ids of speech; `TurnRun` owns one `AbortController`
 - `onSettled` comes once: `done`, `failed` with the error, or `cut`. For `done` and `failed` the adapter ends the open
   speech; for `cut` it does not, because Voqalize closes it.
 - `cut()` does everything in one step and does not wait. `start()` resolves when the generator has finished.
-- `signal` aborts at the end of the turn too, after the generator's `finally`, so that listeners go.
+- `signal` aborts at the end of the turn too, after the generator's `finally`, so that listeners go. It is an `AbortSignal`
+  of Node with guarded listeners (`internal/guarded-signal.ts`): one that throws is logged and does not end the process.
 - A stimulus counts from its arrival: the adapter calls `SessionCore.beganTurn(turnId)` in `handleFrame`.
 
 `raceAbort(signal, work)` is `Turn.race` and the wait inside `configure` and `cancelSpeech`. `abortError(message)` makes the

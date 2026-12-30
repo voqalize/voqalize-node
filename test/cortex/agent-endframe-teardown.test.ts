@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 import type { WebSocket } from 'ws'
 import { Brain, SpeechChunk, SpeechEnd, SpeechStart, type Session, type Speaking } from '../../src/index.ts'
-import type { Emitter } from '../../src/internal/runner.ts'
+import type { Emitter, SessionRunner } from '../../src/internal/runner.ts'
 import { EndFrame, RTVIFrame, SessionStartFrame, SpeechChunkFrame, UserMessageFrame, type Frame } from '../../src/wire/frames.ts'
 import { WireSerializer } from '../../src/wire/serializer.ts'
 import { MultiplexedWire } from '../../src/wire/transport.ts'
@@ -119,7 +119,8 @@ test('what a full connection does not take by the end of the session is dropped,
   })
   const cortex = await startCortex()
   let closed = 0
-  startAgent(cortex, { factory: (emitter) => new Wordy(emitter, 200, 200_000, () => closed++) }, { cortexUrl: url })
+  const runners: Emitter[] = []
+  startAgent(cortex, { factory: (emitter) => (runners.push(emitter), new Wordy(emitter, 200, 200_000, () => closed++)) }, { cortexUrl: url })
   await until(() => peer !== undefined)
   const send = (id: number, ...frames: Frame[]) => {
     for (const frame of frames) peer.send(Buffer.concat([Buffer.alloc(16, id), serializer.serialize(frame)]))
@@ -130,6 +131,7 @@ test('what a full connection does not take by the end of the session is dropped,
   send(1, new EndFrame())
   await until(() => closed === 1)
   await quiet()
+  expect((runners[0] as SessionRunner).outEmpty, 'the unsent text is let go').toBe(true)
   peer.resume()
   for (let seen = -1; seen !== got.length; await quiet(200)) seen = got.length
   // The connection moves again, and a second session gets everything through, large as it is.

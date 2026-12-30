@@ -1,6 +1,7 @@
 /** One turn: its controller, and the generator stepped by hand. */
 import type { Speaking, Speech, Turn } from '../events.ts'
 import { runInCall, type CallContext } from './context.ts'
+import { guarded } from './guarded-signal.ts'
 import { log } from './logger.ts'
 
 export interface TurnRunOptions {
@@ -45,7 +46,7 @@ export class TurnRun {
   constructor(options: TurnRunOptions) {
     this.turnId = options.turnId
     this.#options = options
-    const { signal } = this.#controller
+    const signal = guarded(this.#controller.signal)
     // `race` is no method of a class, so that a callback may take it out: `{ signal, race }`.
     this.#turn = Object.freeze({ signal, race: <T>(work: PromiseLike<T>) => raceAbort(signal, work) })
     this.#context = { ...options.context, turnId: options.turnId, turn: this.#turn }

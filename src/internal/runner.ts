@@ -153,6 +153,15 @@ export class SessionRunner implements Emitter {
     return this.#close()
   }
 
+  /**
+   * The host is done with this session, after `cancel()`: nothing more is sent. What still waits is
+   * let go, because a brain that somebody keeps leads here, and would keep what the call said.
+   */
+  release(): void {
+    this.#over = true
+    this.#out.clear()
+  }
+
   async #feed(): Promise<void> {
     while (this.#closing === null) {
       const frame = this.#in.pop()
@@ -208,6 +217,7 @@ export class SessionRunner implements Emitter {
   }
 
   async #closeAdapter(): Promise<void> {
+    for (const { frame } of this.#in.clear()) log.debug(`session: a ${frame} was not handled: the session closes`)
     try {
       await this.#adapter.close()
     } catch (error) {

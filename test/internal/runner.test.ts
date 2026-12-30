@@ -134,3 +134,10 @@ test('nothing reaches the brain once the closing began, also not that a queue wa
   await rest()
   expect(call.seen).toEqual(['close'])
 })
+
+test('release lets go of what was not sent, and nothing is queued after it', () => {
+  const { runner } = open()
+  for (const frame of [new SpeechChunkFrame({ speechId: 1n, text: 'x' }), new EndFrame()]) runner.send(frame)
+  runner.release()
+  expect([runner.outEmpty, runner.popOut(), runner.send(app())]).toEqual([true, null, false])
+})

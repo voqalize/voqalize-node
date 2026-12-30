@@ -242,6 +242,7 @@ export async function runConnection(
     // Closing politely would wait for a peer that takes nothing.
     if (!gone && stall.waiting) connection.terminate()
     writer.stop()
+    runner.release()
     stall.stop()
     connection.release()
   }
