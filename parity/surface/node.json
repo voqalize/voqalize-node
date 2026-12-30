@@ -327,29 +327,25 @@
       "id": "voqalize.AppEvents",
       "kind": "class",
       "parent": "voqalize",
-      "signature": "class<const Definitions extends readonly EventDefinition[] = readonly EventDefinition[]> (..._events: Definitions)",
-      "stub": true
+      "signature": "class<const Definitions extends readonly EventDefinition[] = readonly EventDefinition[]> (...events: Definitions)"
     },
     {
       "id": "voqalize.AppEvents.[Symbol.iterator]",
       "kind": "method",
       "parent": "voqalize.AppEvents",
-      "signature": "() => IterableIterator<Definitions[number]>",
-      "stub": true
+      "signature": "() => IterableIterator<Definitions[number]>"
     },
     {
       "id": "voqalize.AppEvents.parse",
       "kind": "method",
       "parent": "voqalize.AppEvents",
-      "signature": "(_msg: RTVIMessage) => { [I in keyof Definitions]: Definitions[I] extends EventDefinition<infer Name extends string, infer Payload> ? AppEvent<Name, Payload> : never; }[number] | null",
-      "stub": true
+      "signature": "(msg: RTVIMessage) => { [I in keyof Definitions]: Definitions[I] extends EventDefinition<infer Name extends string, infer Payload> ? AppEvent<Name, Payload> : never; }[number] | null"
     },
     {
       "id": "voqalize.AppEvents.size",
       "kind": "attribute",
       "parent": "voqalize.AppEvents",
-      "signature": "number [readonly]",
-      "stub": true
+      "signature": "number [readonly]"
     },
     {
       "id": "voqalize.AttachOptions",
@@ -955,8 +951,7 @@
       "id": "voqalize.Session.background",
       "kind": "method",
       "parent": "voqalize.Session",
-      "signature": "(promise: Promise<unknown>) => void",
-      "stub": true
+      "signature": "(promise: Promise<unknown>) => void"
     },
     {
       "id": "voqalize.Session.canCancelSpeech",
@@ -992,8 +987,7 @@
       "id": "voqalize.Session.cancelSpeech",
       "kind": "method",
       "parent": "voqalize.Session",
-      "signature": "(speechId: number | null, options?: { readonly signal?: AbortSignal | undefined; } | undefined) => Promise<Finalize>",
-      "stub": true
+      "signature": "(speechId: number | null, options?: { readonly signal?: AbortSignal | undefined; } | undefined) => Promise<Finalize>"
     },
     {
       "id": "voqalize.Session.capabilities",
@@ -1005,22 +999,19 @@
       "id": "voqalize.Session.configure",
       "kind": "method",
       "parent": "voqalize.Session",
-      "signature": "(config: Config, options?: { readonly signal?: AbortSignal | undefined; } | undefined) => Promise<void>",
-      "stub": true
+      "signature": "(config: Config, options?: { readonly signal?: AbortSignal | undefined; } | undefined) => Promise<void>"
     },
     {
       "id": "voqalize.Session.dispatch",
       "kind": "method",
       "parent": "voqalize.Session",
-      "signature": "(action: ActionValue) => void",
-      "stub": true
+      "signature": "(action: ActionValue) => void"
     },
     {
       "id": "voqalize.Session.end",
       "kind": "method",
       "parent": "voqalize.Session",
-      "signature": "(reason?: string | undefined) => void",
-      "stub": true
+      "signature": "(reason?: string | undefined) => void"
     },
     {
       "id": "voqalize.Session.id",
@@ -1044,15 +1035,13 @@
       "id": "voqalize.Session.reportStep",
       "kind": "method",
       "parent": "voqalize.Session",
-      "signature": "(step: TurnStep, options?: { readonly turnId?: number | null | undefined; } | undefined) => void",
-      "stub": true
+      "signature": "(step: TurnStep, options?: { readonly turnId?: number | null | undefined; } | undefined) => void"
     },
     {
       "id": "voqalize.Session.sendRtvi",
       "kind": "method",
       "parent": "voqalize.Session",
-      "signature": "(type: RTVIType, data?: unknown, options?: { readonly id?: string | null | undefined; } | undefined) => void",
-      "stub": true
+      "signature": "(type: RTVIType, data?: unknown, options?: { readonly id?: string | null | undefined; } | undefined) => void"
     },
     {
       "id": "voqalize.SessionRejected",
@@ -1368,50 +1357,43 @@
       "id": "voqalize.attach",
       "kind": "function",
       "parent": "voqalize",
-      "signature": "(_server: { on(event: 'upgrade', listener: (request: IncomingMessage, socket: Duplex, head: Buffer<ArrayBufferLike>) => void): unknown; }, _options: AttachOptions) => void",
-      "stub": true
+      "signature": "(server: { on(event: 'upgrade', listener: (request: IncomingMessage, socket: Duplex, head: Buffer<ArrayBufferLike>) => void): unknown; }, options: AttachOptions) => void"
     },
     {
       "id": "voqalize.configureLogging",
       "kind": "function",
       "parent": "voqalize",
-      "signature": "(_options?: { readonly level?: 'CRITICAL' | 'DEBUG' | 'ERROR' | 'INFO' | 'SUCCESS' | 'TRACE' | 'WARNING' | undefined; readonly jsonLogs?: boolean | undefined; }) => void {_options = {}}",
-      "stub": true
+      "signature": "(options?: { readonly level?: 'CRITICAL' | 'DEBUG' | 'ERROR' | 'INFO' | 'SUCCESS' | 'TRACE' | 'WARNING' | undefined; readonly jsonLogs?: boolean | undefined; }) => void {options = {}}"
     },
     {
       "id": "voqalize.defineAction",
       "kind": "function",
       "parent": "voqalize",
-      "signature": "<const Name extends string, Input, Output>(_name: Name, _schema: Schema<Input, Output>) => ActionDefinition<Name, Input>",
-      "stub": true
+      "signature": "<const Name extends string, Input, Output>(name: Name, schema: Schema<Input, Output>) => ActionDefinition<Name, Input>"
     },
     {
       "id": "voqalize.defineEvent",
       "kind": "function",
       "parent": "voqalize",
-      "signature": "<const Name extends string, Input, Output>(_name: Name, _schema: Schema<Input, Output>) => EventDefinition<Name, Output>",
-      "stub": true
+      "signature": "<const Name extends string, Input, Output>(name: Name, schema: Schema<Input, Output>) => EventDefinition<Name, Output>"
     },
     {
       "id": "voqalize.runSession",
       "kind": "function",
       "parent": "voqalize",
-      "signature": "(_socket: Channel | SessionSocket, _options: RunSessionOptions) => Promise<void>",
-      "stub": true
+      "signature": "(socket: Channel | SessionSocket, options: RunSessionOptions) => Promise<void>"
     },
     {
       "id": "voqalize.serve",
       "kind": "function",
       "parent": "voqalize",
-      "signature": "(_brain: BrainFactory, _options: ServeOptions) => Promise<void>",
-      "stub": true
+      "signature": "(brain: BrainFactory, options: ServeOptions) => Promise<void>"
     },
     {
       "id": "voqalize.sessionContext",
       "kind": "function",
       "parent": "voqalize",
-      "signature": "<T>(_sessionId: string, _fn: () => T, _options?: { readonly agentId?: string | undefined; }) => T {_options = {}}",
-      "stub": true
+      "signature": "<T>(sessionId: string, fn: () => T, options?: { readonly agentId?: string | undefined; }) => T {options = {}}"
     },
     {
       "id": "voqalize.verifyToken",
@@ -6081,36 +6063,31 @@
       "id": "voqalize/wire.MultiplexedWire",
       "kind": "class",
       "parent": "voqalize/wire",
-      "signature": "class (_config: WireConfig, _onReconnect?: OnReconnect | null | undefined)",
-      "stub": true
+      "signature": "class (config: WireConfig, onReconnect?: OnReconnect | null | undefined)"
     },
     {
       "id": "voqalize/wire.MultiplexedWire.close",
       "kind": "method",
       "parent": "voqalize/wire.MultiplexedWire",
-      "signature": "(_code?: number) => Promise<void> {_code = 1000}",
-      "stub": true
+      "signature": "(code?: number) => Promise<void> {code = 1000}"
     },
     {
       "id": "voqalize/wire.MultiplexedWire.recv",
       "kind": "method",
       "parent": "voqalize/wire.MultiplexedWire",
-      "signature": "() => Promise<[sessionId: Uint8Array<ArrayBufferLike>, payload: Uint8Array<ArrayBufferLike>]>",
-      "stub": true
+      "signature": "() => Promise<[sessionId: Uint8Array<ArrayBufferLike>, payload: Uint8Array<ArrayBufferLike>]>"
     },
     {
       "id": "voqalize/wire.MultiplexedWire.send",
       "kind": "method",
       "parent": "voqalize/wire.MultiplexedWire",
-      "signature": "(_sessionId: Uint8Array<ArrayBufferLike>, _payload: Uint8Array<ArrayBufferLike>) => Promise<void>",
-      "stub": true
+      "signature": "(sessionId: Uint8Array<ArrayBufferLike>, payload: Uint8Array<ArrayBufferLike>) => Promise<void>"
     },
     {
       "id": "voqalize/wire.MultiplexedWire.start",
       "kind": "method",
       "parent": "voqalize/wire.MultiplexedWire",
-      "signature": "() => Promise<void>",
-      "stub": true
+      "signature": "() => Promise<void>"
     },
     {
       "id": "voqalize/wire.OnReconnect",
@@ -6492,36 +6469,31 @@
       "id": "voqalize/wire.Wire",
       "kind": "class",
       "parent": "voqalize/wire",
-      "signature": "class (_config: WireConfig, _onReconnect?: OnReconnect | null | undefined)",
-      "stub": true
+      "signature": "class (config: WireConfig, onReconnect?: OnReconnect | null | undefined)"
     },
     {
       "id": "voqalize/wire.Wire.close",
       "kind": "method",
       "parent": "voqalize/wire.Wire",
-      "signature": "(_code?: number) => Promise<void> {_code = 1000}",
-      "stub": true
+      "signature": "(code?: number) => Promise<void> {code = 1000}"
     },
     {
       "id": "voqalize/wire.Wire.recv",
       "kind": "method",
       "parent": "voqalize/wire.Wire",
-      "signature": "() => Promise<Uint8Array<ArrayBufferLike>>",
-      "stub": true
+      "signature": "() => Promise<Uint8Array<ArrayBufferLike>>"
     },
     {
       "id": "voqalize/wire.Wire.send",
       "kind": "method",
       "parent": "voqalize/wire.Wire",
-      "signature": "(_payload: Uint8Array<ArrayBufferLike>) => Promise<void>",
-      "stub": true
+      "signature": "(payload: Uint8Array<ArrayBufferLike>) => Promise<void>"
     },
     {
       "id": "voqalize/wire.Wire.start",
       "kind": "method",
       "parent": "voqalize/wire.Wire",
-      "signature": "() => Promise<void>",
-      "stub": true
+      "signature": "() => Promise<void>"
     },
     {
       "id": "voqalize/wire.WireClosed",
