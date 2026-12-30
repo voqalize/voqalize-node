@@ -1,11 +1,11 @@
 /**
- * Layer 7: whole calls. Runs Python's conformance kit against Python's brains and against Node's,
- * every call through the relay (`python/relay.py`), and writes `parity/results/calls.json`. The
+ * Layer 7: whole calls. Runs Python's conformance kit and Go's, as they are published, against
+ * Python's brains and against Node's, every call through the relay (`python/relay.py`), and writes `parity/results/calls.json`. The
  * format and the rules are CONTRACT.md's, "Layer 7".
  *
  *     node parity/runners/calls.ts [--node-brain python] [--out FILE]
  *
- * Node's own kit comes in phase 3, and with it the other half of the runs. The raw traces and the
+ * Node's own kit comes in phase 3, and with it the rest of the runs. The raw traces and the
  * kit's reports stay in `parity/results-calls/`. `--node-brain python` puts Python's brain in the
  * place of Node's, which proves this runner without the SDK; the judge refuses such a file.
  *
@@ -30,6 +30,11 @@ const PROBE = '(probe)'
 const PROBE_LINE = /^UserMessage .*"text":"say conformance-probe"/
 
 type Lang = 'python' | 'node'
+/** The published kits. Node's own is the third, in phase 3. */
+type Kit = 'python' | 'go'
+const KIT_NAMES: Record<Kit, string> = { python: 'Python', go: 'Go' }
+const KITS: readonly Kit[] = ['python', 'go']
+const BRAINS: readonly Lang[] = ['python', 'node']
 type Group = 'reference' | 'plain'
 const GROUPS: readonly Group[] = ['reference', 'plain']
 
@@ -87,8 +92,11 @@ export interface Verdict {
 
 export interface Run {
   readonly group: Group
+  readonly kit: Kit
   readonly brain: Lang
   readonly exit: number | null
+  /** What the kit printed, without the times. */
+  readonly report: string
   readonly verdicts: readonly Verdict[]
   /** By scenario, and the probe. */
   readonly calls: ReadonlyMap<string, Normalized>
@@ -96,7 +104,7 @@ export interface Run {
   readonly errors: readonly string[]
 }
 
-const label = (brain: Lang): string => `python kit + ${brain} brain`
+const label = ({ kit, brain }: Pick<Run, 'kit' | 'brain'>): string => `${kit} kit + ${brain} brain`
 
 /** The scenario lines of a kit's report. */
 export function readVerdicts(report: string): Verdict[] {
@@ -110,11 +118,13 @@ export function readVerdicts(report: string): Verdict[] {
 }
 
 /** Gives each connection its scenario. One that opened another number of them than one is an error. */
-export function readRun(group: Group, brain: Lang, exit: number | null, report: string, trace: string): Run {
+export function readRun(
+  { group, kit, brain }: Pick<Run, 'group' | 'kit' | 'brain'>, exit: number | null, report: string, trace: string,
+): Run {
   const verdicts = readVerdicts(report)
   const connections = readTrace(trace)
   const names = [PROBE, ...verdicts.filter((v) => v.text !== 'SKIP').map((v) => v.name)]
-  const where = `${group}: ${label(brain)}`
+  const where = `${group}: ${label({ kit, brain })}`
   const errors: string[] = []
   const notes: string[] = []
   if (connections.size !== names.length) {
@@ -135,20 +145,22 @@ export function readRun(group: Group, brain: Lang, exit: number | null, report: 
   if (!calls.get(PROBE)?.driver.some((event) => PROBE_LINE.test(event))) {
     errors.push(`${where}: connection 1 is not the probe`)
   }
-  return { group, brain, exit, verdicts, calls, notes, errors }
+  return { group, kit, brain, exit, report: report.replaceAll(/\(\d+ ms\)/g, '(N ms)'), verdicts, calls, notes, errors }
 }
 
-async function runKit(group: Group, brain: Lang, brainCommand: [string, string[]], privateKey: string): Promise<Run> {
-  const files = join(TRACES, `${group}-python-kit-${brain}-brain`)
+async function runKit(
+  which: Pick<Run, 'group' | 'kit' | 'brain'>, brainCommand: [string, string[]], kitCommand: [string, string[]],
+): Promise<Run> {
+  const files = join(TRACES, `${which.group}-${which.kit}-kit-${which.brain}-brain`)
   const server = await startServer(...brainCommand)
   const relay = await startServer(PYTHON, ['-I', join(BENCH, 'python', 'relay.py'), '--upstream', server.url, '--trace', `${files}.jsonl`])
-  const args = ['-I', '-m', 'voqalize.conformance', '--brain-url', relay.url, '--private-key', privateKey]
-  const { exit, stdout, stderr } = await output(PYTHON, args)
+  const [command, args] = kitCommand
+  const { exit, stdout, stderr } = await output(command, [...args, '--brain-url', relay.url])
   await relay.stop()
   await server.stop()
   writeFileSync(`${files}.txt`, stdout + stderr)
   if (readVerdicts(stdout).length === 0) throw new Error(`the kit reported no scenario:\n${stdout}${stderr}`)
-  return readRun(group, brain, exit, stdout, readFileSync(`${files}.jsonl`, 'utf8'))
+  return readRun(which, exit, stdout, readFileSync(`${files}.jsonl`, 'utf8'))
 }
 
 // ─── The results ──────────────────────────────────────────────────────────────
@@ -162,38 +174,69 @@ function verdictCell(name: string, runs: readonly Run[]): Cell {
   if (name === PROBE) return { status: 'n/a' }
   const texts = runs.map((run) => run.verdicts.find((v) => v.name === name)?.text ?? '(missing)')
   if (new Set(texts).size === 1) return { status: 'same' }
-  return { status: 'differs', detail: runs.map((run, i) => `${label(run.brain)}: ${texts[i]}`).join('\n') }
+  return { status: 'differs', detail: runs.map((run, i) => `${label(run)}: ${texts[i]}`).join('\n') }
 }
 
-function brainCell(name: string, [a, b]: readonly [Run, Run]): Cell {
+/** One direction of a scenario's call in two runs. */
+function framesCell(name: string, side: keyof Normalized, [a, b]: readonly [Run, Run]): Cell {
   const [x, y] = [a.calls.get(name), b.calls.get(name)]
   if (x === undefined && y === undefined) return { status: 'n/a' }
   if (x === undefined || y === undefined) return { status: 'differs', detail: 'a call in one of the two runs only' }
-  const detail = firstDifference(label(a.brain), x.brain, label(b.brain), y.brain)
+  const detail = firstDifference(label(a), x[side], label(b), y[side])
   return detail === null ? { status: 'same' } : { status: 'differs', detail }
 }
 
-/** `calls.json` for the runs of Python's kit: each group with Python's brain and with Node's. */
-export function compare(source: string, groups: ReadonlyMap<Group, readonly [Run, Run]>): object {
-  const runs = [...groups.values()].flat()
+/** `calls.json` for the runs of one matrix: every kit against every brain, in each group. */
+export function compare(source: string, runs: readonly Run[]): object {
+  const find = (group: Group, kit: Kit, brain: Lang): Run => {
+    const run = runs.find((r) => r.group === group && r.kit === kit && r.brain === brain)
+    if (run === undefined) throw new Error(`no run ${group}: ${label({ kit, brain })}`)
+    return run
+  }
   const count = (run: Run, mark: string): number => run.verdicts.filter((v) => v.text.startsWith(mark)).length
+  const errors = runs.flatMap((run) => run.errors)
+  // The kits print the same for one brain, but for the times.
+  for (const group of GROUPS) {
+    for (const brain of BRAINS) {
+      const [a, b] = [find(group, 'python', brain), find(group, 'go', brain)]
+      const detail = firstDifference(label(a), a.report.split('\n'), label(b), b.report.split('\n'))
+      if (detail !== null) errors.push(`${group}: the reports differ: ${detail}`)
+    }
+  }
   return {
     source,
     repeats: 1,
-    aspects: ['verdict', 'brain frames, Python kit'],
+    aspects: [
+      'verdict',
+      ...KITS.map((kit) => `brain frames, ${KIT_NAMES[kit]} kit`),
+      'driver frames, Python brain', 'driver frames, Node brain',
+    ],
     runs: runs.map((run) => ({
-      group: run.group, kit: 'python', brain: run.brain, exit: run.exit ?? -1,
+      group: run.group, kit: run.kit, brain: run.brain, exit: run.exit ?? -1,
       passed: count(run, 'PASS'), failed: count(run, 'FAIL'), skipped: count(run, 'SKIP'),
     })),
-    groups: [...groups].map(([name, pair]) => ({
-      name,
-      scenarios: [...new Set([PROBE, ...pair.flatMap((run) => run.verdicts.map((v) => v.name))])].map((scenario) => ({
-        name: scenario,
-        cells: { verdict: verdictCell(scenario, pair), 'brain frames, Python kit': brainCell(scenario, pair) },
-      })),
-    })),
+    groups: GROUPS.map((group) => {
+      const mine = runs.filter((run) => run.group === group)
+      return {
+        name: group,
+        scenarios: [...new Set([PROBE, ...mine.flatMap((run) => run.verdicts.map((v) => v.name))])].map((name) => ({
+          name,
+          cells: {
+            verdict: verdictCell(name, mine),
+            ...Object.fromEntries(KITS.map((kit) => [
+              `brain frames, ${KIT_NAMES[kit]} kit`,
+              framesCell(name, 'brain', [find(group, kit, 'python'), find(group, kit, 'node')]),
+            ])),
+            ...Object.fromEntries(BRAINS.map((brain) => [
+              `driver frames, ${brain === 'node' ? 'Node' : 'Python'} brain`,
+              framesCell(name, 'driver', [find(group, 'python', brain), find(group, 'go', brain)]),
+            ])),
+          },
+        })),
+      }
+    }),
     notes: runs.flatMap((run) => run.notes),
-    errors: runs.flatMap((run) => run.errors),
+    errors,
   }
 }
 
@@ -220,12 +263,18 @@ async function main(): Promise<void> {
       lang === 'python'
         ? [PYTHON, ['-I', join(BENCH, 'python', 'brain.py'), group, open]]
         : [process.execPath, [join(BENCH, 'runners', 'brain.ts'), group, open]]
-    const run = (group: Group, brain: Lang): Promise<Run> =>
-      runKit(group, brain, command(brain === 'node' ? values['node-brain'] : brain, group), secret)
-    // All at once: the kit mostly waits.
-    const pairs = GROUPS.map(async (group) => [group, await Promise.all([run(group, 'python'), run(group, 'node')])] as const)
-    const groups = new Map<Group, readonly [Run, Run]>(await Promise.all(pairs))
-    writeFileSync(values.out, JSON.stringify(compare(source, groups), null, 2) + '\n')
+    const goKit = join(folder, 'voqalize-go')
+    const built = await output('go', ['build', '-C', join(BENCH, 'gokit'), '-o', goKit, 'github.com/voqalize/voqalize-go/cmd/voqalize'])
+    if (built.exit !== 0) throw new Error(`Go's kit does not build:\n${built.stderr}`)
+    const kits: Record<Kit, [string, string[]]> = {
+      python: [PYTHON, ['-I', '-m', 'voqalize.conformance', '--private-key', secret]],
+      go: [goKit, ['conformance', '--private-key', secret]],
+    }
+    const matrix = GROUPS.flatMap((group) => KITS.flatMap((kit) => BRAINS.map((brain) => ({ group, kit, brain }))))
+    // All at once: a kit mostly waits.
+    const runs = await Promise.all(matrix.map((which) =>
+      runKit(which, command(which.brain === 'node' ? values['node-brain'] : which.brain, which.group), kits[which.kit])))
+    writeFileSync(values.out, JSON.stringify(compare(source, runs), null, 2) + '\n')
   } finally {
     rmSync(folder, { recursive: true, force: true })
   }

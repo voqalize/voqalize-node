@@ -1217,12 +1217,12 @@ error, so that nobody takes an unread file for a checked one.
 
 ## Layer 7: whole calls
 
-Python's published conformance kit runs its suite against Python's brains and against the other language's, every call
-through a recording relay. The runs must agree on the verdict of each scenario and on what crossed the wire. When the
-language has a kit of its own, that kit runs against all the same brains, and must agree too.
+Two published conformance kits, Python's (the pinned package) and Go's (`voqalize-go`, pinned in `gokit/go.mod`), run
+their suite against Python's brains and against the other language's, every call through a recording relay. The runs must
+agree on the verdict of each scenario and on what crossed the wire. A language with a kit of its own runs that one too.
 
-**Node has half of this now.** Its own kit comes in phase 3. Until then its overlay says so, and the runs, aspects and cells
-of that kit must not be in `calls.json`; everything else is judged in full:
+**Node's own kit comes in phase 3.** Until then its overlay says so, and the runs, aspects and cells of that kit must not
+be in `calls.json`; the runs of the two published kits are judged in full:
 
 ```yaml
 layers:
@@ -1246,14 +1246,16 @@ layers:
   frames; one that the wire did not carry is left out; `init` and RTVI `data` are their exact text. Only the first side to
   close is recorded: the other side's close is its echo.
 - **The pinned Python codec decodes the trace**, never the codec under test. That is why the relay is in Python. (Go's relay is
-  a Go program that uses the Go SDK's codec. This module must not depend on that SDK.)
+  a Go program that uses the Go SDK's codec.)
 - **`python/brain.py`** and **`runners/brain.ts`**: `{reference|plain} <public-key.pem>` serves one brain on a free local port,
   checks tokens with the key, prints the URL as one line and runs until its input closes. `reference` is the kit's
   reference brain (`ConformanceBrain`). `plain` has only `on_user_message` and answers every turn with one unit, "Happy to
   help with that.". Node's runs under `attach` on a `node:http` server, as an app would, and must end by itself after the
   last call: one that has to be killed is a failure of the run.
-- **`runners/calls.ts`** makes one key pair and the runs, {Python's brain, Node's brain} × {reference, plain}, each with a new
-  brain process and a new relay, and writes `calls.json`. The raw traces and the kit's reports stay in `results-calls/`.
+- **`gokit/`** is a Go module that names Go's published kit and its version, and holds no code. It is apart from the judge's
+  module, which keeps its one dependency.
+- **`runners/calls.ts`** makes one key pair and the runs, {Python's kit, Go's kit} × {Python's brain, Node's brain} ×
+  {reference, plain}, each with a new brain process and a new relay, and writes `calls.json`. The raw traces and the kit's reports stay in `results-calls/`.
   With `--node-brain python` it proves itself without the SDK; the judge refuses that file, by its `source`.
 
 ### One connection per scenario
@@ -1319,24 +1321,23 @@ JSON with sorted keys, e.g. `SpeechChunk {"speech_id":1,"text":"hello"}`.
 ### Comparison (`calls.json`)
 
 Groups: `reference` (the reference brains) and `plain` (the plain brains),
-each with four runs: Python kit + Python brain (PP), Python kit + Node brain
-(PN), Node kit + Python brain (NP), Node kit + Node brain (NN). The last two
-are the part `own_kit`. Rows: `(probe)`, then every catalog scenario in order.
-Aspects (cells):
+each with a run of every kit against both brains. Rows: `(probe)`, then every
+catalog scenario in order. Aspects (cells):
 
 | Aspect | Compares | Why this pair |
 |---|---|---|
 | `verdict` | the mark (PASS / FAIL / SKIP) and failure message of every run | all must agree |
-| `brain frames, Python kit` | brain → driver events, PP vs PN | same driver, so the brains must answer alike |
-| `brain frames, Node kit` (`own_kit`) | brain → driver events, NP vs NN | same |
-| `driver frames, Python brain` (`own_kit`) | driver → brain events, PP vs NP | same brain, so the kits must drive alike |
-| `driver frames, Node brain` (`own_kit`) | driver → brain events, PN vs NN | same |
+| `brain frames, Python kit` | brain → driver events with that kit, Python's brain vs Node's | same driver, so the brains must answer alike |
+| `brain frames, Go kit` | the same with Go's kit | same |
+| `brain frames, Node kit` (`own_kit`) | the same with Node's kit | same |
+| `driver frames, Python brain` | driver → brain events with that brain, one kit vs the other | same brain, so the kits must drive alike |
+| `driver frames, Node brain` | the same with Node's brain | same |
 | `same across repeats` (only with `-repeat` > 1) | each run's verdict and both directions, repeat 1 vs every later repeat | a value that varies run to run without being timing is a finding |
 
 A cell is `same`, `differs` (with the first differing event of each side,
 or the differing verdicts), or `n/a` (no call in either run: a skipped
-scenario; the probe has no verdict). Together the four trace cells make the
-four runs' normalized traces of a scenario equal.
+scenario; the probe has no verdict). Together the trace cells make all the
+runs' normalized traces of a scenario equal.
 
 `calls.json`:
 
@@ -1362,7 +1363,7 @@ four runs' normalized traces of a scenario equal.
   are conformant by definition);
 - a plain run that did not run 4 scenarios (greeting, single_turn,
   multi_turn, reject_bad_token) and skip 13;
-- with two kits: their printed reports for the same brain differing (durations
+- the kits' printed reports for the same brain differing (durations
   masked as `(N ms)`), first differing line.
 
 Expected: 0 differences, 0 bench errors; reference runs 17 passed; plain runs
@@ -1378,8 +1379,8 @@ cannot pass:
 - a cell for every aspect. `n/a` is right only for the probe's verdict and for
   the traces of a scenario the plain brains skip; anywhere else nothing was
   compared, which is an error (**missing call result**);
-- eight runs, each kit against each brain in each group, once (four while
-  `own_kit` is pending). A reference run
+- each kit against each brain in each group, once: eight runs, and twelve when
+  Node's own kit is there. A reference run
   passes the whole catalog and exits 0. A plain run passes 3, fails 1
   (`greeting`), skips 13 and exits 1, as Python's own kit does with Python's
   own plain brain. Any other count or exit code is an error

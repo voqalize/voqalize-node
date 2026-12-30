@@ -167,7 +167,7 @@ func TestCallsWithoutTheOwnKit(t *testing.T) {
 	writeMarkdown(&md, r)
 	for _, want := range []string{
 		"| 7 calls, only own_kit | 3 | the kit arrives in phase 3 |",
-		"Only with Python's kit. The runs with Go's own kit (own_kit) are not made yet: pending, phase 3",
+		"The runs with Go's own kit (own_kit) are not made yet: pending, phase 3",
 		"| Scenario (plain brains) | verdict | brain frames, Python kit |",
 	} {
 		if !strings.Contains(md.String(), want) {
@@ -216,6 +216,38 @@ func TestCallsWithoutTheOwnKit(t *testing.T) {
 	in.Overlay.Layers = map[string]PendingLayer{"calls": {Phase: 3, Part: partOwnKit, Reason: "the kit arrives in phase 3"}}
 	if r := analyze(in); r.OK() || !strings.Contains(problemsText(r), "no such run is made while") {
 		t.Fatalf("a stale mark is no error:\n%s", problemsText(r))
+	}
+}
+
+// Go's published kit drives the brains of every other language too, also while
+// that language's own kit is pending.
+func TestGosKitRunsForEveryLanguage(t *testing.T) {
+	names := func(kits []language) string {
+		var out []string
+		for _, k := range kits {
+			out = append(out, k.ID)
+		}
+		return strings.Join(out, " ")
+	}
+	for _, tc := range []struct {
+		lang    string
+		pending bool
+		want    string
+	}{{"go", false, "python go"}, {"go", true, "python"}, {"node", true, "python go"}, {"node", false, "python go node"}} {
+		in := loadClean(t)
+		in.Lang = languages[tc.lang]
+		if tc.pending {
+			in.Overlay.Layers = map[string]PendingLayer{"calls": {Phase: 3, Part: partOwnKit, Reason: "phase 3"}}
+		}
+		if got := names(kitsOf(in)); got != tc.want {
+			t.Errorf("%s, pending %v: kits %q, want %q", tc.lang, tc.pending, got, tc.want)
+		}
+	}
+
+	in := nodeInputs(t)
+	in.Calls.Runs = slices.DeleteFunc(in.Calls.Runs, func(r calltrace.RunSummary) bool { return r.Kit == "go" && r.Brain == "node" })
+	if r := analyze(in); len(r.Problems) != 2 || !strings.Contains(problemsText(r), "go kit + node brain: calls.json has no run of it") {
+		t.Fatalf("Go's kit never drove Node's brain, and the judge says:\n%s", problemsText(r))
 	}
 }
 

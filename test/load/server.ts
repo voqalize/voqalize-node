@@ -90,5 +90,8 @@ process.on('message', (ask: 'measure' | 'stop') => {
   })()
 })
 
+// The runner is gone: this process must not outlive it.
+process.on('disconnect', () => process.exit())
+
 attach(server, { path: '/brain', brain: () => new LoadBrain(), allowUnverified: true })
 server.listen(0, '127.0.0.1', () => send({ port: (server.address() as AddressInfo).port }))

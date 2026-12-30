@@ -106,9 +106,10 @@ const REPORT = `  [PASS] one                     (12 ms)
 
 const probe = events(ONE).toSpliced(2, 0, { kind: 'frame', dir: 'd2b', frame: 'UserMessage', fields: { turn_id: 2, text: 'say conformance-probe' } })
 
-const run = (brain: 'python' | 'node', edit: (trace: string, report: string) => [string, string] = (t, r) => [t, r]): Run => {
+type Edit = (trace: string, report: string) => [string, string]
+const run = (brain: Run['brain'], edit: Edit = (t, r) => [t, r], kit: Run['kit'] = 'python', group: Run['group'] = 'reference'): Run => {
   const [t, report] = edit(trace(probe, events(ONE), events(ONE)), REPORT)
-  return readRun('reference', brain, 1, report, t)
+  return readRun({ group, kit, brain }, 1, report, t)
 }
 
 test("the kit's report is read", () => {
@@ -117,20 +118,46 @@ test("the kit's report is read", () => {
   ])
 })
 
-type Cells = { scenarios: { name: string; cells: Record<string, { status: string; detail?: string }> }[] }[]
-const cells = (node: Run): Record<string, string[]> => {
-  const { groups } = compare('sdk', new Map([['reference', [run('python'), node]]])) as { groups: Cells }
-  return Object.fromEntries((groups[0]?.scenarios ?? []).map((s) => [s.name, Object.values(s.cells).map((c) => c.status)]))
+type Calls = {
+  errors: string[]
+  groups: { name: string; scenarios: { name: string; cells: Record<string, { status: string }> }[] }[]
 }
+/** The whole matrix, where these runs take the place of the one that has their name. */
+const matrix = (...others: Run[]): Calls => {
+  const all = (['reference', 'plain'] as const).flatMap((group) =>
+    (['python', 'go'] as const).flatMap((kit) => (['python', 'node'] as const).map((brain) =>
+      others.find((o) => o.group === group && o.kit === kit && o.brain === brain) ?? run(brain, undefined, kit, group))))
+  return compare('sdk', all) as Calls
+}
+/** By scenario: verdict; the brain's frames with Python's kit and Go's; the driver's with Python's brain and Node's. */
+const cells = (...others: Run[]): Record<string, string> =>
+  Object.fromEntries((matrix(...others).groups[0]?.scenarios ?? []).map((s) => [s.name, Object.values(s.cells).map((c) => c.status).join(' ')]))
 
-test('two runs that agree, and one that does not', () => {
-  const same = { '(probe)': ['n/a', 'same'], one: ['same', 'same'], two: ['same', 'same'], three: ['same', 'n/a'] }
-  expect(run('node').errors).toEqual([])
-  expect(cells(run('node'))).toEqual(same)
-  const other = run('node', (t, r) => [t.replaceAll('"text":"hi"', '"text":"ho"'), r.replace('no', 'yes')])
-  expect(cells(other)).toEqual({ '(probe)': ['n/a', 'differs'], one: ['same', 'differs'], two: ['differs', 'differs'], three: ['same', 'n/a'] })
+test('runs that agree, and one that does not', () => {
+  const [same, no] = ['same', 'n/a']
+  expect(matrix().errors).toEqual([])
+  expect(cells()).toEqual({
+    '(probe)': `${no} same same same same`, one: 'same same same same same', two: 'same same same same same',
+    three: `${same} ${no} ${no} ${no} ${no}`,
+  })
+  const spoken = run('node', (t, r) => [t.replaceAll('"text":"hi"', '"text":"ho"'), r])
+  expect(cells(spoken)['one']).toBe('same differs same same same')
+  const driven = run('node', (t, r) => [t.replaceAll('"init":"{', '"init":"{ \\"x\\": 1, '), r], 'go')
+  expect(cells(driven)['one']).toBe('same same same same differs')
   const failed = run('node', (t, r) => [t, r.replace('[PASS]', '[FAIL]')])
-  expect(cells(failed)['one']).toEqual(['differs', 'same'])
+  expect(cells(failed)['one']).toBe('differs same same same same')
+})
+
+test('two kits that print something else about one brain are an error of the bench; their times may differ', () => {
+  const report = (from: string, to: string): Run => run('node', (t, r) => [t, r.replace(from, to)], 'go')
+  expect(matrix(report('(12 ms)', '(99 ms)')).errors).toEqual([])
+  expect(matrix(report('why', 'because')).errors).toEqual([
+    'reference: the reports differ: event 6 of 7/7 differs:\n  python kit + node brain:   1 skipped: why\n  go kit + node brain:   1 skipped: because',
+  ])
+})
+
+test('a matrix with a run missing is not compared', () => {
+  expect(() => compare('sdk', [run('python'), run('node')])).toThrow('no run')
 })
 
 test('calls that cannot be matched to the scenarios are errors of the bench', () => {
@@ -140,5 +167,5 @@ test('calls that cannot be matched to the scenarios are errors of the bench', ()
   expect(run('node', (t, r) => [t.replace('say conformance-probe', 'hello'), r]).errors).toEqual([
     'reference: python kit + node brain: connection 1 is not the probe',
   ])
-  expect(cells(run('node', (t, r) => [t.replaceAll('"conn":3', '"conn":2'), r]))['two']).toEqual(['same', 'differs'])
+  expect(cells(run('node', (t, r) => [t.replaceAll('"conn":3', '"conn":2'), r]))['two']).toBe('same differs same same differs')
 })

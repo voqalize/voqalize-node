@@ -62,12 +62,27 @@ func catalog(python *Surface) ([]scenario, error) {
 	return nil, fmt.Errorf("python.json has no value for %s: the scenarios are not known", catalogID)
 }
 
+// kitsOf are the kits that run against both brains, in order: Python's, Go's,
+// which is published and drives brains of any language, and the language's own
+// unless it is pending.
+func kitsOf(in *Inputs) []language {
+	kits := []language{{ID: "python", Name: "Python"}}
+	own := in.Lang
+	if own.ID != "go" {
+		kits = append(kits, languages["go"])
+	}
+	if !in.Overlay.ownKitPending() {
+		kits = append(kits, own)
+	}
+	return kits
+}
+
 // analyzeCalls turns calls.json into layer 7 problems: one per differing
 // cell, one per bench error, and one per thing that did not run. Every kit
 // must have run against every brain with the counts that brain gives, and
 // every scenario of Python's catalog must have its cells; "n/a" is right only
-// where there was no call. While the language's own kit is pending, that is
-// Python's kit alone, and a run of the other one is an error.
+// where there was no call. While the language's own kit is pending, a run of it
+// is an error.
 func analyzeCalls(in *Inputs, r *Result, add addFunc) {
 	if !checkRun(in, LayerCalls, in.Calls != nil, ClassCallMissing, add) {
 		return
@@ -87,9 +102,13 @@ func analyzeCalls(in *Inputs, r *Result, add addFunc) {
 	checkCallRuns(in, suite, add)
 
 	name := in.Lang.Name
-	aspects := []string{aspectVerdict, "brain frames, Python kit"}
-	if !in.Overlay.ownKitPending() {
-		aspects = append(aspects, "brain frames, "+name+" kit", "driver frames, Python brain", "driver frames, "+name+" brain")
+	kits := kitsOf(in)
+	aspects := []string{aspectVerdict}
+	for _, kit := range kits {
+		aspects = append(aspects, "brain frames, "+kit.Name+" kit")
+	}
+	if len(kits) > 1 {
+		aspects = append(aspects, "driver frames, Python brain", "driver frames, "+name+" brain")
 	}
 	if in.Calls.Repeats > 1 {
 		aspects = append(aspects, aspectRepeat)
@@ -172,14 +191,14 @@ func checkCallRuns(in *Inputs, suite []scenario, add addFunc) {
 		}
 		runs[id] = run
 	}
-	kits, noRun := []string{"python", in.Lang.ID}, "no such run is made"
+	noRun := "no such run is made"
 	if in.Overlay.ownKitPending() {
-		kits, noRun = kits[:1], noRun+" while the overlay marks "+partOwnKit+" pending"
+		noRun += " while the overlay marks " + partOwnKit + " pending"
 	}
 	for group, want := range map[string]calltrace.RunSummary{groupReference: reference, groupPlain: plain} {
-		for _, kit := range kits {
+		for _, kit := range kitsOf(in) {
 			for _, brain := range []string{"python", in.Lang.ID} {
-				id := fmt.Sprintf("%s: %s kit + %s brain", group, kit, brain)
+				id := fmt.Sprintf("%s: %s kit + %s brain", group, kit.ID, brain)
 				got, ok := runs[id]
 				delete(runs, id)
 				if !ok {
@@ -262,7 +281,7 @@ func callsSection(r *Result) section {
 	}
 	sec.lines = []string{fmt.Sprintf("%d of %d cells differ; matrix run %d time%s.", c.Differences(), cellCount(c), c.Repeats, plural(c.Repeats))}
 	if p, marked := r.Pending[LayerCalls]; marked {
-		sec.lines = append(sec.lines, fmt.Sprintf("Only with Python's kit. The runs with %s's own kit (%s) are not made yet: pending, phase %d: %s", r.Lang.Name, p.Part, p.Phase, p.Reason))
+		sec.lines = append(sec.lines, fmt.Sprintf("The runs with %s's own kit (%s) are not made yet: pending, phase %d: %s", r.Lang.Name, p.Part, p.Phase, p.Reason))
 	}
 	runs := &table{head: []string{"Run (kit + brain)", "passed", "failed", "skipped", "exit"}}
 	for _, run := range c.Runs {
