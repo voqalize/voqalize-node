@@ -120,3 +120,7 @@ Node 26.15.1 (checksum verified), Go 1.27.5, uv with Python 3.12, 4 cores, 15 GB
   `/home/user/wt/p1-*`; they join in `claude/charming-shannon-l4wqls`, which goes to `main` after the gate.
 - 2026-12-30. Phase 1 joined on `phase-1` (40720e0): 1,420 tests pass, bench PASS. Three verifiers started: `clause` (done: 9 findings,
   1 serious; with their builders), `random`, `broken`. Next: fixes on `p1/*`, join again, gate, one pull request per part.
+- 2026-12-30. Verifier `random` done: 87,000 random sessions against Python, no fault in turns, speech or closing. Three serious
+  findings, each one customer mistake that ends the process: an async factory or token provider that rejects (hosting), a
+  throwing abort listener on `turn.signal` (turns), a thrown value that cannot be printed (session). With their builders. Must be
+  fixed before phase 1 is merged.
