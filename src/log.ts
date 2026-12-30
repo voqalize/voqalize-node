@@ -44,7 +44,7 @@ function asJson({ level, message, error, call }: LogRecord, time: Date): string 
     message,
     logger: 'voqalize',
     service: 'brain',
-    session_id: call?.sessionId || undefined,
+    session_id: call?.sessionId ?? '-',
     agent_id: call?.agentId || undefined,
     exception: error instanceof Error ? errorText(error) : undefined,
     fields: error === undefined || error instanceof Error ? undefined : { detail: errorText(error) },
