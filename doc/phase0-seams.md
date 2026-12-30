@@ -63,6 +63,12 @@ method or property whose body calls `notImplemented(...)`. Rules that follow fro
 - an entry whose target exists and is a stub must be `pending`, with its phase; `same` or `differs` there is an error;
 - a `pending` entry whose target exists and is not a stub is an error;
 - a `pending` entry may name a target that does not exist yet.
+- `stub: true` may also stand on a `class` (its constructor calls `notImplemented`), `constant`, `cli_command` or
+  `cli_flag`;
+- a `node_only` entry may carry `phase`: its target is missing, or it or something under it is a stub. Without
+  `phase` the target must exist and hold no stub. A `phase` on a finished target is an error.
+
+Command-line flags use the Go lister's signature format: `names=-o,--out type=string default=""`.
 
 Node ids are `<entry point>.<Name>[.<member>]`: the package root is `voqalize`, the others `voqalize/wire`,
 `voqalize/stage` and so on. Command-line items are `cli:voqalize ...`, as in Python.
