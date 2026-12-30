@@ -38,19 +38,14 @@ export function fireNext(clock: FakeClock): number {
   const before = clock.now()
   const due = clock.nextDue()
   if (due === null) throw new Error('no timer is set')
-  clock.moveTo(due)
-  clock.fireNext()
+  clock.fireBy(due)
   return due - before
 }
 
 /** Moves the clock, firing what is due on the way, one round of the event loop after each. */
 export async function advance(clock: FakeClock, ms: number): Promise<void> {
   const end = clock.now() + ms
-  for (let due = clock.nextDue(); due !== null && due <= end; due = clock.nextDue()) {
-    clock.moveTo(due)
-    clock.fireNext()
-    await round()
-  }
+  while (clock.fireBy(end)) await round()
   clock.moveTo(end)
   await round()
 }

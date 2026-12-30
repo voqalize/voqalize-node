@@ -33,11 +33,7 @@ export const startFrame = (fields: ConstructorParameters<typeof SessionStartFram
 /** Moves the time, and lets the session rest at each timer on the way. */
 export async function advance(clock: FakeClock, ms: number): Promise<void> {
   const until = clock.now() + ms
-  for (let due = clock.nextDue(); due !== null && due <= until; due = clock.nextDue()) {
-    clock.moveTo(due)
-    clock.fireNext()
-    await rest()
-  }
+  while (clock.fireBy(until)) await rest()
   clock.moveTo(until)
   await rest()
 }

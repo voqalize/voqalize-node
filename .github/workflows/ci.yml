@@ -57,7 +57,8 @@ jobs:
       - name: The settled check agrees with itself 1,000 times, and a weak one is caught
         run: |
           node parity/runners/settle-proof.ts 1000
-          if node parity/runners/settle-proof.ts 100 --rounds 1; then echo "a weak rule passed"; exit 1; fi
+          code=0; node parity/runners/settle-proof.ts 100 --rounds 1 || code=$?
+          if [ "$code" -ne 3 ]; then echo "the weak rule was not caught: exit $code, want 3"; exit 1; fi
       - name: The interface list is current
         run: |
           npm run parity:surface

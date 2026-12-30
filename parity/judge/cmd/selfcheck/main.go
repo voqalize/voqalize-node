@@ -426,6 +426,9 @@ func mutations() []mutation {
 
 		{"frames: a result deleted", frames, edit(dropFirst("cases")), "missing case result", 1},
 		{"frames: a value changed", frames, edit(func(m object) { first(m, "cases")["ended"] = "hung" }), "case differs", 1},
+		{"frames: a session that returned too early", frames, edit(func(m object) {
+			first(first(m, "cases"), "steps")["returned"] = true
+		}), "session returned: want false, got true", 1},
 		{"frames: a second document", frames, add("{}"), "trailing data", 0},
 		{"frames: a repeated key", frames, replace(`"source":`, `"source": "x", "source":`), "repeated key", 0},
 		{"frames: the file gone", frames, os.Remove, "frames.json is absent", 1},

@@ -11,6 +11,7 @@ import { join } from 'node:path'
 import { isDeepStrictEqual, parseArgs } from 'node:util'
 import { EndFrame } from '../../src/wire/index.ts'
 import { Caller } from '../support/caller.ts'
+import { problemsOf, type Said } from './crossed.ts'
 import type { Holds, ToRunner } from './server.ts'
 
 const { values } = parseArgs({
@@ -39,31 +40,19 @@ async function call(url: string, name: string, index: number): Promise<number[]>
   const caller = await Caller.start(url, name)
   const waits: number[] = []
   await caller.until(() => caller.chunks().length > 0, 'the greeting came')
-  const wanted = new Map<bigint, string>()
+  const turns = new Map<bigint, Said>()
   for (let i = 0; i < TURNS; i++) {
     const cut = (i + index) % 3 === 0
     const text = `${cut && i % 2 === 0 ? 'flood' : 't'}${i}`
     const started = performance.now()
     const turn = caller.say(text)
-    wanted.set(turn, text)
+    turns.set(turn, { text, cut })
     await caller.until(() => caller.words(turn) !== '', `turn ${turn} begins`)
     waits.push(performance.now() - started)
     if (cut) caller.interrupt()
-    else {
-      const words = await caller.answered(turn)
-      check(words === `${name} ${text} `.repeat(8), `${name}: turn ${turn} said ${JSON.stringify(words)}`)
-    }
+    else await caller.answered(turn)
   }
-  check(caller.words(1n) === `${name} greeting `, `${name}: the greeting was ${JSON.stringify(caller.words(1n))}`)
-  for (const frame of caller.frames) {
-    if (frame.frame === 'SpeechStartFrame') check(frame.turnId === 1n || wanted.has(frame.turnId), `${name}: speech for turn ${frame.turnId}`)
-    if (frame.frame === 'SpeechChunkFrame') check(frame.text.startsWith(`${name} `), `${name}: heard ${JSON.stringify(frame.text)}`)
-    if (frame.frame === 'RTVIFrame') {
-      const { caller: from, said } = frame.data as { caller: string; said: string }
-      check(from === name && frame.turnId !== null && wanted.get(frame.turnId) === said, `${name}: a message of ${from}, ${said}, came for turn ${frame.turnId}`)
-    }
-    if (frame.frame === 'ErrorFrame') problems.push(`${name}: ${frame.message}`)
-  }
+  problems.push(...problemsOf(name, turns, caller.frames))
   if (index % 3 === 0) await caller.hangUp()
   else if (index % 3 === 1) caller.ws.terminate()
   else caller.send(new EndFrame())
@@ -113,9 +102,9 @@ for (let round = 0; round < ROUNDS; round++) {
   check(middle(last) <= middle(first) * STEADY.factor + STEADY.plusMs, `round ${round + 1}: the first word came later and later`)
   check(now.brains.made === (round + 1) * CALLS, `${now.brains.made} brains were made for ${(round + 1) * CALLS} calls`)
   check(now.brains.ended === now.brains.made, `${now.brains.made - now.brains.ended} calls never had their onSessionEnd`)
-  console.log(`  it holds ${JSON.stringify(now.resources)} and ${now.listeners} listeners; at the start ${JSON.stringify(before.resources)} and ${before.listeners}`)
+  console.log(`  it holds ${JSON.stringify(now.resources)} and listeners ${JSON.stringify(now.listeners)}; at the start ${JSON.stringify(before.resources)} and ${JSON.stringify(before.listeners)}`)
   check(isDeepStrictEqual(now.resources, before.resources), `round ${round + 1}: it holds ${JSON.stringify(now.resources)}, and at the start ${JSON.stringify(before.resources)}`)
-  check(now.listeners === before.listeners, `round ${round + 1}: ${now.listeners} listeners, and at the start ${before.listeners}`)
+  check(isDeepStrictEqual(now.listeners, before.listeners), `round ${round + 1}: listeners ${JSON.stringify(now.listeners)}, and at the start ${JSON.stringify(before.listeners)}`)
 }
 // The first round also fills caches and compiles code; what the later ones add is a leak.
 const [settled, end] = [after[0], after.at(-1)]

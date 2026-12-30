@@ -22,11 +22,7 @@ export function openSession(capabilities: Iterable<Capability> = EVERYTHING, ses
   })
   const advance = async (ms: number): Promise<void> => {
     const until = clock.now() + ms
-    for (let due = clock.nextDue(); due !== null && due <= until; due = clock.nextDue()) {
-      clock.moveTo(due)
-      clock.fireNext()
-      await settled()
-    }
+    while (clock.fireBy(until)) await settled()
     clock.moveTo(until)
     await settled()
   }

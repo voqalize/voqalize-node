@@ -23,6 +23,8 @@ from websockets.exceptions import ConnectionClosed, InvalidStatus
 
 from relay import Relay, parse_auth
 from voqalize.sdk.wire import (
+    ErrorFrame,
+    FinalizeFrame,
     RTVIFrame,
     RTVIType,
     SpeechEndFrame,
@@ -122,6 +124,30 @@ class RelayTest(unittest.IsolatedAsyncioTestCase):
         assert "parse failed" in broken["error"]
         assert empty["frame"] == "(unknown)"
         assert (text["kind"], text["text"]) == ("text", "some text")
+
+    async def test_zero_empty_text_and_false_are_written_down(self) -> None:
+        frames = [
+            UserMessageFrame(turn_id=0, text="", language=""),
+            FinalizeFrame(speech_id=0, heard_text=""),
+            ErrorFrame(message="", fatal=False),
+            TurnStepFrame(turn_id=0, kind="tool", name="", start_ms=0, duration_ms=0, counts={}),
+        ]
+        async with self.dial("/") as ws:
+            for frame in frames:
+                await ws.send(await WireSerializer().serialize(frame))
+                await ws.recv()
+        await self.ended(1)
+        user, heard, error, step = (e["fields"] for e in self.events("d2b")[1:-1])
+        assert user == {"turn_id": 0, "text": "", "language": ""}
+        assert heard == {"speech_id": 0, "heard_text": ""}
+        assert (error["message"], error["fatal"]) == ("", False)
+        assert {k: step[k] for k in ("turn_id", "name", "start_ms", "duration_ms", "counts")} == {
+            "turn_id": 0,
+            "name": "",
+            "start_ms": 0,
+            "duration_ms": 0,
+            "counts": {},
+        }
 
     async def test_a_close_and_a_drop_reach_the_driver(self) -> None:
         for path, code in (("/?close=4000", 4000), ("/?drop", None)):
