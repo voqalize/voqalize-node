@@ -98,11 +98,13 @@ export class SessionRunner implements Emitter {
 
   /** A frame arrived. A `ResponseFrame` goes straight to `settleResponse`. */
   enqueueInbound(frame: Frame): void {
-    if (this.#closing !== null) return
+    // Also while the session closes: `onSessionEnd` may still ask for something. A Finalize does not
+    // get through then, as in Python, whose feeder is the one that closes.
     if (frame.frame === 'ResponseFrame') {
-      this.#adapter.settleResponse(frame)
+      if (!this.#over) this.#adapter.settleResponse(frame)
       return
     }
+    if (this.#closing !== null) return
     if (this.#in.put(frame)) {
       this.#arrived.resolve()
     } else if (!this.#inCongested) {

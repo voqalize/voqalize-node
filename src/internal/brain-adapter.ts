@@ -46,6 +46,8 @@ export class BrainAdapter implements SessionAdapter {
   #generated = new Map<number, string>()
   /** The turn of each speech whose chunks may still wait in our queue. */
   #turnOf = new Map<bigint, number>()
+  /** Those of `#turnOf` whose Finalize came. See `#forgetBefore`. */
+  #finalized = new Set<bigint>()
   #closing: Promise<void> | null = null
 
   constructor(options: {
@@ -84,6 +86,7 @@ export class BrainAdapter implements SessionAdapter {
         const speechId = Number(frame.speechId)
         const generated = this.#generated.get(speechId) ?? ''
         this.#generated.delete(speechId)
+        this.#forgetBefore(frame.speechId)
         const fin = new Finalize({ speechId, heard: frame.heardText, generated })
         session.settleUnit(fin)
         await this.#hook('onFinalize', () => this.#brain.onFinalize(session, fin))
@@ -133,13 +136,12 @@ export class BrainAdapter implements SessionAdapter {
 
     // The names of the hooks are Python's: they go on the wire.
     let hook = 'on_session_start'
-    let opening: string | null | void
+    let opening: unknown
     try {
       await this.#hook('onSessionStart', () => this.#brain.onSessionStart(session))
       if (this.#closing !== null) return
       hook = 'greet'
       opening = await this.#hook('greet', () => this.#brain.greet(session))
-      if (opening && typeof opening !== 'string') throw new TypeError(`greet returned ${describe(opening)}, not text`)
     } catch (error) {
       if (this.#closing !== null) {
         log.debug(`brain: ${hook} ended with the session`, error)
@@ -149,16 +151,20 @@ export class BrainAdapter implements SessionAdapter {
       this.#fail(session, ErrorCode.INTERNAL, `${hook} failed: ${textOf(error)}`, `${hook}_failed`)
       return
     }
-    if (opening) this.#greetSoon(session, turnId, opening)
+    if (opening && !isEmpty(opening)) this.#greetSoon(session, turnId, opening)
   }
 
   /** A turn like any other, which an interruption can cut. No generator: it leaves in one burst. */
-  #greetSoon(session: SessionCore, turnId: number, text: string): void {
+  #greetSoon(session: SessionCore, turnId: number, text: unknown): void {
     this.#startSoon(() => {
       if (turnId <= this.#watermark) return
       const mouth = this.#mouth(session, turnId)
       mouth.start({ speechId: null })
-      mouth.chunk(text)
+      try {
+        mouth.chunk(text)
+      } catch (error) {
+        log.error('brain: the greeting is not text, and was not spoken', error)
+      }
       mouth.end()
     })
   }
@@ -218,8 +224,25 @@ export class BrainAdapter implements SessionAdapter {
       if (turnId > this.#watermark) continue
       over.add(speechId)
       this.#turnOf.delete(speechId)
+      this.#finalized.delete(speechId)
     }
     if (over.size > 0) this.#emitter.removeChunks(over)
+  }
+
+  /**
+   * A Finalize came, so Voqalize has the start of that speech, and what was queued before it has left.
+   * Its own chunks may still wait: a cancel overtakes them, and its Finalize may be back before they
+   * leave. So a speech is forgotten when a later one is finalized, and one entry stays, not one for
+   * each speech of the call.
+   */
+  #forgetBefore(speechId: bigint): void {
+    if (!this.#turnOf.has(speechId)) return
+    for (const past of this.#finalized) {
+      if (past > speechId) continue
+      this.#finalized.delete(past)
+      this.#turnOf.delete(past)
+    }
+    this.#finalized.add(speechId)
   }
 
   #warnWhenStuck(turnId: number, finished: Promise<void>): void {
@@ -402,6 +425,12 @@ class Mouth {
 function isGenerator(value: unknown): boolean {
   if (typeof value !== 'object' || value === null || typeof (value as { next?: unknown }).next !== 'function') return false
   return Symbol.asyncIterator in value || Symbol.iterator in value
+}
+
+/** What is empty in Python, and not in JavaScript: a greeting of `[]` or `{}` is none. */
+function isEmpty(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false
+  return Array.isArray(value) ? value.length === 0 : Object.getPrototypeOf(value) === Object.prototype && Object.keys(value).length === 0
 }
 
 /** Python's `str(exc)`. Never throws, whatever was thrown, and is always text that the wire can carry. */

@@ -46,7 +46,12 @@ export type Speaking = AsyncIterable<Speech> | Promise<void> | void
  * is cut: nothing more of it is spoken, and `signal` aborts.
  */
 export interface Turn {
-  /** Aborts when the turn is cut. Pass it to your model, to `fetch`, to every request. */
+  /**
+   * Aborts when the turn is cut, and also when it has ended by itself. Pass it to your model, to
+   * `fetch`, to every request of this turn. Do not pass it to work that must go on after the turn,
+   * such as saving a record with `session.background`: it would be stopped as soon as you finish
+   * speaking. Give that work a signal of its own, or none.
+   */
   readonly signal: AbortSignal
   /**
    * Waits for work that takes no signal, but no longer than the turn lasts: rejects with an
