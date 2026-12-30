@@ -19,7 +19,7 @@ const TOKENS = /"[^"\\]*(?:\\.[^"\\]*)*(?:"|\\?$)|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+
 /** `JSON.parse`, whose third argument for the reviver, the text of a plain value, TypeScript does not know yet. */
 export const parseWithSource = JSON.parse as (
   text: string,
-  reviver: (key: string, value: unknown, context: { readonly source?: string }) => unknown,
+  reviver: (this: unknown, key: string, value: unknown, context: { readonly source?: string }) => unknown,
 ) => unknown
 
 /** The value of a JSON text. Throws a `SyntaxError` for a text that Python refuses too. */

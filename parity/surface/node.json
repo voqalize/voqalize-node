@@ -327,29 +327,25 @@
       "id": "voqalize.AppEvents",
       "kind": "class",
       "parent": "voqalize",
-      "signature": "class<const Definitions extends readonly EventDefinition[] = readonly EventDefinition[]> (..._events: Definitions)",
-      "stub": true
+      "signature": "class<const Definitions extends readonly EventDefinition[] = readonly EventDefinition[]> (...events: Definitions)"
     },
     {
       "id": "voqalize.AppEvents.[Symbol.iterator]",
       "kind": "method",
       "parent": "voqalize.AppEvents",
-      "signature": "() => IterableIterator<Definitions[number]>",
-      "stub": true
+      "signature": "() => IterableIterator<Definitions[number]>"
     },
     {
       "id": "voqalize.AppEvents.parse",
       "kind": "method",
       "parent": "voqalize.AppEvents",
-      "signature": "(_msg: RTVIMessage) => { [I in keyof Definitions]: Definitions[I] extends EventDefinition<infer Name extends string, infer Payload> ? AppEvent<Name, Payload> : never; }[number] | null",
-      "stub": true
+      "signature": "(msg: RTVIMessage) => { [I in keyof Definitions]: Definitions[I] extends EventDefinition<infer Name extends string, infer Payload> ? AppEvent<Name, Payload> : never; }[number] | null"
     },
     {
       "id": "voqalize.AppEvents.size",
       "kind": "attribute",
       "parent": "voqalize.AppEvents",
-      "signature": "number [readonly]",
-      "stub": true
+      "signature": "number [readonly]"
     },
     {
       "id": "voqalize.AttachOptions",
@@ -955,8 +951,7 @@
       "id": "voqalize.Session.background",
       "kind": "method",
       "parent": "voqalize.Session",
-      "signature": "(promise: Promise<unknown>) => void",
-      "stub": true
+      "signature": "(promise: Promise<unknown>) => void"
     },
     {
       "id": "voqalize.Session.canCancelSpeech",
@@ -992,8 +987,7 @@
       "id": "voqalize.Session.cancelSpeech",
       "kind": "method",
       "parent": "voqalize.Session",
-      "signature": "(speechId: number | null, options?: { readonly signal?: AbortSignal | undefined; } | undefined) => Promise<Finalize>",
-      "stub": true
+      "signature": "(speechId: number | null, options?: { readonly signal?: AbortSignal | undefined; } | undefined) => Promise<Finalize>"
     },
     {
       "id": "voqalize.Session.capabilities",
@@ -1005,22 +999,19 @@
       "id": "voqalize.Session.configure",
       "kind": "method",
       "parent": "voqalize.Session",
-      "signature": "(config: Config, options?: { readonly signal?: AbortSignal | undefined; } | undefined) => Promise<void>",
-      "stub": true
+      "signature": "(config: Config, options?: { readonly signal?: AbortSignal | undefined; } | undefined) => Promise<void>"
     },
     {
       "id": "voqalize.Session.dispatch",
       "kind": "method",
       "parent": "voqalize.Session",
-      "signature": "(action: ActionValue) => void",
-      "stub": true
+      "signature": "(action: ActionValue) => void"
     },
     {
       "id": "voqalize.Session.end",
       "kind": "method",
       "parent": "voqalize.Session",
-      "signature": "(reason?: string | undefined) => void",
-      "stub": true
+      "signature": "(reason?: string | undefined) => void"
     },
     {
       "id": "voqalize.Session.id",
@@ -1044,15 +1035,13 @@
       "id": "voqalize.Session.reportStep",
       "kind": "method",
       "parent": "voqalize.Session",
-      "signature": "(step: TurnStep, options?: { readonly turnId?: number | null | undefined; } | undefined) => void",
-      "stub": true
+      "signature": "(step: TurnStep, options?: { readonly turnId?: number | null | undefined; } | undefined) => void"
     },
     {
       "id": "voqalize.Session.sendRtvi",
       "kind": "method",
       "parent": "voqalize.Session",
-      "signature": "(type: RTVIType, data?: unknown, options?: { readonly id?: string | null | undefined; } | undefined) => void",
-      "stub": true
+      "signature": "(type: RTVIType, data?: unknown, options?: { readonly id?: string | null | undefined; } | undefined) => void"
     },
     {
       "id": "voqalize.SessionRejected",
@@ -1382,15 +1371,13 @@
       "id": "voqalize.defineAction",
       "kind": "function",
       "parent": "voqalize",
-      "signature": "<const Name extends string, Input, Output>(_name: Name, _schema: Schema<Input, Output>) => ActionDefinition<Name, Input>",
-      "stub": true
+      "signature": "<const Name extends string, Input, Output>(name: Name, schema: Schema<Input, Output>) => ActionDefinition<Name, Input>"
     },
     {
       "id": "voqalize.defineEvent",
       "kind": "function",
       "parent": "voqalize",
-      "signature": "<const Name extends string, Input, Output>(_name: Name, _schema: Schema<Input, Output>) => EventDefinition<Name, Output>",
-      "stub": true
+      "signature": "<const Name extends string, Input, Output>(name: Name, schema: Schema<Input, Output>) => EventDefinition<Name, Output>"
     },
     {
       "id": "voqalize.runSession",
@@ -1417,8 +1404,7 @@
       "id": "voqalize.verifyToken",
       "kind": "function",
       "parent": "voqalize",
-      "signature": "(_token: string | null | undefined, _sessionId: string, _options: { readonly publicKeys: readonly string[]; readonly allowUnverified: boolean; }) => Record<string, unknown> | null",
-      "stub": true
+      "signature": "(token: string | null | undefined, sessionId: string, options: { readonly publicKeys: readonly string[]; readonly allowUnverified: boolean; }) => Record<string, unknown> | null"
     },
     {
       "id": "voqalize/conformance",
