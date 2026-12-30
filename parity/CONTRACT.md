@@ -27,8 +27,7 @@ Python does, in a generator, in a case or in a library is never silent. `python/
 checksums. While `PIN` is the same it refuses to, unless the changed file is named.
 
 More data that Python makes, for the unit tests of a phase, comes when that phase starts. Until then its generators are
-in voqalize/voqalize-go: `internal/pyjson`, `internal/brainjwt`, `internal/callguard`, `internal/pyunicode`,
-`internal/tsgen`, `testdata`, `voice/testdata`, `stage/testdata`, `gemini/testdata`, `openai/testdata` and
+in voqalize/voqalize-go: `internal/callguard`, `internal/pyunicode`, `internal/tsgen`, `testdata`, `voice/testdata`, `stage/testdata`, `gemini/testdata`, `openai/testdata` and
 `conformance/testdata`.
 
 ## Commands
