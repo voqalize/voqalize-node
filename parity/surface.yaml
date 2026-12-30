@@ -131,7 +131,17 @@ items:
   voqalize.sdk.UserMessage.language: {status: pending, phase: 1, node: voqalize.UserMessage.language}
   voqalize.sdk.UserMessage.text: {status: pending, phase: 1, node: voqalize.UserMessage.text}
   voqalize.sdk.WireError: {status: pending, phase: 1, node: voqalize.WireError}
-  voqalize.sdk._portable: {status: left_out, reason: "a private module that OpenAIBrain and LiteLLMBrain share. Node has only OpenAIBrain, so it is part of that. Its tool type is voqalize/voice.Tool"}
+  voqalize.sdk._portable: {status: pending, phase: 2, reason: "not decided: Go offers its Tool publicly, in package voice. Proposed: map it to voqalize/voice"}
+  voqalize.sdk._portable.PortableBrain: {status: left_out, reason: "the private base OpenAIBrain and LiteLLMBrain share. Node has only OpenAIBrain, so it is part of that"}
+  voqalize.sdk._portable.Request: {status: left_out, reason: "private in Python: what PortableBrain hands to its own provider hooks"}
+  voqalize.sdk._portable.Tool: {status: pending, phase: 2, reason: "not decided: Go offers voice.Tool. Proposed: voqalize/voice.Tool, what tool() returns"}
+  voqalize.sdk._portable.Tool.call: {status: pending, phase: 2, reason: "not decided: Go offers voice.Tool.Call. Proposed: a member of voqalize/voice.Tool"}
+  voqalize.sdk._portable.Tool.description: {status: pending, phase: 2, reason: "not decided: Go offers voice.Tool.Description. Proposed: a member of voqalize/voice.Tool"}
+  voqalize.sdk._portable.Tool.fn: {status: pending, phase: 2, reason: "not decided: Go offers voice.Tool.Fn. Proposed: a member of voqalize/voice.Tool"}
+  voqalize.sdk._portable.Tool.name: {status: pending, phase: 2, reason: "not decided: Go offers voice.Tool.Name. Proposed: a member of voqalize/voice.Tool"}
+  voqalize.sdk._portable.Tool.parameters: {status: pending, phase: 2, reason: "not decided: Go offers voice.Tool.Parameters. Proposed: a member of voqalize/voice.Tool"}
+  voqalize.sdk._portable.Turn: {status: left_out, reason: "private in Python: how PortableBrain keeps one turn of the history"}
+  voqalize.sdk._portable.declare: {status: pending, phase: 2, reason: "not decided: Go offers voice.NewTool. Proposed: tool() in voqalize/voice"}
   voqalize.sdk.actions: {status: differs, node: voqalize, reason: "how Python lays out its files; its names are in voqalize"}
   voqalize.sdk.app_events: {status: differs, node: voqalize, reason: "how Python lays out its files; its names are in voqalize"}
   voqalize.sdk.brain: {status: differs, node: voqalize, reason: "how Python lays out its files; its names are in voqalize"}
@@ -139,45 +149,45 @@ items:
   voqalize.sdk.brain._BrainAdapter: {status: left_out, reason: "private in Python: listed because Session's constructor takes it, and only the SDK makes a Session"}
   voqalize.sdk.cli: {status: left_out, reason: "the function behind Python's console script. Node's command is a file that package.json names"}
   voqalize.sdk.configure_logging: {status: pending, phase: 1, node: voqalize.configureLogging, reason: "configures the SDK's own logger; loguru is a Python library"}
-  voqalize.sdk.engine: {status: pending, phase: 1, reason: "not decided: undocumented in Python, the queues and the runner of a session, internal in Node. Proposed: left out"}
-  voqalize.sdk.engine.DEFAULT_BULK_MAXSIZE: {status: pending, phase: 1, reason: "not decided: undocumented in Python, the queues and the runner of a session, internal in Node. Proposed: left out"}
-  voqalize.sdk.engine.DEFAULT_PRIORITY_MAXSIZE: {status: pending, phase: 1, reason: "not decided: undocumented in Python, the queues and the runner of a session, internal in Node. Proposed: left out"}
-  voqalize.sdk.engine.Emitter: {status: pending, phase: 1, reason: "not decided: undocumented in Python, the queues and the runner of a session, internal in Node. Proposed: left out"}
-  voqalize.sdk.engine.Emitter.send: {status: pending, phase: 1, reason: "not decided: undocumented in Python, the queues and the runner of a session, internal in Node. Proposed: left out"}
-  voqalize.sdk.engine.RunnerHost: {status: pending, phase: 1, reason: "not decided: undocumented in Python, the queues and the runner of a session, internal in Node. Proposed: left out"}
-  voqalize.sdk.engine.RunnerHost.close_session: {status: pending, phase: 1, reason: "not decided: undocumented in Python, the queues and the runner of a session, internal in Node. Proposed: left out"}
-  voqalize.sdk.engine.RunnerHost.signal_ready: {status: pending, phase: 1, reason: "not decided: undocumented in Python, the queues and the runner of a session, internal in Node. Proposed: left out"}
-  voqalize.sdk.engine.SessionAdapter: {status: pending, phase: 1, reason: "not decided: undocumented in Python, the queues and the runner of a session, internal in Node. Proposed: left out"}
-  voqalize.sdk.engine.SessionAdapter.close: {status: pending, phase: 1, reason: "not decided: undocumented in Python, the queues and the runner of a session, internal in Node. Proposed: left out"}
-  voqalize.sdk.engine.SessionAdapter.handle_frame: {status: pending, phase: 1, reason: "not decided: undocumented in Python, the queues and the runner of a session, internal in Node. Proposed: left out"}
-  voqalize.sdk.engine.SessionAdapter.settle_response: {status: pending, phase: 1, reason: "not decided: undocumented in Python, the queues and the runner of a session, internal in Node. Proposed: left out"}
-  voqalize.sdk.engine.SessionFactory: {status: pending, phase: 1, reason: "not decided: undocumented in Python, the queues and the runner of a session, internal in Node. Proposed: left out"}
-  voqalize.sdk.engine.SessionRunner: {status: pending, phase: 1, reason: "not decided: undocumented in Python, the queues and the runner of a session, internal in Node. Proposed: left out"}
-  voqalize.sdk.engine.SessionRunner.cancel: {status: pending, phase: 1, reason: "not decided: undocumented in Python, the queues and the runner of a session, internal in Node. Proposed: left out"}
-  voqalize.sdk.engine.SessionRunner.enqueue_inbound: {status: pending, phase: 1, reason: "not decided: undocumented in Python, the queues and the runner of a session, internal in Node. Proposed: left out"}
-  voqalize.sdk.engine.SessionRunner.out_empty: {status: pending, phase: 1, reason: "not decided: undocumented in Python, the queues and the runner of a session, internal in Node. Proposed: left out"}
-  voqalize.sdk.engine.SessionRunner.pop_out: {status: pending, phase: 1, reason: "not decided: undocumented in Python, the queues and the runner of a session, internal in Node. Proposed: left out"}
-  voqalize.sdk.engine.SessionRunner.send: {status: pending, phase: 1, reason: "not decided: undocumented in Python, the queues and the runner of a session, internal in Node. Proposed: left out"}
-  voqalize.sdk.engine.SessionRunner.session_id: {status: pending, phase: 1, reason: "not decided: undocumented in Python, the queues and the runner of a session, internal in Node. Proposed: left out"}
-  voqalize.sdk.engine.SessionRunner.start: {status: pending, phase: 1, reason: "not decided: undocumented in Python, the queues and the runner of a session, internal in Node. Proposed: left out"}
+  voqalize.sdk.engine: {status: left_out, reason: "undocumented in Python, the queues and the runner of a session, internal in Node"}
+  voqalize.sdk.engine.DEFAULT_BULK_MAXSIZE: {status: left_out, reason: "undocumented in Python, the queues and the runner of a session, internal in Node"}
+  voqalize.sdk.engine.DEFAULT_PRIORITY_MAXSIZE: {status: left_out, reason: "undocumented in Python, the queues and the runner of a session, internal in Node"}
+  voqalize.sdk.engine.Emitter: {status: left_out, reason: "undocumented in Python, the queues and the runner of a session, internal in Node"}
+  voqalize.sdk.engine.Emitter.send: {status: left_out, reason: "undocumented in Python, the queues and the runner of a session, internal in Node"}
+  voqalize.sdk.engine.RunnerHost: {status: left_out, reason: "undocumented in Python, the queues and the runner of a session, internal in Node"}
+  voqalize.sdk.engine.RunnerHost.close_session: {status: left_out, reason: "undocumented in Python, the queues and the runner of a session, internal in Node"}
+  voqalize.sdk.engine.RunnerHost.signal_ready: {status: left_out, reason: "undocumented in Python, the queues and the runner of a session, internal in Node"}
+  voqalize.sdk.engine.SessionAdapter: {status: left_out, reason: "undocumented in Python, the queues and the runner of a session, internal in Node"}
+  voqalize.sdk.engine.SessionAdapter.close: {status: left_out, reason: "undocumented in Python, the queues and the runner of a session, internal in Node"}
+  voqalize.sdk.engine.SessionAdapter.handle_frame: {status: left_out, reason: "undocumented in Python, the queues and the runner of a session, internal in Node"}
+  voqalize.sdk.engine.SessionAdapter.settle_response: {status: left_out, reason: "undocumented in Python, the queues and the runner of a session, internal in Node"}
+  voqalize.sdk.engine.SessionFactory: {status: left_out, reason: "undocumented in Python, the queues and the runner of a session, internal in Node"}
+  voqalize.sdk.engine.SessionRunner: {status: left_out, reason: "undocumented in Python, the queues and the runner of a session, internal in Node"}
+  voqalize.sdk.engine.SessionRunner.cancel: {status: left_out, reason: "undocumented in Python, the queues and the runner of a session, internal in Node"}
+  voqalize.sdk.engine.SessionRunner.enqueue_inbound: {status: left_out, reason: "undocumented in Python, the queues and the runner of a session, internal in Node"}
+  voqalize.sdk.engine.SessionRunner.out_empty: {status: left_out, reason: "undocumented in Python, the queues and the runner of a session, internal in Node"}
+  voqalize.sdk.engine.SessionRunner.pop_out: {status: left_out, reason: "undocumented in Python, the queues and the runner of a session, internal in Node"}
+  voqalize.sdk.engine.SessionRunner.send: {status: left_out, reason: "undocumented in Python, the queues and the runner of a session, internal in Node"}
+  voqalize.sdk.engine.SessionRunner.session_id: {status: left_out, reason: "undocumented in Python, the queues and the runner of a session, internal in Node"}
+  voqalize.sdk.engine.SessionRunner.start: {status: left_out, reason: "undocumented in Python, the queues and the runner of a session, internal in Node"}
   voqalize.sdk.events: {status: differs, node: voqalize, reason: "how Python lays out its files; its names are in voqalize"}
   voqalize.sdk.gemini_interactions: {status: left_out, reason: "experimental in Python, with open defects"}
   voqalize.sdk.litellm: {status: left_out, reason: "LiteLLM is a Python library"}
-  voqalize.sdk.outbound: {status: pending, phase: 1, reason: "not decided: undocumented in Python, the connection behind serve, internal in Node. Proposed: left out"}
-  voqalize.sdk.outbound.CortexAgent: {status: pending, phase: 1, reason: "not decided: undocumented in Python, the connection behind serve, internal in Node. Proposed: left out"}
-  voqalize.sdk.outbound.CortexAgent.close_session: {status: pending, phase: 1, reason: "not decided: undocumented in Python, the connection behind serve, internal in Node. Proposed: left out"}
-  voqalize.sdk.outbound.CortexAgent.request_stop: {status: pending, phase: 1, reason: "not decided: undocumented in Python, the connection behind serve, internal in Node. Proposed: left out"}
-  voqalize.sdk.outbound.CortexAgent.run: {status: pending, phase: 1, reason: "not decided: undocumented in Python, the connection behind serve, internal in Node. Proposed: left out"}
-  voqalize.sdk.outbound.CortexAgent.signal_ready: {status: pending, phase: 1, reason: "not decided: undocumented in Python, the connection behind serve, internal in Node. Proposed: left out"}
-  voqalize.sdk.outbound.CortexAgent.version: {status: pending, phase: 1, reason: "not decided: undocumented in Python, the connection behind serve, internal in Node. Proposed: left out"}
+  voqalize.sdk.outbound: {status: left_out, reason: "undocumented in Python, the connection behind serve, internal in Node"}
+  voqalize.sdk.outbound.CortexAgent: {status: left_out, reason: "undocumented in Python, the connection behind serve, internal in Node"}
+  voqalize.sdk.outbound.CortexAgent.close_session: {status: left_out, reason: "undocumented in Python, the connection behind serve, internal in Node"}
+  voqalize.sdk.outbound.CortexAgent.request_stop: {status: left_out, reason: "undocumented in Python, the connection behind serve, internal in Node"}
+  voqalize.sdk.outbound.CortexAgent.run: {status: left_out, reason: "undocumented in Python, the connection behind serve, internal in Node"}
+  voqalize.sdk.outbound.CortexAgent.signal_ready: {status: left_out, reason: "undocumented in Python, the connection behind serve, internal in Node"}
+  voqalize.sdk.outbound.CortexAgent.version: {status: left_out, reason: "undocumented in Python, the connection behind serve, internal in Node"}
   voqalize.sdk.run_session: {status: pending, phase: 1, node: voqalize.runSession, reason: "brain is a function that gets the verified identity, never a class; expectAgent is required when a token is checked; the socket may be one from ws; it returns once closing is complete"}
   voqalize.sdk.serve: {status: pending, phase: 1, node: voqalize.serve, reason: "brain is a function, never a class; a signal stops it"}
   voqalize.sdk.session: {status: differs, node: voqalize, reason: "how Python lays out its files; its names are in voqalize"}
   voqalize.sdk.session.BRAIN_AUDIENCE: {status: pending, phase: 1, node: voqalize.BRAIN_AUDIENCE}
-  voqalize.sdk.session.key_id: {status: pending, phase: 1, reason: "not decided: undocumented in Python, a helper of the token check. Proposed: left out"}
-  voqalize.sdk.session.normalize_keys: {status: pending, phase: 1, reason: "not decided: undocumented in Python, a helper of the token check. Proposed: left out"}
-  voqalize.sdk.session.serve_channel: {status: pending, phase: 1, reason: "not decided: undocumented in Python, runs a session with no token check, for the test host. Proposed: left out"}
-  voqalize.sdk.session.session_id_bytes: {status: pending, phase: 1, reason: "not decided: undocumented in Python, a helper of the outbound connection. Proposed: left out"}
+  voqalize.sdk.session.key_id: {status: left_out, reason: "undocumented in Python, a helper of the token check"}
+  voqalize.sdk.session.normalize_keys: {status: left_out, reason: "undocumented in Python, a helper of the token check"}
+  voqalize.sdk.session.serve_channel: {status: left_out, reason: "undocumented in Python, runs a session with no token check, for the test host"}
+  voqalize.sdk.session.session_id_bytes: {status: left_out, reason: "undocumented in Python, a helper of the outbound connection"}
   voqalize.sdk.session.verify_token: {status: pending, phase: 1, node: voqalize.verifyToken}
   voqalize.sdk.session_context: {status: pending, phase: 1, node: voqalize.sessionContext, reason: "runs a function inside the context; Python has a with block"}
 
@@ -314,18 +324,18 @@ items:
   voqalize.sdk.wire.frames: {status: pending, phase: 1, node: voqalize/wire, reason: "how Python lays out its files; its names are in voqalize/wire"}
   voqalize.sdk.wire.frames.PATIENCE_MAX: {status: pending, phase: 1, node: voqalize/wire.PATIENCE_MAX}
   voqalize.sdk.wire.frames.PATIENCE_MIN: {status: pending, phase: 1, node: voqalize/wire.PATIENCE_MIN}
-  voqalize.sdk.wire.frames.RTVI_TO_APP: {status: pending, phase: 1, reason: "not decided: undocumented in Python, a table of the codec. Proposed: left out"}
-  voqalize.sdk.wire.frames.RTVI_TO_BRAIN: {status: pending, phase: 1, reason: "not decided: undocumented in Python, a table of the codec. Proposed: left out"}
-  voqalize.sdk.wire.frames.WIRE_FRAME_CLASSES: {status: pending, phase: 1, reason: "not decided: undocumented in Python, a table of the codec. Proposed: left out"}
-  voqalize.sdk.wire.frames.is_droppable: {status: pending, phase: 1, reason: "not decided: undocumented in Python, a rule of the queues. Proposed: left out"}
-  voqalize.sdk.wire.frames.is_priority: {status: pending, phase: 1, reason: "not decided: undocumented in Python, a rule of the queues. Proposed: left out"}
+  voqalize.sdk.wire.frames.RTVI_TO_APP: {status: left_out, reason: "undocumented in Python, a table of the codec"}
+  voqalize.sdk.wire.frames.RTVI_TO_BRAIN: {status: left_out, reason: "undocumented in Python, a table of the codec"}
+  voqalize.sdk.wire.frames.WIRE_FRAME_CLASSES: {status: left_out, reason: "undocumented in Python, a table of the codec"}
+  voqalize.sdk.wire.frames.is_droppable: {status: left_out, reason: "undocumented in Python, a rule of the queues"}
+  voqalize.sdk.wire.frames.is_priority: {status: left_out, reason: "undocumented in Python, a rule of the queues"}
   voqalize.sdk.wire.serializer: {status: pending, phase: 1, node: voqalize/wire, reason: "how Python lays out its files; its names are in voqalize/wire"}
   voqalize.sdk.wire.transport: {status: pending, phase: 1, node: voqalize/wire, reason: "how Python lays out its files; its names are in voqalize/wire"}
-  voqalize.sdk.wire.transport.CLOSE_AGENT_GONE: {status: pending, phase: 1, reason: "not decided: undocumented in Python, a detail of the outbound connection. Proposed: left out"}
-  voqalize.sdk.wire.transport.CLOSE_NO_AGENT: {status: pending, phase: 1, reason: "not decided: undocumented in Python, a detail of the outbound connection. Proposed: left out"}
-  voqalize.sdk.wire.transport.FATAL_HTTP_STATUSES: {status: pending, phase: 1, reason: "not decided: undocumented in Python, a detail of the outbound connection. Proposed: left out"}
+  voqalize.sdk.wire.transport.CLOSE_AGENT_GONE: {status: left_out, reason: "undocumented in Python, a detail of the outbound connection"}
+  voqalize.sdk.wire.transport.CLOSE_NO_AGENT: {status: left_out, reason: "undocumented in Python, a detail of the outbound connection"}
+  voqalize.sdk.wire.transport.FATAL_HTTP_STATUSES: {status: left_out, reason: "undocumented in Python, a detail of the outbound connection"}
   voqalize.sdk.wire.transport.OnReconnect: {status: pending, phase: 1, node: voqalize/wire.OnReconnect}
-  voqalize.sdk.wire.transport.SESSION_ID_LEN: {status: pending, phase: 1, reason: "not decided: undocumented in Python, a detail of the outbound connection. Proposed: left out"}
+  voqalize.sdk.wire.transport.SESSION_ID_LEN: {status: left_out, reason: "undocumented in Python, a detail of the outbound connection"}
   voqalize.sdk.wire.transport._Connection: {status: left_out, reason: "private in Python: the base of Wire and MultiplexedWire, where its methods are listed"}
 
   # --- voqalize.sdk.stage ---
@@ -715,7 +725,7 @@ items:
   voqalize.sdk.voice.VoiceCore.say_line: {status: pending, phase: 2, node: voqalize/voice.VoiceCore.sayLine}
   voqalize.sdk.voice.VoiceCore.session: {status: pending, phase: 2, node: voqalize/voice.VoiceCore.session}
   voqalize.sdk.voice.VoiceCore.tools: {status: pending, phase: 2, node: voqalize/voice.VoiceCore.tools, reason: "gives the values tool() returns, not functions: names, docstrings and types of a function are gone at run time"}
-  voqalize.sdk.voice._RETRY_TEXT: {status: left_out, reason: "private in Python. The text is the same, and the requests in layer 5 hold it"}
+  voqalize.sdk.voice._RETRY_TEXT: {status: pending, phase: 2, reason: "not decided: Go offers voice.RetryText. Proposed: voqalize/voice.RETRY_TEXT, for a brain that connects its own model"}
   voqalize.sdk.voice._SPOKEN_CALL_HEADS: {status: left_out, reason: "private in Python: a table of the guard against a call written as text"}
   voqalize.sdk.voice._Unit: {status: left_out, reason: "private in Python: what the voice core remembers about one stretch of speech"}
   voqalize.sdk.voice._looks_like_call: {status: left_out, reason: "private in Python: the guard against a call written as text"}
@@ -923,24 +933,24 @@ items:
   voqalize.conformance.VoqalizeDriver.wait_closed: {status: pending, phase: 3, node: voqalize/conformance.VoqalizeDriver.waitClosed, reason: "takes milliseconds in options ending in Ms, not float seconds"}
   voqalize.conformance.VoqalizeDriver.withhold: {status: pending, phase: 3, node: voqalize/conformance.VoqalizeDriver.withhold}
   voqalize.conformance.brain_server: {status: pending, phase: 3, node: voqalize/conformance.brainServer, reason: "returns a started server for await using; Python has an async with block"}
-  voqalize.conformance.checks: {status: pending, phase: 3, reason: "not decided: undocumented in Python, the assertions of the scenarios. Proposed: left out"}
-  voqalize.conformance.checks.all_messages: {status: pending, phase: 3, reason: "not decided: undocumented in Python, the assertions of the scenarios. Proposed: left out"}
-  voqalize.conformance.checks.check_bound_to_turn: {status: pending, phase: 3, reason: "not decided: undocumented in Python, the assertions of the scenarios. Proposed: left out"}
-  voqalize.conformance.checks.check_brackets_closed: {status: pending, phase: 3, reason: "not decided: undocumented in Python, the assertions of the scenarios. Proposed: left out"}
-  voqalize.conformance.checks.check_completed: {status: pending, phase: 3, reason: "not decided: undocumented in Python, the assertions of the scenarios. Proposed: left out"}
-  voqalize.conformance.checks.check_conversation_heard: {status: pending, phase: 3, reason: "not decided: undocumented in Python, the assertions of the scenarios. Proposed: left out"}
-  voqalize.conformance.checks.check_conversation_sequence: {status: pending, phase: 3, reason: "not decided: undocumented in Python, the assertions of the scenarios. Proposed: left out"}
-  voqalize.conformance.checks.check_greeting: {status: pending, phase: 3, reason: "not decided: undocumented in Python, the assertions of the scenarios. Proposed: left out"}
-  voqalize.conformance.checks.check_no_speech_after_barge_in: {status: pending, phase: 3, reason: "not decided: undocumented in Python, the assertions of the scenarios. Proposed: left out"}
-  voqalize.conformance.checks.check_no_unsolicited_turns: {status: pending, phase: 3, reason: "not decided: undocumented in Python, the assertions of the scenarios. Proposed: left out"}
-  voqalize.conformance.checks.check_speech_ids_monotonic: {status: pending, phase: 3, reason: "not decided: undocumented in Python, the assertions of the scenarios. Proposed: left out"}
-  voqalize.conformance.checks.check_spoke: {status: pending, phase: 3, reason: "not decided: undocumented in Python, the assertions of the scenarios. Proposed: left out"}
-  voqalize.conformance.checks.check_watermark_not_echoed: {status: pending, phase: 3, reason: "not decided: undocumented in Python, the assertions of the scenarios. Proposed: left out"}
-  voqalize.conformance.checks.messages_of: {status: pending, phase: 3, reason: "not decided: undocumented in Python, the assertions of the scenarios. Proposed: left out"}
-  voqalize.conformance.checks.require: {status: pending, phase: 3, reason: "not decided: undocumented in Python, the assertions of the scenarios. Proposed: left out"}
+  voqalize.conformance.checks: {status: left_out, reason: "undocumented in Python, the assertions of the scenarios"}
+  voqalize.conformance.checks.all_messages: {status: left_out, reason: "undocumented in Python, the assertions of the scenarios"}
+  voqalize.conformance.checks.check_bound_to_turn: {status: left_out, reason: "undocumented in Python, the assertions of the scenarios"}
+  voqalize.conformance.checks.check_brackets_closed: {status: left_out, reason: "undocumented in Python, the assertions of the scenarios"}
+  voqalize.conformance.checks.check_completed: {status: left_out, reason: "undocumented in Python, the assertions of the scenarios"}
+  voqalize.conformance.checks.check_conversation_heard: {status: left_out, reason: "undocumented in Python, the assertions of the scenarios"}
+  voqalize.conformance.checks.check_conversation_sequence: {status: left_out, reason: "undocumented in Python, the assertions of the scenarios"}
+  voqalize.conformance.checks.check_greeting: {status: left_out, reason: "undocumented in Python, the assertions of the scenarios"}
+  voqalize.conformance.checks.check_no_speech_after_barge_in: {status: left_out, reason: "undocumented in Python, the assertions of the scenarios"}
+  voqalize.conformance.checks.check_no_unsolicited_turns: {status: left_out, reason: "undocumented in Python, the assertions of the scenarios"}
+  voqalize.conformance.checks.check_speech_ids_monotonic: {status: left_out, reason: "undocumented in Python, the assertions of the scenarios"}
+  voqalize.conformance.checks.check_spoke: {status: left_out, reason: "undocumented in Python, the assertions of the scenarios"}
+  voqalize.conformance.checks.check_watermark_not_echoed: {status: left_out, reason: "undocumented in Python, the assertions of the scenarios"}
+  voqalize.conformance.checks.messages_of: {status: left_out, reason: "undocumented in Python, the assertions of the scenarios"}
+  voqalize.conformance.checks.require: {status: left_out, reason: "undocumented in Python, the assertions of the scenarios"}
   voqalize.conformance.conformance_state: {status: pending, phase: 3, node: voqalize/conformance.conformanceState}
   voqalize.conformance.driver: {status: pending, phase: 3, node: voqalize/conformance, reason: "how Python lays out its files; its names are in voqalize/conformance"}
-  voqalize.conformance.driver.REQUEST_OPS: {status: pending, phase: 3, reason: "not decided: undocumented in Python, a table of the driver. Proposed: left out"}
+  voqalize.conformance.driver.REQUEST_OPS: {status: left_out, reason: "undocumented in Python, a table of the driver"}
   voqalize.conformance.driver.Recorded: {status: pending, phase: 3, node: voqalize/conformance.Recorded}
   voqalize.conformance.driver.Recorded.frame: {status: pending, phase: 3, node: voqalize/conformance.Recorded.frame}
   voqalize.conformance.driver.Recorded.t: {status: pending, phase: 3, node: voqalize/conformance.Recorded.atMs, reason: "milliseconds; Python has float seconds"}
@@ -976,31 +986,31 @@ items:
   voqalize.conformance.reference.TWO_FIRST: {status: pending, phase: 3, node: voqalize/conformance.TWO_FIRST}
   voqalize.conformance.reference.TWO_SECOND: {status: pending, phase: 3, node: voqalize/conformance.TWO_SECOND}
   voqalize.conformance.reference.story_opening: {status: pending, phase: 3, node: voqalize/conformance.storyOpening}
-  voqalize.conformance.report: {status: pending, phase: 3, reason: "not decided: undocumented in Python, what run_suite is made of; run_suite itself is mapped. Proposed: left out"}
-  voqalize.conformance.report.run_scenario: {status: pending, phase: 3, reason: "not decided: undocumented in Python, what run_suite is made of; run_suite itself is mapped. Proposed: left out"}
-  voqalize.conformance.report.speaks_reference_grammar: {status: pending, phase: 3, reason: "not decided: undocumented in Python, what run_suite is made of; run_suite itself is mapped. Proposed: left out"}
+  voqalize.conformance.report: {status: left_out, reason: "undocumented in Python, what run_suite is made of; run_suite itself is mapped"}
+  voqalize.conformance.report.run_scenario: {status: left_out, reason: "undocumented in Python, what run_suite is made of; run_suite itself is mapped"}
+  voqalize.conformance.report.speaks_reference_grammar: {status: left_out, reason: "undocumented in Python, what run_suite is made of; run_suite itself is mapped"}
   voqalize.conformance.run_suite: {status: pending, phase: 3, node: voqalize/conformance.runSuite, reason: "takes milliseconds in options ending in Ms, not float seconds"}
-  voqalize.conformance.scenarios: {status: pending, phase: 3, reason: "not decided: undocumented in Python, the scenario functions, which CATALOG already holds. Proposed: left out"}
-  voqalize.conformance.scenarios.scn_action_dispatch: {status: pending, phase: 3, reason: "not decided: undocumented in Python, the scenario functions, which CATALOG already holds. Proposed: left out"}
-  voqalize.conformance.scenarios.scn_app_message_delivery: {status: pending, phase: 3, reason: "not decided: undocumented in Python, the scenario functions, which CATALOG already holds. Proposed: left out"}
-  voqalize.conformance.scenarios.scn_app_message_never_speaks: {status: pending, phase: 3, reason: "not decided: undocumented in Python, the scenario functions, which CATALOG already holds. Proposed: left out"}
-  voqalize.conformance.scenarios.scn_barge_in: {status: pending, phase: 3, reason: "not decided: undocumented in Python, the scenario functions, which CATALOG already holds. Proposed: left out"}
-  voqalize.conformance.scenarios.scn_brain_error_after_speech_keeps_heard: {status: pending, phase: 3, reason: "not decided: undocumented in Python, the scenario functions, which CATALOG already holds. Proposed: left out"}
-  voqalize.conformance.scenarios.scn_brain_error_isolated: {status: pending, phase: 3, reason: "not decided: undocumented in Python, the scenario functions, which CATALOG already holds. Proposed: left out"}
-  voqalize.conformance.scenarios.scn_greeting: {status: pending, phase: 3, reason: "not decided: undocumented in Python, the scenario functions, which CATALOG already holds. Proposed: left out"}
-  voqalize.conformance.scenarios.scn_heard_truth_barge_in: {status: pending, phase: 3, reason: "not decided: undocumented in Python, the scenario functions, which CATALOG already holds. Proposed: left out"}
-  voqalize.conformance.scenarios.scn_heard_truth_barge_in_before_audio: {status: pending, phase: 3, reason: "not decided: undocumented in Python, the scenario functions, which CATALOG already holds. Proposed: left out"}
-  voqalize.conformance.scenarios.scn_heard_truth_conversation: {status: pending, phase: 3, reason: "not decided: undocumented in Python, the scenario functions, which CATALOG already holds. Proposed: left out"}
-  voqalize.conformance.scenarios.scn_heard_truth_multi_interruption: {status: pending, phase: 3, reason: "not decided: undocumented in Python, the scenario functions, which CATALOG already holds. Proposed: left out"}
-  voqalize.conformance.scenarios.scn_multi_turn: {status: pending, phase: 3, reason: "not decided: undocumented in Python, the scenario functions, which CATALOG already holds. Proposed: left out"}
-  voqalize.conformance.scenarios.scn_reject_bad_token: {status: pending, phase: 3, reason: "not decided: undocumented in Python, the scenario functions, which CATALOG already holds. Proposed: left out"}
-  voqalize.conformance.scenarios.scn_single_turn: {status: pending, phase: 3, reason: "not decided: undocumented in Python, the scenario functions, which CATALOG already holds. Proposed: left out"}
-  voqalize.conformance.scenarios.scn_speech_cancel: {status: pending, phase: 3, reason: "not decided: undocumented in Python, the scenario functions, which CATALOG already holds. Proposed: left out"}
-  voqalize.conformance.scenarios.scn_two_units_one_turn: {status: pending, phase: 3, reason: "not decided: undocumented in Python, the scenario functions, which CATALOG already holds. Proposed: left out"}
-  voqalize.conformance.scenarios.scn_user_idle: {status: pending, phase: 3, reason: "not decided: undocumented in Python, the scenario functions, which CATALOG already holds. Proposed: left out"}
-  voqalize.conformance.wire_voqalize: {status: pending, phase: 3, reason: "not decided: undocumented in Python, helpers of the kit; its documented names are mapped. Proposed: left out"}
-  voqalize.conformance.wire_voqalize.CONFORMANCE_ACCOUNT: {status: pending, phase: 3, reason: "not decided: undocumented in Python, helpers of the kit; its documented names are mapped. Proposed: left out"}
-  voqalize.conformance.wire_voqalize.with_session_id: {status: pending, phase: 3, reason: "not decided: undocumented in Python, helpers of the kit; its documented names are mapped. Proposed: left out"}
+  voqalize.conformance.scenarios: {status: left_out, reason: "undocumented in Python, the scenario functions, which CATALOG already holds"}
+  voqalize.conformance.scenarios.scn_action_dispatch: {status: left_out, reason: "undocumented in Python, the scenario functions, which CATALOG already holds"}
+  voqalize.conformance.scenarios.scn_app_message_delivery: {status: left_out, reason: "undocumented in Python, the scenario functions, which CATALOG already holds"}
+  voqalize.conformance.scenarios.scn_app_message_never_speaks: {status: left_out, reason: "undocumented in Python, the scenario functions, which CATALOG already holds"}
+  voqalize.conformance.scenarios.scn_barge_in: {status: left_out, reason: "undocumented in Python, the scenario functions, which CATALOG already holds"}
+  voqalize.conformance.scenarios.scn_brain_error_after_speech_keeps_heard: {status: left_out, reason: "undocumented in Python, the scenario functions, which CATALOG already holds"}
+  voqalize.conformance.scenarios.scn_brain_error_isolated: {status: left_out, reason: "undocumented in Python, the scenario functions, which CATALOG already holds"}
+  voqalize.conformance.scenarios.scn_greeting: {status: left_out, reason: "undocumented in Python, the scenario functions, which CATALOG already holds"}
+  voqalize.conformance.scenarios.scn_heard_truth_barge_in: {status: left_out, reason: "undocumented in Python, the scenario functions, which CATALOG already holds"}
+  voqalize.conformance.scenarios.scn_heard_truth_barge_in_before_audio: {status: left_out, reason: "undocumented in Python, the scenario functions, which CATALOG already holds"}
+  voqalize.conformance.scenarios.scn_heard_truth_conversation: {status: left_out, reason: "undocumented in Python, the scenario functions, which CATALOG already holds"}
+  voqalize.conformance.scenarios.scn_heard_truth_multi_interruption: {status: left_out, reason: "undocumented in Python, the scenario functions, which CATALOG already holds"}
+  voqalize.conformance.scenarios.scn_multi_turn: {status: left_out, reason: "undocumented in Python, the scenario functions, which CATALOG already holds"}
+  voqalize.conformance.scenarios.scn_reject_bad_token: {status: left_out, reason: "undocumented in Python, the scenario functions, which CATALOG already holds"}
+  voqalize.conformance.scenarios.scn_single_turn: {status: left_out, reason: "undocumented in Python, the scenario functions, which CATALOG already holds"}
+  voqalize.conformance.scenarios.scn_speech_cancel: {status: left_out, reason: "undocumented in Python, the scenario functions, which CATALOG already holds"}
+  voqalize.conformance.scenarios.scn_two_units_one_turn: {status: left_out, reason: "undocumented in Python, the scenario functions, which CATALOG already holds"}
+  voqalize.conformance.scenarios.scn_user_idle: {status: left_out, reason: "undocumented in Python, the scenario functions, which CATALOG already holds"}
+  voqalize.conformance.wire_voqalize: {status: left_out, reason: "undocumented in Python, helpers of the kit; its documented names are mapped"}
+  voqalize.conformance.wire_voqalize.CONFORMANCE_ACCOUNT: {status: left_out, reason: "undocumented in Python, helpers of the kit; its documented names are mapped"}
+  voqalize.conformance.wire_voqalize.with_session_id: {status: left_out, reason: "undocumented in Python, helpers of the kit; its documented names are mapped"}
 
   # --- The command line ---
   "cli:python -m voqalize.conformance": {status: pending, phase: 3, node: cli:voqalize conformance, reason: "one command, voqalize, has the kit as a subcommand"}
