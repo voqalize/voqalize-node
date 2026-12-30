@@ -5,7 +5,6 @@ source: "@voqalize/agent-sdk"
 
 # Layers with no results yet, and the phase that brings them. Remove a line when its runner runs.
 layers:
-  frames: {pending: 1, reason: "the session arrives in phase 1"}
   stage: {pending: 2, reason: "Stage arrives in phase 2"}
   contract: {pending: 2, reason: "the Gemini and OpenAI brains arrive in phase 2"}
   schemas: {pending: 2, reason: "its cases and format are decided in phase 2"}
@@ -48,7 +47,10 @@ wire:
   configure_tts_language_te: {part: encode, status: left_out, reason: "there is no Language enum; Node sends tts.language_tag"}
   configure_tts_language_ur: {part: encode, status: left_out, reason: "there is no Language enum; Node sends tts.language_tag"}
 
-# Per case, pinned in pins/<layer>/. None is accepted yet.
-frames: {}
+# Per case, pinned in pins/<layer>/.
+frames:
+  lane_cancel_overtakes_queued: {reason: "after an End or a Cancel, runSession returns when closing is complete; Python waits for the next event of the socket"}
+  lane_cancel_overtakes_queued_finalize: {reason: "after an End or a Cancel, runSession returns when closing is complete; Python waits for the next event of the socket"}
+  teardown_on_end: {reason: "after an End or a Cancel, runSession returns when closing is complete; Python waits for the next event of the socket. JavaScript cannot stop a waiting callback, so it never logs its cut, and closing waits 5 s for it before onSessionEnd"}
 stage: {}
 contract: {}
