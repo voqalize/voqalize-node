@@ -1,7 +1,9 @@
 /** The SDK's JSON against Python's own, `parity/generated/pyjson.json`: thousands of texts, good and bad. */
+import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import { generatedPath } from '../../parity/runners/bench.ts'
+import { TooDeepError } from '../../src/internal/depth.ts'
 import { pyStrip } from '../../src/internal/py-space.ts'
 import { readJson, writeJson } from '../../src/wire/json.ts'
 
@@ -43,14 +45,25 @@ describe('reading', () => {
       else expect(got !== 'refused' && { value: sameZero(got.value) }, note).toStrictEqual({ value: sameZero(readJson(each.out!)) })
     }
   })
-  test('goes as deep as Python and no deeper', () => {
-    const deepest = data.loads.at(-1)!.in
-    expect(attempt(deepest)).not.toBe('refused')
-    expect(attempt(`[${deepest}]`)).toBe('refused')
-    expect(attempt(`{"a":${'{"a":'.repeat(9992)}1${'}'.repeat(9993)}`)).not.toBe('refused')
-    expect(attempt(`{"a":${'{"a":'.repeat(9993)}1${'}'.repeat(9994)}`)).toBe('refused')
-    // Brackets in a string are not depth.
+  test('takes 2,000 levels and no more, where Python takes some thousands more', () => {
+    const { in: deepest, error } = data.loads.at(-1)!
+    expect([deepest.length, error]).toEqual([2 * 9993, undefined])
+    expect(attempt(deepest)).toBe('refused')
+    const text = (levels: number, inside: string): string => '[{"a":'.repeat(levels / 2) + inside + '}]'.repeat(levels / 2)
+    for (const inside of ['1', 'NaN', '"["', '"\\\\"', '"\\"[{"', '[[],[],{}]']) {
+      expect(attempt(text(inside.startsWith('[[') ? 1_998 : 2_000, inside)), inside).not.toBe('refused')
+      expect(attempt(`[${text(2_000, inside)}]`), inside).toBe('refused')
+    }
+    // Brackets in a string are not levels, and closed ones do not add up.
     expect(attempt(`"${'['.repeat(30_000)}"`)).not.toBe('refused')
+    expect(attempt(`["\\"${'['.repeat(30_000)}", NaN]`)).not.toBe('refused')
+    expect(attempt(`[${'[],{},'.repeat(5_000)}{}]`)).not.toBe('refused')
+  })
+  test('NaN comes back wherever it stands, and as nothing else', () => {
+    expect(readJson('NaN')).toBeNaN()
+    expect(readJson('[NaN, {"a": NaN, "b": [Infinity, -Infinity, "NaN"]}, null]')).toEqual([NaN, { a: NaN, b: [Infinity, -Infinity, 'NaN'] }, null])
+    const named = readJson('{"__proto__": NaN}') as object
+    expect(Object.entries(named)).toEqual([['__proto__', NaN]])
   })
   test('a word joins nothing that stands beside it', () => {
     for (const text of ['1NaN', '-NaN', '1Infinity', '--Infinity', 'NaN1', 'NaNNaN', '{NaN:1}', '"a"NaN', '1e9999NaN', 'nan', '+Infinity']) {
@@ -90,7 +103,81 @@ describe('writing', () => {
     const value = { b: [1, null, { c: undefined }], a: 'NaN', d: new Date(0), '"': '\u2028' }
     expect(writeJson(value)).toBe(JSON.stringify(value))
   })
+  test.each<[string, unknown]>([
+    ['empty ones', [[], {}, [[]], { a: {} }, '', 0, false, null]],
+    ['holes and undefined', [undefined, , 1, undefined]],
+    ['only undefined', { a: undefined, b: undefined }],
+    ['boxes', [Object(1), Object('a'), Object(false)]],
+    ['toJSON gets its key', { a: { toJSON: (key: string) => `${key}!` }, b: [{ toJSON: (key: unknown) => [key] }] }],
+    ['toJSON that gives undefined', { a: { toJSON: () => undefined }, b: [{ toJSON: () => undefined }], c: 1 }],
+    ['a function with a toJSON', { a: Object.assign(() => 1, { toJSON: () => 2 }) }],
+    ['the same object twice', ((same) => [same, same, { same }])({ a: 1 })],
+    ['a field called __proto__', JSON.parse('{"__proto__":{"a":1}}')],
+    ['what is inherited', Object.assign(Object.create({ far: 1 }) as object, { near: 2 })],
+    ['half pairs in names', { '\ud800': '\udc00' }],
+    ['bytes', { a: new Uint8Array([1, 2]) }],
+    ['whole numbers in the order of JavaScript', { b: 1, 2: 1, 1: 1 }],
+    ['text that JSON.rawJSON made', [(JSON as unknown as { rawJSON: (text: string) => unknown }).rawJSON('12345678901234567890')]],
+  ])('is JSON.stringify for %s', (_name, value) => {
+    expect(writeJson(value)).toBe(JSON.stringify(value))
+  })
+  test('a value that holds itself is refused as that, and without its names', () => {
+    const ring: Record<string, unknown> = { secret: 1 }
+    ring['secret'] = [ring]
+    expect(() => writeJson(ring, 'data')).toThrow(new TypeError('data contains itself'))
+  })
+  test('a big whole number in a box is refused as one without', () => {
+    expect(() => writeJson([Object(1n)], 'data')).toThrow('data holds a bigint, which is not a JSON value')
+  })
+  test('levels that toJSON makes count, also when it never ends', () => {
+    const endless = { toJSON: (): unknown => [endless] }
+    expect(() => writeJson(endless, 'data')).toThrow('data is nested too deeply: at most 2,000 levels are allowed')
+  })
 })
+
+describe('the stack of the caller can be used up', () => {
+  const used = (): never => {
+    throw new RangeError('Maximum call stack size exceeded')
+  }
+  afterEach(() => vi.restoreAllMocks())
+
+  test.each(['1', '[NaN]'])('while %s is read', (text) => {
+    vi.spyOn(JSON, 'parse').mockImplementation(used)
+    expect(() => readJson(text, 'data')).toThrow(new TooDeepError('the stack ran out on data'))
+  })
+  test('while the second reader runs', () => {
+    const { parse } = JSON
+    vi.spyOn(JSON, 'parse').mockImplementationOnce((text) => parse(text)).mockImplementationOnce(used)
+    expect(() => readJson('[NaN]', 'data')).toThrow(new TooDeepError('the stack ran out on data'))
+  })
+  test('while something is written, and another error stays itself', () => {
+    expect(() => writeJson({ a: { toJSON: used } }, 'data')).toThrow(new TooDeepError('the stack ran out on data'))
+    const own = new RangeError('mine')
+    expect(() => writeJson({ toJSON: () => { throw own } }, 'data')).toThrow(own)
+  })
+})
+
+/** Below, a test fails when a function of ours calls itself for each level: this stack has no room for that. */
+test('2,000 levels need no stack of their own', () => {
+  const script = `
+    import { z } from 'zod'
+    import { AppEvents, defineAction, defineEvent } from './src/index.ts'
+    import { readJson, writeJson } from './src/wire/json.ts'
+    const nested = (levels, isArray) => { let value = NaN; for (let i = 0; i < levels; i++) value = isArray ? [value] : { a: value }; return value }
+    for (const isArray of [true, false]) {
+      const value = nested(2000, isArray)
+      const text = writeJson(value)
+      if (writeJson(readJson(text)) !== text) throw new Error('not the same')
+      const plain = readJson(text.replace('NaN', '1').slice(isArray ? 2 : 10, isArray ? -2 : -2))
+      const fields = z.object({ tree: z.unknown(), either: z.union([z.object({ no: z.string() }), z.record(z.string(), z.unknown()), z.array(z.unknown())]) })
+      defineAction('show', fields)({ tree: plain, either: plain })
+      const event = new AppEvents(defineEvent('moved', fields)).parse({ type: 'ui-event', data: { event: 'moved', payload: { tree: plain, either: plain } }, id: null })
+      if (event === null) throw new Error('the event was dropped')
+    }
+    console.log('done')`
+  const out = execFileSync(process.execPath, ['--stack-size=200', '--input-type=module', '-e', script], { encoding: 'utf8' })
+  expect(out).toBe('done\n')
+}, 30_000)
 
 test('pyStrip removes what Python calls a space, and nothing else', () => {
   const spaces = new Set(data.isspace)

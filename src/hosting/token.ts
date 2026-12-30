@@ -1,11 +1,12 @@
 import { createHash, verify } from 'node:crypto'
 import type { Clock } from '../internal/clock.ts'
+import { TooDeepError } from '../internal/depth.ts'
 import { idForLog } from '../internal/log-text.ts'
 import { log } from '../internal/logger.ts'
 import { isStrayPromise } from '../internal/promises.ts'
 import { pyStrip } from '../internal/py-space.ts'
 import { systemClock } from '../internal/system-clock.ts'
-import { isWholeNumber, readJson, TooDeepError } from '../wire/json.ts'
+import { isWholeNumber, readJson } from '../wire/json.ts'
 import { keyIdOf, rsaPublicKey } from './public-key.ts'
 
 /** What the token of a connection says it is for (its `aud`). */
@@ -16,7 +17,7 @@ const ISSUER = 'pygato'
 /**
  * Checks the token of a connection. Returns what the token says, or null when it is missing,
  * forged, expired or for another session. With `allowUnverified` it checks nothing and returns an
- * empty object.
+ * empty object. A token with more than 2,000 arrays and objects inside each other is refused, too.
  *
  * `runSession` and `attach` do this for you, and check the agent too. After calling this yourself,
  * compare `agent_id` with your agent's id: a token for someone else's agent is valid as well.
@@ -179,7 +180,7 @@ function wholeNumber(value: unknown, name: string, payload: Buffer): number {
   if (typeof value !== 'number') throw new Error(`${name} is not a time`)
   if (Number.isFinite(value)) return Math.trunc(value)
   // A whole number of more than 308 digits is infinite here and a number in Python; 1e999 is infinite in both.
-  if (isWholeNumber(readText(payload, 'its payload'), name, 'its payload')) return value
+  if (isWholeNumber(readText(payload, 'its payload'), name)) return value
   throw new Error(`${name} is not a time`)
 }
 

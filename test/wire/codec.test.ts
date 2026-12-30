@@ -164,23 +164,27 @@ describe('what the wire cannot carry throws', () => {
   })
 })
 
-describe('JSON nested thousands of levels deep', () => {
-  const nested = (levels: number): unknown => {
-    let value: unknown = 1
-    for (let i = 0; i < levels; i++) value = [value]
+describe('at most 2,000 levels', () => {
+  const nested = (levels: number, inside: unknown): unknown => {
+    let value = inside
+    for (let i = 0; i < levels; i++) value = i % 2 ? [value] : { a: value }
     return value
   }
-  const deep = (levels: number, inside = ''): string => '['.repeat(levels) + inside + ']'.repeat(levels)
+  const why = 'nested too deeply: at most 2,000 levels are allowed'
 
-  test.each([['the parser', deep(400_000)], ['our own reader of NaN', deep(9_000, 'NaN')]])('is refused on the way in by %s', (_name, text) => {
-    expect(() => start(text)).toThrow(new MalformedFrameError("Decoder for 'session_start' failed: init is nested too deeply"))
+  test.each([['plain', 1], ['with NaN', NaN], ['with a toJSON', new Date(0)]])('go out and come in, and one more is refused: %s', (_name, inside) => {
+    const [fine, deep] = [nested(2_000, inside), nested(2_001, inside)]
+    const data = JSON.parse(JSON.stringify({ inside }), (_key, item: unknown) => (Number.isNaN(inside) && item === null ? NaN : item)).inside as unknown
+    expect(roundTrip(new RTVIFrame({ data: fine }))).toEqual(new RTVIFrame({ data: nested(2_000, data) }))
+    expect(roundTrip(new SessionStartFrame({ init: fine }))).toMatchObject({ init: nested(2_000, data) })
+    expect(refused(new RTVIFrame({ data: deep })).message).toBe(`RTVIFrame cannot be sent: data is ${why}`)
+    expect(refused(new SessionStartFrame({ init: deep })).message).toBe(`SessionStartFrame cannot be sent: init is ${why}`)
   })
-  test('is refused on the way out', () => {
-    expect(refused(new RTVIFrame({ data: nested(100_000) })).message).toBe('RTVIFrame cannot be sent: data is nested too deeply')
-    expect(refused(new SessionStartFrame({ init: nested(100_000) })).message).toBe('SessionStartFrame cannot be sent: init is nested too deeply')
-  })
-  test('is fine up to a thousand', () => {
-    expect(roundTrip(new RTVIFrame({ data: nested(1_000) }))).toEqual(new RTVIFrame({ data: nested(1_000) }))
+  test.each(['1', 'NaN', '-Infinity'])('one more is refused on the way in, around %s', (inside) => {
+    const text = (levels: number): string => '{"a":'.repeat(levels) + inside + '}'.repeat(levels)
+    expect(() => start(text(2_001))).toThrow(new MalformedFrameError(`Decoder for 'session_start' failed: init is ${why}`))
+    expect(() => start(text(400_000))).toThrow(new MalformedFrameError(`Decoder for 'session_start' failed: init is ${why}`))
+    expect(() => start(text(2_000))).not.toThrow()
   })
 })
 

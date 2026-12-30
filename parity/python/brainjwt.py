@@ -409,6 +409,11 @@ case("a letter that is not ASCII in the signature", good[:-1] + "é")
 case("a large token", good + "A" * 200_000)
 case("a large token of dots", "." * 100_000)
 case("a header of 200,000 brackets", f"{b64(b'[' * 200_000)}.{body}.{sig}")
+for inside in (b"1", b"NaN"):
+    x = b',"x":' + b"[" * 1999 + inside + b"]" * 1999 + b"}"
+    name = f"2000 levels deep, around {inside.decode()}"
+    case(f"a header {name}", craft(cj(hdr())[:-1] + x, cj(claims()), A))
+    case(f"a payload {name}", craft(hdr(), cj(claims())[:-1] + x, A))
 case("a payload nested too deeply", craft(hdr(), b'{"a":' * 100_000 + b"1" + b"}" * 100_000, A))
 case("__proto__ holding alg", craft(b'{"__proto__":{"alg":"RS256"}}', claims(), A))
 case("__proto__ holding the claims", craft(hdr(), {"__proto__": claims()}, A))
@@ -585,7 +590,8 @@ PSS_SHA256 = PSS + bytes.fromhex(
     "3034a00f300d06096086480165030402010500a11c301a06092a864886f70d010108"
     "300d06096086480165030402010500a203020120"
 )
-DEEP = b'"x":' + b"[" * 5000 + b"NaN" + b"]" * 5000
+# Node takes 2,000 levels, and the object around this is the first of them.
+DEEP = b'"x":' + b"[" * 2000 + b"NaN" + b"]" * 2000
 odd = {
     **{
         f"header in {e}": (craft(cj(hdr()).decode().encode(e), cj(claims()), A), PUB["A"])
@@ -599,21 +605,21 @@ odd = {
         craft(b"\xfe\xff" + cj(hdr()).decode().encode("utf-16-be"), cj(claims()), A),
         PUB["A"],
     ),
-    "payload 5000 levels deep, with an exp of 400 digits": (
+    "payload 2001 levels deep, with an exp of 400 digits": (
         craft(
             hdr(),
-            cj(claims(exp=10**400))[:-1] + b',"x":' + b"[" * 5000 + b"]" * 5000 + b"}",
+            cj(claims(exp=10**400))[:-1] + b',"x":' + b"[" * 2000 + b"]" * 2000 + b"}",
             A,
         ),
         PUB["A"],
     ),
     "key marked for RSA-PSS": (good, pss_pem(A, PSS)),
     "key marked for RSA-PSS with SHA-256": (good, pss_pem(A, PSS_SHA256)),
-    "header 5000 levels deep": (
+    "header 2001 levels deep": (
         craft(cj(hdr())[:-1] + b"," + DEEP + b"}", cj(claims()), A),
         PUB["A"],
     ),
-    "payload 5000 levels deep": (craft(hdr(), cj(claims())[:-1] + b"," + DEEP + b"}", A), PUB["A"]),
+    "payload 2001 levels deep": (craft(hdr(), cj(claims())[:-1] + b"," + DEEP + b"}", A), PUB["A"]),
 }
 refused_by_node = [
     {

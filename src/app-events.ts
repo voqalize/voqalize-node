@@ -1,10 +1,11 @@
 import type { RTVIMessage } from './events.ts'
 import { declared } from './internal/declared.ts'
+import { checkFields } from './internal/depth.ts'
 import { log } from './internal/logger.ts'
 import { pyRepr } from './internal/py-repr.ts'
 import { badNumber, reasonAt } from './internal/refusals.ts'
 import { isA } from './internal/safe-text.ts'
-import { AsyncSchemaError, objectSchema, type pathOf, tooDeepField, unknownFields, validateNow, type JsonSchema } from './internal/standard-schema.ts'
+import { AsyncSchemaError, depthReason, objectSchema, type pathOf, unknownFields, validateNow, type JsonSchema } from './internal/standard-schema.ts'
 import type { Schema } from './schema.ts'
 import { RTVIType } from './wire/vocabulary.ts'
 
@@ -83,7 +84,8 @@ export class AppEvents<const Definitions extends readonly EventDefinition[] = re
 
   /**
    * The event in this message, or null when it is not one of these or does not fit its schema,
-   * which is logged without its values. Never throws.
+   * which is logged without its values. Nor does one fit whose message has more than 2,000 arrays
+   * and objects inside each other. Never throws.
    */
   parse(msg: RTVIMessage): {
     [I in keyof Definitions]: Definitions[I] extends EventDefinition<infer Name, infer Payload>
@@ -102,6 +104,7 @@ export class AppEvents<const Definitions extends readonly EventDefinition[] = re
     const payload = isObject(sent) ? sent : {}
     // The page is not to blame for a schema that fails, and a page must never end a call.
     try {
+      checkFields(payload)
       const unknown = unknownFields(payload, known.input)
       if (unknown.length > 0) return refused(name, unknown.map((field) => `there is no field ${pyRepr(field)}`))
       const number = badNumber(payload, known.input)
@@ -114,10 +117,10 @@ export class AppEvents<const Definitions extends readonly EventDefinition[] = re
       if (kept !== null) return refused(name, [kept])
       return { event: name, payload: result.value } as never
     } catch (error) {
-      const deep = tooDeepField(error, payload)
+      const deep = depthReason(error, payload)
       // Not what was thrown: a library's error can quote what somebody said.
       const reason = deep !== null
-        ? `${pyRepr(deep)} is nested too deeply`
+        ? deep
         : isA(error, AsyncSchemaError) ? error.message : `its schema threw ${kindOf(error)}`
       log.error(`app event ${pyRepr(name)} is dropped: ${reason}`)
       return null

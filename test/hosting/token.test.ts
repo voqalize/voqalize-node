@@ -82,7 +82,7 @@ describe('the same verdict as Python', () => {
     const part = name.startsWith('header') ? 'its header' : 'its payload'
     const why = name.startsWith('key')
       ? 'publicKeys has a key that is marked for RSA-PSS, and tokens are signed with plain RSA (RS256). Give the plain RSA key'
-      : name.includes('deep') ? `${part} is nested too deeply` : `${part} is in UTF-16 or UTF-32, and only UTF-8 is read`
+      : name.includes('deep') ? `${part} is nested too deeply: at most 2,000 levels are allowed` : `${part} is in UTF-16 or UTF-32, and only UTF-8 is read`
     expect(lines).toEqual([
       { level: 'WARNING', message: `session: refused the token for ${SESSION}: ${why}`, error: undefined, call: null },
     ])
@@ -167,6 +167,8 @@ describe('forgeries', () => {
     const text = (exp: string, nested: string) => JSON.stringify(claims).replace(`"exp":${NOW + 60}`, `"exp":${exp},"more":{"exp":${nested}}`)
     expect(check(signed(text(digits, '1e999')), SESSION, [A.public_pem], NOW)).not.toBeNull()
     expect(check(signed(text('1e999', digits)), SESSION, [A.public_pem], NOW)).toBeNull()
+    const behind = `{"more":{"exp":1},"list":[[]],${text(digits, '1').slice(1)}`
+    expect(check(signed(behind), SESSION, [A.public_pem], NOW)).not.toBeNull()
     // Found by comparing with Python at random: with NaN beside it, it was refused.
     expect(check(signed(text(digits, 'NaN')), SESSION, [A.public_pem], NOW)).not.toBeNull()
     expect(check(signed(text('NaN', digits)), SESSION, [A.public_pem], NOW)).toBeNull()

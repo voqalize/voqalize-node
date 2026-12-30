@@ -370,7 +370,10 @@ function configFromPb(m: pb.Config): Config {
 /** What went wrong. Only of an error: anything else thrown may be a value. */
 const because = (error: unknown): string => (isA(error, Error) ? errorMessage(error) : 'unknown error')
 
-/** Turns frames into the bytes of the wire, and back. It keeps no state: one is enough. */
+/**
+ * Turns frames into the bytes of the wire, and back. It keeps no state: one is enough. `init` and
+ * `data` may have at most 2,000 arrays and objects inside each other; more is a `MalformedFrameError`.
+ */
 export class WireSerializer {
   /**
    * The bytes of a frame. Throws `UnsupportedFrameError` for a value that is not a frame, and

@@ -4,10 +4,8 @@
  * carries the engine's own error, which does.
  */
 import { randomUUID } from 'node:crypto'
-import { outOfStack } from '../internal/depth.ts'
+import { guarded, isTextTooDeep, MAX_LEVELS, outOfStack, tooDeep } from '../internal/depth.ts'
 
-/** The deepest nesting that Python's codec reads, measured on 0.18.0 with CPython 3.12. */
-const MAX_DEPTH = 9993
 /** The longest whole number that Python reads. */
 const MAX_DIGITS = 4300
 
@@ -17,72 +15,77 @@ const MAX_DIGITS = 4300
  */
 const TOKENS = /"[^"\\]*(?:\\.[^"\\]*)*(?:"|\\?$)|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|-?Infinity|NaN/gs
 
-/** `JSON.parse`, whose third argument for the reviver, the text of a plain value, TypeScript does not know yet. */
-const parseWithSource = JSON.parse as (
-  text: string,
-  reviver: (this: unknown, key: string, value: unknown, context: { readonly source?: string }) => unknown,
-) => unknown
-
-/** A value or a text that is nested thousands of levels deep, which Node has no stack for. */
-export class TooDeepError extends SyntaxError {
-  constructor(what: string) {
-    super(`${what} is nested too deeply`)
-  }
-}
+/** In place of a NaN while a text is read. No text of a customer holds it. */
+const NAN = randomUUID()
 
 /**
- * The value of a JSON text. Throws a `SyntaxError` for a text that Python refuses too. `what` names
- * the text in its message.
+ * The value of a JSON text. Throws a `SyntaxError` for a text that Python refuses too, and a
+ * `TooDeepError` for one with more than 2,000 arrays and objects inside each other, where Python
+ * takes some thousands more. `what` names the text in its message.
  */
 export function readJson(text: string, what = 'the text'): unknown {
-  if (text.length > 2 * MAX_DEPTH && isTooDeep(text)) throw new TooDeepError(what)
-  if (text.length > MAX_DIGITS && hasLongRun(text)) checkDigits(text, what)
-  try {
-    return JSON.parse(text)
-  } catch {
-    // Only now, because these are rare: Python also reads NaN, Infinity and -Infinity.
-  }
-  if (!/NaN|Infinity/.test(text)) throw new SyntaxError(`${what} is not valid JSON`)
-  const { readable, nan } = withoutWords(text)
-  try {
-    return parseWithSource(readable, (_key, value, { source }) => (source === nan ? NaN : value))
-  } catch (error) {
-    // The reviver goes through the value by calling itself, so it ends long before the parser would.
-    if (outOfStack(error)) throw new TooDeepError(what)
-    throw new SyntaxError(`${what} is not valid JSON`)
-  }
+  return guarded(what, () => {
+    if (isTextTooDeep(text)) throw tooDeep(what)
+    if (text.length > MAX_DIGITS && hasLongRun(text)) checkDigits(text, what)
+    const wrong = (): SyntaxError => new SyntaxError(`${what} is not valid JSON`)
+    try {
+      return JSON.parse(text)
+    } catch (error) {
+      if (outOfStack(error)) throw error
+      // Only now, because these are rare: Python also reads NaN, Infinity and -Infinity.
+      if (!/NaN|Infinity/.test(text)) throw wrong()
+    }
+    try {
+      // First as a number, which cannot be the name of a field as a string can.
+      const value: unknown = JSON.parse(withoutWords(text, '1e9999'))
+      return text.includes('NaN') ? withNaN(JSON.parse(withoutWords(text, `"${NAN}"`))) : value
+    } catch (error) {
+      throw outOfStack(error) ? error : wrong()
+    }
+  })
 }
 
-/** The text with a number in place of each word that only Python reads, and the spelling that stands for NaN. */
-function withoutWords(text: string): { readonly readable: string; readonly nan: string } {
-  // Each word becomes a number too large for JavaScript, with spaces around it so that it joins
-  // nothing. The one for NaN has a spelling that the text itself does not hold.
-  let nan = '1e99999'
-  while (text.includes(nan)) nan += '9'
-  const readable = text.replace(TOKENS, (token) => {
+/** The text with something that JSON has in place of each word that only Python reads. */
+function withoutWords(text: string, nan: string): string {
+  // Each word becomes a number too large for JavaScript, with spaces around it so that it joins nothing.
+  return text.replace(TOKENS, (token) => {
     if (token === 'NaN') return ` ${nan} `
     if (token === 'Infinity') return ' 1e9999 '
     return token === '-Infinity' ? ' -1e9999 ' : token
   })
-  return { readable, nan }
+}
+
+/** Puts NaN back. A reviver of `JSON.parse` would take stack for each level. */
+function withNaN(value: unknown): unknown {
+  if (value === NAN) return NaN
+  const open = [value]
+  while (open.length > 0) {
+    const holder = open.pop() as Record<string, unknown> | null
+    if (typeof holder !== 'object' || holder === null) continue
+    for (const key of Object.keys(holder)) {
+      if (holder[key] === NAN) holder[key] = NaN
+      else open.push(holder[key])
+    }
+  }
+  return value
 }
 
 /**
  * Whether the field of this name, in the object that a good JSON text holds, is written as a whole
  * number. One of more than 308 digits is infinite in JavaScript and a number in Python.
  */
-export function isWholeNumber(text: string, field: string, what: string): boolean {
-  const found = new Map<unknown, boolean>()
-  let top: unknown
-  try {
-    top = parseWithSource(withoutWords(text).readable, function (key, value, { source }) {
-      if (key === field) found.set(this, source !== undefined && /^-?\d+$/.test(source))
-      return value
-    })
-  } catch (error) {
-    throw outOfStack(error) ? new TooDeepError(what) : error
+export function isWholeNumber(text: string, field: string): boolean {
+  let levels = 0
+  let isNext = false
+  let isWhole = false
+  // A string with a colon behind it is a name, and what comes after that is its value. The last one counts.
+  for (const [token] of text.matchAll(/"[^"\\]*(?:\\.[^"\\]*)*"(?:\s*:)?|[[\]{}]|[^\s"[\]{},:]+/gs)) {
+    if (isNext) isWhole = /^-?\d+$/.test(token)
+    isNext = levels === 1 && token.endsWith(':') && JSON.parse(token.slice(0, -1)) === field
+    if (token === '[' || token === '{') levels++
+    else if (token === ']' || token === '}') levels--
   }
-  return found.get(top) === true
+  return isWhole
 }
 
 /** Whether more digits than allowed stand in a row. A pattern would take quadratic time on many shorter runs. */
@@ -104,45 +107,83 @@ function checkDigits(text: string, what: string): void {
   }
 }
 
-function isTooDeep(text: string): boolean {
-  let depth = 0
-  for (const [bracket] of text.matchAll(/"[^"\\]*(?:\\.[^"\\]*)*(?:"|\\?$)|[[\]{}]/gs)) {
-    if (bracket === '[' || bracket === '{') depth++
-    else if (bracket === ']' || bracket === '}') depth--
-    if (depth > MAX_DEPTH) return true
-  }
-  return false
-}
-
-/** In place of what JSON has no number for, until the text is written. No text of a customer holds it. */
-const MARK = randomUUID()
-const MARKED = new RegExp(`"${MARK}(NaN|-?Infinity)"`, 'g')
-
 /**
  * The JSON text of a value: `JSON.stringify`, but NaN and the infinities are written as Python
  * writes them, and what JSON cannot hold throws a `TypeError` where `JSON.stringify` leaves it out.
- * A field of an object that is undefined is left out, as everywhere in JavaScript. `what` names the
- * value in the messages.
+ * A field of an object that is undefined is left out, as everywhere in JavaScript. More than 2,000
+ * arrays and objects inside each other throw a `TooDeepError`. `what` names the value in the messages.
+ *
+ * It is not `JSON.stringify` itself, which takes stack for each level once it has to look at every item.
  */
 export function writeJson(value: unknown, what = 'the value'): string {
-  let marked = false
-  const replacer = (_key: string, item: unknown): unknown => {
-    if (typeof item === 'number' && !Number.isFinite(item)) {
-      marked = true
-      return `${MARK}${item}`
+  return guarded(what, () => {
+    const open: Open[] = []
+    const within = new Set<object>()
+    let text = ''
+    /** Writes `before` and the item, or only the start of one that holds others. False when it is undefined. */
+    const put = (before: string, raw: unknown, key: string): boolean => {
+      const item = plain(raw, key)
+      if (item === undefined) return false
+      text += before
+      if (typeof item === 'number') text += String(Object.is(item, -0) ? 0 : item)
+      else if (typeof item === 'function' || typeof item === 'symbol' || typeof item === 'bigint') {
+        throw new TypeError(`${what} holds a ${typeof item}, which is not a JSON value`)
+      } else if (typeof item !== 'object' || item === null || isRawJson(item)) text += JSON.stringify(item)
+      else if (item instanceof Map || item instanceof Set) {
+        throw new TypeError(`${what} holds a ${item.constructor.name}, which is not a JSON value`)
+      } else {
+        if (within.has(item)) throw new TypeError(`${what} contains itself`)
+        if (open.length === MAX_LEVELS) throw tooDeep(what)
+        within.add(item)
+        const isArray = Array.isArray(item)
+        const keys = isArray ? null : Object.keys(item)
+        open.push({ holder: item as Open['holder'], keys, length: keys === null ? (item as unknown[]).length : keys.length, next: 0, comma: '' })
+        text += isArray ? '[' : '{'
+      }
+      return true
     }
-    if (typeof item === 'function' || typeof item === 'symbol' || typeof item === 'bigint') {
-      throw new TypeError(`${what} holds a ${typeof item}, which is not a JSON value`)
+    if (!put('', value, '')) throw new TypeError(`${what} is undefined, which is not a JSON value`)
+    while (open.length > 0) {
+      const top = open[open.length - 1]!
+      if (top.next === top.length) {
+        text += top.keys === null ? ']' : '}'
+        within.delete(top.holder)
+        open.pop()
+        continue
+      }
+      const at = top.next++
+      const key = top.keys === null ? String(at) : top.keys[at]!
+      const before = top.keys === null ? top.comma : `${top.comma}${JSON.stringify(key)}:`
+      if (put(before, top.holder[key], key)) top.comma = ','
+      else if (top.keys === null) {
+        text += `${before}null`
+        top.comma = ','
+      }
     }
-    if (item instanceof Map || item instanceof Set) throw new TypeError(`${what} holds a ${item.constructor.name}, which is not a JSON value`)
-    return item
-  }
-  let text: string | undefined
-  try {
-    text = JSON.stringify(value, replacer) as string | undefined
-  } catch (error) {
-    throw outOfStack(error) ? new TooDeepError(what) : error
-  }
-  if (text === undefined) throw new TypeError(`${what} is undefined, which is not a JSON value`)
-  return marked ? text.replace(MARKED, '$1') : text
+    return text
+  })
 }
+
+/** An array or an object that is being written; `keys` is null for an array. */
+interface Open {
+  readonly holder: Record<string, unknown>
+  readonly keys: readonly string[] | null
+  readonly length: number
+  next: number
+  comma: string
+}
+
+/** What `JSON.stringify` writes for a value: the result of its `toJSON`, and what is in a `new Number(1)`. */
+function plain(value: unknown, key: string): unknown {
+  let item = value
+  if ((typeof item === 'object' && item !== null) || typeof item === 'function' || typeof item === 'bigint') {
+    const { toJSON } = item as { toJSON?: unknown }
+    if (typeof toJSON === 'function') item = Reflect.apply(toJSON, item, [key])
+  }
+  if (item instanceof Number) return Number(item)
+  if (item instanceof String) return String(item)
+  return item instanceof Boolean || item instanceof BigInt ? item.valueOf() : item
+}
+
+/** What `JSON.rawJSON` made, which TypeScript does not know yet. */
+const { isRawJSON: isRawJson } = JSON as unknown as { isRawJSON: (value: unknown) => boolean }

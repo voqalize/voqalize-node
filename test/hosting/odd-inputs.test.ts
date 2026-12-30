@@ -136,7 +136,7 @@ test.each(data.refused_by_node.map((each) => [each.name, each] as const))(
     await until(() => bad.closed !== null)
     expect(bad.closed).toEqual({ code: 4000, reason: 'unauthorized' })
     const why = name.startsWith('key') ? /publicKeys has a key that is marked for RSA-PSS/
-      : name.includes('deep') ? /its (header|payload) is nested too deeply$/ : /its (header|payload) is in UTF-16 or UTF-32/
+      : name.includes('deep') ? /its (header|payload) is nested too deeply: at most 2,000 levels are allowed$/ : /its (header|payload) is in UTF-16 or UTF-32/
     expect(written()).toEqual([
       { level: 'WARNING', message: expect.stringMatching(why), why: null, session: null },
       { level: 'WARNING', message: `attach: refused: unauthorized session ${each.session_id}`, why: null, session: null },
@@ -166,15 +166,15 @@ const RTVI_CLIENT_MESSAGE = 6
 test('the frames made by hand here are good ones, so that the ones below fail for their depth', async () => {
   const { port, brains } = await host({ allowUnverified: true })
   const call = await new Call(port, 'a').begin()
-  call.ws.send(rawFrame('data', nested(100)))
+  call.ws.send(rawFrame('data', nested(2_000)))
   await call.say('hi')
-  expect(brains[0]!.heard).toEqual([JSON.parse(nested(100))])
+  expect(brains[0]!.heard).toEqual([JSON.parse(nested(2_000))])
   const second = await new Call(port, 'b').open()
-  second.ws.send(rawFrame('init', '{"a":1}'))
+  second.ws.send(rawFrame('init', `{"a":${nested(1_999)}}`))
   expect(kinds(await second.say('hi'))).toEqual(ANSWER)
 })
 
-test.each([['the parser', nested(200_000)], ['the reader of NaN', nested(9_000, 'NaN, "secret"')]])(
+test.each([['one level more', nested(2_001)], ['with NaN', nested(2_001, 'NaN, "secret"')], ['200,000', nested(200_000)]])(
   'deep JSON that arrives is skipped and its call goes on: %s',
   async (_name, json) => {
     const { port, brains } = await host({ allowUnverified: true })
@@ -185,7 +185,7 @@ test.each([['the parser', nested(200_000)], ['the reader of NaN', nested(9_000, 
     expect(kinds(await other.say('two'))).toEqual(ANSWER)
     expect(brains.map((brain) => brain.heard)).toEqual([[], []])
     expect(written()).toEqual([
-      { level: 'ERROR', message: 'session: malformed payload; skipping', why: "MalformedFrameError: Decoder for 'rtvi' failed: data is nested too deeply", session: 'bad' },
+      { level: 'ERROR', message: 'session: malformed payload; skipping', why: "MalformedFrameError: Decoder for 'rtvi' failed: data is nested too deeply: at most 2,000 levels are allowed", session: 'bad' },
     ])
     expect(everything()).not.toContain('secret')
   },
@@ -196,30 +196,32 @@ test('a deep init: that session never starts, and the other call goes on', async
   const other = await new Call(port, 'other').begin()
   await other.say('one')
   const bad = await new Call(port, 'bad').open()
-  bad.ws.send(rawFrame('init', nested(200_000)))
+  bad.ws.send(rawFrame('init', `{"a":${nested(2_000)}}`))
   bad.send(new UserMessageFrame({ turnId: 2n, text: 'hello?' }))
   await until(() => logs.lines.some((line) => line.level === 'ERROR'))
   expect(kinds(await other.say('two'))).toEqual(ANSWER)
   expect(bad.frames).toEqual([])
   expect(written()).toEqual([
-    { level: 'ERROR', message: 'session: malformed payload; skipping', why: "MalformedFrameError: Decoder for 'session_start' failed: init is nested too deeply", session: 'bad' },
+    { level: 'ERROR', message: 'session: malformed payload; skipping', why: "MalformedFrameError: Decoder for 'session_start' failed: init is nested too deeply: at most 2,000 levels are allowed", session: 'bad' },
   ])
 })
 
 test('deep data that a brain sends is left out, and the frames behind it go', async () => {
   let deep: unknown = 'secret'
-  for (let i = 0; i < 100_000; i++) deep = [deep]
+  // The object around it is one more.
+  for (let i = 0; i < 1_999; i++) deep = [deep]
   const { port } = await host({ allowUnverified: true }, (session) => {
-    session.sendRtvi(RTVIType.SERVER_MESSAGE, { deep })
+    session.sendRtvi(RTVIType.SERVER_MESSAGE, deep)
+    session.sendRtvi(RTVIType.SERVER_MESSAGE, { deep: [deep] })
     session.sendRtvi(RTVIType.SERVER_MESSAGE, 'after')
   })
   const [bad, other] = [await new Call(port, 'bad').begin(), await new Call(port, 'other').begin()]
   await other.say('one')
   const frames = await bad.say('act')
-  expect(frames.filter((frame) => frame.frame === 'RTVIFrame')).toEqual([new RTVIFrame({ type: RTVIType.SERVER_MESSAGE, data: 'after', turnId: 2n })])
+  expect(frames.filter((frame) => frame.frame === 'RTVIFrame')).toEqual([deep, 'after'].map((data) => new RTVIFrame({ type: RTVIType.SERVER_MESSAGE, data, turnId: 2n })))
   expect(kinds(await other.say('two'))).toEqual(ANSWER)
   expect(written()).toEqual([
-    { level: 'ERROR', message: 'session: serialize failed for RTVIFrame', why: 'MalformedFrameError: RTVIFrame cannot be sent: data is nested too deeply', session: 'bad' },
+    { level: 'ERROR', message: 'session: serialize failed for RTVIFrame', why: 'MalformedFrameError: RTVIFrame cannot be sent: data is nested too deeply: at most 2,000 levels are allowed', session: 'bad' },
   ])
   expect(everything()).not.toContain('secret')
 })

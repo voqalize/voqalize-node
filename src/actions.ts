@@ -1,5 +1,6 @@
 import { declared } from './internal/declared.ts'
-import { complete, objectSchema, pathOf, tooDeepField, unknownFields, validateNow, type JsonSchema } from './internal/standard-schema.ts'
+import { checkFields } from './internal/depth.ts'
+import { complete, depthReason, objectSchema, pathOf, unknownFields, validateNow, type JsonSchema } from './internal/standard-schema.ts'
 import { pyRepr } from './internal/py-repr.ts'
 import { MalformedFrameError } from './wire/errors.ts'
 import type { Schema } from './schema.ts'
@@ -33,7 +34,8 @@ export interface ActionDefinition<Name extends string = string, Fields = never> 
  * ```
  *
  * The app receives every field you declared, with null for one you left out. The schema is an
- * object, and a field it does not have is refused.
+ * object, and a field it does not have is refused. So is one that is nested so deeply that the message
+ * with it would have more than 2,000 arrays and objects inside each other.
  */
 export function defineAction<const Name extends string, Input, Output>(
   name: Name,
@@ -63,11 +65,13 @@ export function defineAction<const Name extends string, Input, Output>(
   }
   const define = (fields: Input): ActionValue => {
     try {
+      // Before the schema sees them: it may use up the stack, or throw away what is too deep.
+      checkFields(fields)
       return make(fields)
     } catch (error) {
-      const deep = tooDeepField(error, fields)
+      const deep = depthReason(error, fields)
       if (deep === null) throw error
-      throw new MalformedFrameError(`${name}: ${pyRepr(deep)} is nested too deeply`)
+      throw new MalformedFrameError(`${name}: ${deep}`)
     }
   }
   return declared(Object.assign(define, { command: name, schema: schema as Schema }))

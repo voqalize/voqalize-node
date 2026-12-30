@@ -3,6 +3,7 @@
  * the value. What a schema library says may quote it, and so may a path that the library made. So
  * only names that the schema declares are written, and `*` for a key that the app chose.
  */
+import { run, type Steps } from './depth.ts'
 import { pyRepr } from './py-repr.ts'
 import { isNode, list, resolve, type JsonSchema } from './standard-schema.ts'
 
@@ -114,7 +115,7 @@ function written(path: Path, value: unknown, root: JsonSchema): string {
  * field is nothing to refuse, unless the library passed it on.
  */
 export function badNumber(value: unknown, root: JsonSchema, kept?: unknown): string | null {
-  const search = (at: unknown, near: readonly JsonSchema[], path: Path, left: unknown): string | null => {
+  function* search(at: unknown, near: readonly JsonSchema[], path: Path, left: unknown): Steps<string | null> {
     if (typeof at === 'number') {
       const kinds = near.length === 0 ? null : either(near.map((node) => kindsOf(node, root)))
       const decimal = kinds !== null && kinds.has('number') && !kinds.has('integer') && !kinds.has('string')
@@ -126,12 +127,12 @@ export function badNumber(value: unknown, root: JsonSchema, kept?: unknown): str
     const nodes = spread(near, root)
     for (const [key, item] of Object.entries(at)) {
       const was = typeof left === 'object' && left !== null && Object.hasOwn(left, key) ? (left as Record<string, unknown>)[key] : undefined
-      const found = search(item, below(nodes, key, Array.isArray(at)).nodes, [...path, key], was)
-      if (found !== null) return found
+      const found = yield search(item, below(nodes, key, Array.isArray(at)).nodes, [...path, key], was)
+      if (found !== null) return found as string
     }
     return null
   }
-  return search(value, [root], [], kept)
+  return run(search(value, [root], [], kept))
 }
 
 /** What is wrong at one place of a value that the schema refused. */

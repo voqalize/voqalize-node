@@ -28,13 +28,13 @@ items:
 
   # --- voqalize.sdk ---
   voqalize.sdk: {status: same, node: voqalize}
-  voqalize.sdk.Action: {status: differs, node: voqalize.ActionValue, reason: "a value made by a function from defineAction, not a subclass: TypeScript's types are gone at run time"}
+  voqalize.sdk.Action: {status: differs, node: voqalize.ActionValue, reason: "a value made by a function from defineAction, not a subclass: TypeScript's types are gone at run time. Fields that make the message nested more than 2,000 levels deep are refused"}
   voqalize.sdk.Action.to_payload: {status: differs, node: voqalize.ActionValue.payload, reason: "the fields as a property: an action is already the plain value the app receives", kind_ok: "a value has no methods: its payload is a property"}
   voqalize.sdk.AppEvent: {status: differs, node: voqalize.AppEvent, reason: "what AppEvents.parse returns: the event's name and its payload. A brain declares one with defineEvent, not with a subclass"}
   voqalize.sdk.AppEvents: {status: differs, node: voqalize.AppEvents, reason: "made from the values defineEvent returns, not from classes"}
   voqalize.sdk.AppEvents.__iter__: {status: differs, node: "voqalize.AppEvents.[Symbol.iterator]", reason: "gives the values defineEvent returned; Python gives the classes"}
   voqalize.sdk.AppEvents.__len__: {status: same, node: voqalize.AppEvents.size, kind_ok: "size is a property, as on Map and Set"}
-  voqalize.sdk.AppEvents.parse: {status: differs, node: voqalize.AppEvents.parse, reason: "returns {event, payload} or null, and follows the schema strictly: \"5\" is not 5. It refuses a whole number above 2^53 everywhere but in a field for decimals only, and NaN or an infinity in a field that has a type. The log gives the field and the reason, and never the value. It does not read the deprecated client-message form"}
+  voqalize.sdk.AppEvents.parse: {status: differs, node: voqalize.AppEvents.parse, reason: "returns {event, payload} or null, and follows the schema strictly: \"5\" is not 5. It refuses a whole number above 2^53 everywhere but in a field for decimals only, and NaN or an infinity in a field that has a type. The log gives the field and the reason, and never the value. It drops an event whose message is nested more than 2,000 levels deep. It does not read the deprecated client-message form"}
   voqalize.sdk.Brain: {status: same, node: voqalize.Brain}
   voqalize.sdk.Brain.greet: {status: same, node: voqalize.Brain.greet}
   voqalize.sdk.Brain.on_error: {status: same, node: voqalize.Brain.onError}
@@ -179,7 +179,7 @@ items:
   voqalize.sdk.outbound.CortexAgent.run: {status: left_out, reason: "undocumented in Python, the connection behind serve, internal in Node"}
   voqalize.sdk.outbound.CortexAgent.signal_ready: {status: left_out, reason: "undocumented in Python, the connection behind serve, internal in Node"}
   voqalize.sdk.outbound.CortexAgent.version: {status: left_out, reason: "undocumented in Python, the connection behind serve, internal in Node"}
-  voqalize.sdk.run_session: {status: differs, node: voqalize.runSession, reason: "brain is a function that gets the verified identity, never a class; expectAgent is required when a token is checked; the socket may be one from ws; it returns once closing is complete, and drops a socket that has taken nothing for 40 s, or whose last messages do not leave within 5 s, so that a peer that stopped reading cannot hold a session; refuses a token whose JSON is in UTF-16 or UTF-32 or nested thousands of levels deep, and a key marked for RSA-PSS"}
+  voqalize.sdk.run_session: {status: differs, node: voqalize.runSession, reason: "brain is a function that gets the verified identity, never a class; expectAgent is required when a token is checked; the socket may be one from ws; it returns once closing is complete, and drops a socket that has taken nothing for 40 s, or whose last messages do not leave within 5 s, so that a peer that stopped reading cannot hold a session; refuses a token whose JSON is in UTF-16 or UTF-32 or nested more than 2,000 levels deep, and a key marked for RSA-PSS"}
   voqalize.sdk.serve: {status: differs, node: voqalize.serve, reason: "brain is a function, never a class; a signal stops it; the options are an object, and the compiler wants exactly one of apiKey and authorizationProvider; too many control frames in one session end that session only, not every call"}
   voqalize.sdk.session: {status: differs, node: voqalize, reason: "how Python lays out its files; its names are in voqalize"}
   voqalize.sdk.session.BRAIN_AUDIENCE: {status: same, node: voqalize.BRAIN_AUDIENCE}
@@ -187,7 +187,7 @@ items:
   voqalize.sdk.session.normalize_keys: {status: left_out, reason: "undocumented in Python, a helper of the token check"}
   voqalize.sdk.session.serve_channel: {status: left_out, reason: "undocumented in Python, runs a session with no token check, for the test host"}
   voqalize.sdk.session.session_id_bytes: {status: left_out, reason: "undocumented in Python, a helper of the outbound connection"}
-  voqalize.sdk.session.verify_token: {status: differs, node: voqalize.verifyToken, reason: "refuses a token whose JSON is in UTF-16 or UTF-32 or nested thousands of levels deep, and a key marked for RSA-PSS, and logs why"}
+  voqalize.sdk.session.verify_token: {status: differs, node: voqalize.verifyToken, reason: "refuses a token whose JSON is in UTF-16 or UTF-32 or nested more than 2,000 levels deep, and a key marked for RSA-PSS, and logs why"}
   voqalize.sdk.session_context: {status: differs, node: voqalize.sessionContext, reason: "runs a function inside the context; Python has a with block"}
 
   # --- voqalize.sdk.wire ---
@@ -317,9 +317,9 @@ items:
   voqalize.sdk.wire.WireConfig.max_backoff_seconds: {status: differs, node: voqalize/wire.WireConfig.maxBackoffMs, reason: "milliseconds; Python has float seconds"}
   voqalize.sdk.wire.WireConfig.url: {status: same, node: voqalize/wire.WireConfig.url}
   voqalize.sdk.wire.WireSerializer: {status: same, node: voqalize/wire.WireSerializer}
-  voqalize.sdk.wire.WireSerializer.deserialize: {status: differs, node: voqalize/wire.WireSerializer.deserialize, reason: "waits for nothing, so it returns the value and not a promise; refuses JSON nested thousands of levels deep, sooner than Python when it holds NaN or an infinity"}
-  voqalize.sdk.wire.WireSerializer.deserialize_message: {status: differs, node: voqalize/wire.WireSerializer.deserializeMessage, reason: "waits for nothing, so it returns the value and not a promise; refuses JSON nested thousands of levels deep, sooner than Python when it holds NaN or an infinity"}
-  voqalize.sdk.wire.WireSerializer.serialize: {status: differs, node: voqalize/wire.WireSerializer.serialize, reason: "waits for nothing, so it returns the value and not a promise; refuses true for a whole number, and JSON nested thousands of levels deep"}
+  voqalize.sdk.wire.WireSerializer.deserialize: {status: differs, node: voqalize/wire.WireSerializer.deserialize, reason: "waits for nothing, so it returns the value and not a promise; refuses JSON nested more than 2,000 levels deep"}
+  voqalize.sdk.wire.WireSerializer.deserialize_message: {status: differs, node: voqalize/wire.WireSerializer.deserializeMessage, reason: "waits for nothing, so it returns the value and not a promise; refuses JSON nested more than 2,000 levels deep"}
+  voqalize.sdk.wire.WireSerializer.serialize: {status: differs, node: voqalize/wire.WireSerializer.serialize, reason: "waits for nothing, so it returns the value and not a promise; refuses true for a whole number, and JSON nested more than 2,000 levels deep"}
   voqalize.sdk.wire.frames: {status: differs, node: voqalize/wire, reason: "how Python lays out its files; its names are in voqalize/wire"}
   voqalize.sdk.wire.frames.PATIENCE_MAX: {status: same, node: voqalize/wire.PATIENCE_MAX}
   voqalize.sdk.wire.frames.PATIENCE_MIN: {status: same, node: voqalize/wire.PATIENCE_MIN}
