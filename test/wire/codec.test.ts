@@ -36,8 +36,10 @@ describe('counts', () => {
       return Buffer.from(text.slice(at, at + entry[1]!.charCodeAt(0)), 'latin1').toString()
     })
   }
-  test('are in the order of their UTF-8 bytes, not that of an object or of UTF-16', () => {
-    expect(names({ b: 1n, 10: 1n, 2: 1n, a: 1n, ab: 1n, B: 1n })).toEqual(['10', '2', 'B', 'a', 'ab', 'b'])
+  test('are in the order that Python writes: that of their UTF-8 bytes, not that of an object or of UTF-16', () => {
+    expect(names({ b: 1n, 10: 1n, 2: 1n, a: 1n, ab: 1n, B: 1n })).toEqual(['10', '2', 'B', 'ab', 'a', 'b'])
+    // A name comes after the longer ones that start with it: so does Python, whose library sorts backwards.
+    expect(names({ '': 1n, a: 1n, a_b: 1n, a_: 1n, aa: 1n, 'a\0': 1n })).toEqual(['a\0', 'a_b', 'a_', 'aa', 'a', ''])
     // In UTF-16 the emoji comes first.
     expect(names({ '\u{1f600}': 1n, '\uff5e': 1n })).toEqual(['\uff5e', '\u{1f600}'])
   })

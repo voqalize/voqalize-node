@@ -35,6 +35,9 @@ export const STALL_TIMEOUT_MS = 40_000
  * ```
  *
  * Call it as soon as the socket is open, before any `await`, or the first message may be lost.
+ * Your server has to ping the socket, and close it when no answer comes: `runSession` does not, and a
+ * caller that vanished without closing would otherwise keep its session for ever.
+ *
  * `attach` does all of this for a Node HTTP server.
  */
 export function runSession(socket: Channel | SessionSocket, options: RunSessionOptions): Promise<void> {

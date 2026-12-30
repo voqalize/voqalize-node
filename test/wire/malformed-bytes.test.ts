@@ -39,6 +39,8 @@ describe('the wire type of a field is looked at', () => {
       (serializer.deserialize(hex(`82 01 ${length} ${entry}`)) as TurnStepFrame).counts
     expect(step('42 05 0a 01 61 10 07', '07')).toEqual({ a: 7n })
     expect(step('42 07 0a 01 61 10 07 40 00', '09')).toEqual({})
+    expect(() => step('42 05 0a 01 e1 30 04', '07')).toThrow(MalformedFrameError)
+    expect(() => step('42 08 0a 01 e1 0a 01 61 30 04', '0a')).toThrow(MalformedFrameError)
   })
   test.each([
     ['a number of four bytes that is cut short', '15 00'],

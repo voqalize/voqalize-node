@@ -15,8 +15,11 @@ import {
   type Turn,
   type UserMessage,
 } from '../../src/index.ts'
+import { FakeClock } from '../../parity/runners/fake/clock.ts'
+import { attachWith } from '../../src/hosting/attach.ts'
 import { Caller } from '../support/caller.ts'
 import { FaultProxy } from '../support/fault-proxy.ts'
+import { advance } from '../support/net.ts'
 
 /** How many chunks a session keeps for its socket. */
 const QUEUE = 256
@@ -201,6 +204,21 @@ test('a peer that reads no more and then goes does not hold its call', async () 
   proxy.cut()
   await brain('stuck').over
   expect(brain('stuck').ended).toBe(1)
+})
+
+test('an idle call whose peer is gone without a word ends by itself', async () => {
+  // The same server, with a clock of our own for this path. The sockets and the proxy are real.
+  const clock = new FakeClock()
+  attachWith(server, { path: '/timed', brain: () => new Watched(), allowUnverified: true, signal: stop.signal }, { clock })
+  await dial(faulty.replace('/brain', '/timed'), 'gone')
+  const other = await dial(direct.replace('/brain', '/timed'), 'there')
+  proxy.leaveHalfOpen()
+  await advance(clock, 39_999)
+  expect(brain('gone').ended).toBe(0)
+  await advance(clock, 1)
+  await brain('gone').over
+  expect(brain('gone').ended).toBe(1)
+  expect(await other.answered(other.say('say still here'))).toBe('still here')
 })
 
 test('stopping the server ends a call whose peer is gone without a word, or reads no more', async () => {

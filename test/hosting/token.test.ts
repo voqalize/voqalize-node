@@ -147,6 +147,9 @@ describe('forgeries', () => {
     const text = (exp: string, nested: string) => JSON.stringify(claims).replace(`"exp":${NOW + 60}`, `"exp":${exp},"more":{"exp":${nested}}`)
     expect(check(signed(text(digits, '1e999')), SESSION, [A.public_pem], NOW)).not.toBeNull()
     expect(check(signed(text('1e999', digits)), SESSION, [A.public_pem], NOW)).toBeNull()
+    // Found by comparing with Python at random: with NaN beside it, it was refused.
+    expect(check(signed(text(digits, 'NaN')), SESSION, [A.public_pem], NOW)).not.toBeNull()
+    expect(check(signed(text('NaN', digits)), SESSION, [A.public_pem], NOW)).toBeNull()
   })
 })
 

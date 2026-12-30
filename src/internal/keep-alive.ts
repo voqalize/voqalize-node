@@ -1,4 +1,3 @@
-import type { WebSocket } from 'ws'
 import type { Clock, Timer } from './clock.ts'
 import { log } from './logger.ts'
 
@@ -6,11 +5,21 @@ import { log } from './logger.ts'
 export const PING_INTERVAL_MS = 20_000
 export const PING_TIMEOUT_MS = 20_000
 
+/** What it needs of a `WebSocket` of `ws`. Written out, because the published types may not name `ws`. */
+interface PingSocket {
+  readonly readyState: number
+  ping(): void
+  terminate(): void
+  on(event: 'pong', listener: () => void): unknown
+  off(event: 'pong', listener: () => void): unknown
+  once(event: 'close', listener: () => void): unknown
+}
+
 /**
  * Pings an open socket until it closes, and drops it when a ping is not answered: `ws` does neither,
  * and TCP alone does not notice a peer that is gone.
  */
-export function keepAlive(ws: WebSocket, clock: Clock): void {
+export function keepAlive(ws: PingSocket, clock: Clock): void {
   const OPEN = 1
   let timer: Timer | null = null
   const wait = (): void => {

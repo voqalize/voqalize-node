@@ -3,7 +3,7 @@ import type { Clock } from '../internal/clock.ts'
 import { log } from '../internal/logger.ts'
 import { pyStrip } from '../internal/py-space.ts'
 import { systemClock } from '../internal/system-clock.ts'
-import { parseWithSource, readJson } from '../wire/json.ts'
+import { isWholeNumber, readJson } from '../wire/json.ts'
 import { keyIdOf, rsaPublicKey } from './public-key.ts'
 
 /** What the token of a connection says it is for (its `aud`). */
@@ -143,12 +143,7 @@ function wholeNumber(value: unknown, name: string, payload: Uint8Array): number 
   if (typeof value !== 'number') throw new Error(`${name} is not a time`)
   if (Number.isFinite(value)) return Math.trunc(value)
   // A whole number of more than 308 digits is infinite here and a number in Python; 1e999 is infinite in both.
-  const whole = new Map<unknown, boolean>()
-  const claims = parseWithSource(new TextDecoder().decode(payload), function (key, item, { source }) {
-    if (key === name) whole.set(this, source !== undefined && /^-?\d+$/.test(source))
-    return item
-  })
-  if (whole.get(claims) === true) return value
+  if (isWholeNumber(new TextDecoder().decode(payload), name)) return value
   throw new Error(`${name} is not a time`)
 }
 

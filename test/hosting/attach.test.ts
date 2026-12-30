@@ -30,6 +30,15 @@ class Echo extends Brain {
   }
 }
 
+/** Says more than the buffers of a socket hold. */
+class Loud extends Echo {
+  override async *onUserMessage(): Speaking {
+    yield new SpeechStart()
+    for (let i = 0; i < 200; i++) yield new SpeechChunk('x'.repeat(200_000))
+    yield new SpeechEnd()
+  }
+}
+
 let logs: ReturnType<typeof captureLogs>
 beforeEach(() => void (logs = captureLogs()))
 afterEach(() => logs.stop())
@@ -196,34 +205,74 @@ test('a caller that breaks the protocol, or resets the connection, ends nothing 
   await new Call(port).begin()
 })
 
-test('a peer that is gone is dropped when it does not answer a ping', async () => {
-  const { server, port, clock, brains } = await host()
-  const alive = await new Call(port).begin()
-  const dead = tcp(port, '127.0.0.1')
-  onTestFinished(() => void dead.destroy())
-  dead.on('error', () => {})
-  dead.on('data', () => {})
-  dead.write(handshake('/brain?session_id=dead'))
-  await until(() => brains.length === 2)
-  let pings = 0
-  alive.ws.on('ping', () => pings++)
-  await advance(clock, 20_000)
-  await until(() => pings === 1)
-  await quiet()
-  await advance(clock, 20_000)
-  await until(() => logs.lines.some((line) => line.message.includes('no answer to a ping')))
-  while ((await connections(server)) > 1) await quiet(1)
-  expect(alive.closed).toBeNull()
+describe('pings', () => {
+  /** A peer that vanished: its end of the connection is open, and answers nothing. */
+  async function silentCall(port: number, brains: Echo[]): Promise<void> {
+    const before = brains.length
+    const socket = tcp(port, '127.0.0.1')
+    onTestFinished(() => void socket.destroy())
+    socket.on('error', () => {})
+    socket.on('data', () => {})
+    socket.write(handshake('/brain?session_id=silent'))
+    await until(() => brains.length > before)
+    // Its SessionStart, masked with zeros, so that there is a session to end.
+    const start = wire.serialize(new SessionStartFrame({ sessionId: 'silent', turnId: 1n }))
+    socket.write(Buffer.concat([Buffer.from([0x82, 0x80 | start.length, 0, 0, 0, 0]), start]))
+    await quiet()
+  }
+
+  test('a silent peer is dropped 20 s after a ping, and onSessionEnd runs', async () => {
+    const { server, port, clock, brains } = await host()
+    await silentCall(port, brains)
+    await advance(clock, 39_999)
+    await quiet()
+    expect([await connections(server), brains[0]!.ended]).toEqual([1, 0])
+    await advance(clock, 1)
+    await until(() => brains[0]!.ended === 1)
+    await untilNoneLeft(server)
+    expect(clock.nextDue()).toBeNull()
+  })
+
+  test('a peer that answers and says nothing stays, and no ping follows its call', async () => {
+    const { server, port, clock, brains } = await host()
+    const call = await new Call(port).begin()
+    let pings = 0
+    call.ws.on('ping', () => pings++)
+    for (let minute = 0; minute < 10; minute++) {
+      for (let i = 0; i < 3; i++) {
+        const before = pings
+        await advance(clock, 20_000)
+        await until(() => pings > before)
+        await quiet() // the answer
+      }
+    }
+    expect([pings, call.closed, brains[0]!.ended]).toEqual([30, null, 0])
+    call.send(new EndFrame())
+    await until(() => call.closed !== null)
+    await untilNoneLeft(server)
+    expect(clock.nextDue()).toBeNull()
+    await advance(clock, 60_000)
+    expect(pings).toBe(30)
+  })
+
+  test('a peer that stopped reading in the middle of a call is found by them too', async () => {
+    const { server, port, clock, brains } = await host({ brain: () => new Loud() })
+    const call = await new Call(port).begin()
+    await advance(clock, 10_000)
+    call.ws.pause()
+    call.send(new UserMessageFrame({ turnId: 2n, text: 'go' }))
+    await quiet(200)
+    await advance(clock, 30_000)
+    await until(() => brains[0]!.ended === 1)
+    expect(logs.lines.filter((line) => line.level === 'WARNING').map((line) => line.message)).toContain(
+      'wire: no answer to a ping; dropping the connection',
+    )
+    await untilNoneLeft(server)
+    expect(clock.nextDue()).toBeNull()
+  })
 })
 
 test('a peer that stopped reading cannot hold its call open', async () => {
-  class Loud extends Echo {
-    override async *onUserMessage(): Speaking {
-      yield new SpeechStart()
-      for (let i = 0; i < 200; i++) yield new SpeechChunk('x'.repeat(200_000))
-      yield new SpeechEnd()
-    }
-  }
   const { server, port, clock, brains } = await host({ brain: () => new Loud() })
   const call = await new Call(port).begin()
   call.ws.pause()
