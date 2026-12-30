@@ -1,6 +1,7 @@
 /** `attach` on a real `node:http` server: who gets in, how a call ends, and what stays afterwards. */
 import { createServer, request as httpRequest, type Server } from 'node:http'
 import { connect as tcp, type Socket } from 'node:net'
+import { Duplex } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, onTestFinished, test } from 'vitest'
 import { WebSocket, WebSocketServer } from 'ws'
 import { FakeClock } from '../../parity/runners/fake/clock.ts'
@@ -162,6 +163,18 @@ test('a refused caller that never answers the close is dropped after 10 s', asyn
   expect(clock.nextDue()).toBeNull()
 })
 
+test('a refused caller that breaks the protocol does not end the process', async () => {
+  const { server, port } = await host()
+  const socket = tcp(port, '127.0.0.1')
+  let answer = ''
+  socket.on('data', (data) => (answer += data.toString('latin1')))
+  socket.on('error', () => {})
+  socket.write(handshake('/brain'))
+  await until(() => answer.includes('expected ?session_id='))
+  socket.write(Buffer.from([0xff, 0xff, 0xff, 0xff]))
+  await untilNoneLeft(server)
+})
+
 const handshake = (path: string) =>
   `GET ${path} HTTP/1.1\r\nHost: x\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n` +
   'Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n'
@@ -311,6 +324,24 @@ describe('other paths', () => {
     }
     await untilNoneLeft(server)
     expect(brains).toEqual([])
+  })
+
+  test('an upgrade that gets 404 cannot keep its connection, nor end the process with an error', async () => {
+    const { server, port } = await host()
+    // It never closes its own half.
+    const socket = tcp({ port, host: '127.0.0.1', allowHalfOpen: true })
+    onTestFinished(() => void socket.destroy())
+    socket.on('error', () => {})
+    let answer = ''
+    socket.on('data', (data) => (answer += data.toString()))
+    socket.write(handshake('/other'))
+    await until(() => answer.startsWith('HTTP/1.1 404 '))
+    await untilNoneLeft(server)
+
+    const broken = new Duplex({ read() {}, write: (_data, _encoding, done) => done(new Error('reset')) })
+    server.emit('upgrade', { url: '/other', headers: {} }, broken, Buffer.alloc(0))
+    await until(() => broken.destroyed)
+    await quiet(3)
   })
 
   test('an upgrade is left to the app’s own listener when it has one', async () => {
