@@ -86,7 +86,7 @@ or `…At` form with `systemClock`. `serve` also takes `random` for the jitter.
 - `init` and `data` are parsed values. `SessionStartFrame.initJson` is the text as it came, `'{}'` when it was empty, and
   `serialize` ignores it. The codec takes any JSON value as `init`, as Python's does. JSON text that Python reads and
   `JSON.parse` does not (`NaN`, `Infinity`) must be read.
-- `isPriority` and `isDroppable` say which lane a frame takes. `TurnStep.counts` is sorted by UTF-8 bytes.
+- `isPriority` and `isDroppable` say which lane a frame takes. `TurnStep.counts` is sorted by UTF-8 bytes, but a name comes after the longer ones that start with it.
 - What cannot be carried (a float in a whole-number field, a value JSON cannot hold) throws `MalformedFrameError`.
   `SocketWriter` logs it and goes on.
 

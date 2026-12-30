@@ -30,6 +30,10 @@ runtime dependency. A question that does not block goes under "Open for the owne
 
 Each phase ends with a gate run from a clean clone, separate verifiers, green CI, and a report to the owner.
 
+- Inputs that Python takes and Node refuses (all run on 0.18.0; none is sent by Voqalize): a token whose JSON is UTF-16 or
+  UTF-32; a public key marked for RSA-PSS only; `true` for a whole number in a wire frame. And JSON nested deeper than about
+  2,500 levels, where Python stops at 9,993. Asked on 2026-12-30: accept all? Blocks the gate of phase 1, not the work.
+
 ## The gate of each phase
 
 - **Phase 1.** Layers 2 and 3 same, apart from approved differences. All 17 scenarios pass against Node's reference brain under

@@ -83,7 +83,7 @@ accepting, then closing with 4000. Outbound: 401, 403 and 4000 are final; the re
 to 60 s, with 10% jitter.
 
 **Data.** `@bufbuild/protobuf` only. Session ids are `bigint` inside the codec, numbers in the brain API. Sort
-`TurnStep.counts` by UTF-8 bytes. Never use `\w`, `\b` or `\s` alone in text rules: they do not match Python.
+`TurnStep.counts` by UTF-8 bytes, a name after the longer ones that start with it. Never use `\w`, `\b` or `\s` alone in text rules: they do not match Python.
 Stage offsets count code points.
 
 **Models.** Always abort a request in `finally`. Check the signal after a stream ends. A tool that returns
