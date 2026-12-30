@@ -18,7 +18,7 @@ rules:
   spoken_text_at_debug: {reason: "what was said, a move's arguments and values from the page can hold names and phone numbers"}
 
 wire:
-  session_start_init_numbers: {part: both, status: differs, reason: "a JavaScript number rounds whole numbers beyond 2^53; initJson keeps the exact text"}
+  session_start_init_numbers: {part: both, status: differs, reason: "a JavaScript number rounds whole numbers beyond 2^53 and writes -0.0 as 0; initJson keeps the exact text"}
 
   # No Language enum: a spoken language is its tag, sent as tts.language_tag. These cases name it by the enum's number.
   configure_all: {part: encode, status: left_out, reason: "there is no Language enum; Node sends tts.language_tag"}

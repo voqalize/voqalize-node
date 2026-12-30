@@ -23,7 +23,7 @@ export interface MapCheck {
   readonly counts: Readonly<Record<string, number>>
 }
 
-interface Entry { readonly status?: unknown; readonly phase?: unknown; readonly node?: unknown; readonly reason?: unknown; readonly kind_ok?: unknown }
+interface Entry { readonly status?: unknown; readonly phase?: unknown; readonly node?: unknown; readonly reason?: unknown; readonly kind_ok?: unknown; readonly value_ok?: unknown }
 
 const STATUSES = ['same', 'differs', 'pending', 'left_out']
 const TYPES = ['class', 'interface', 'type', 'enum', 'exception']
@@ -42,9 +42,10 @@ function kindFits(python: PythonItem, node: SurfaceItem): boolean {
   return callable && ['field', 'attribute', 'constant'].includes(node.kind) && /^(<.*>)?\(.*\) => /.test(node.signature)
 }
 
-/** A constant or an enum's member whose value is in the list. */
-const isValue = (item: PythonItem): item is PythonItem & { readonly value: string } =>
-  (item.kind === 'constant' || item.kind === 'enum_value') && item.value !== undefined
+const isConstant = (item: PythonItem): boolean => item.kind === 'constant' || item.kind === 'enum_value'
+
+/** The model reads this text, so it is Python's to the letter, under `differs` too, and no value_ok excuses it. */
+const EXACT_TEXTS = ['voqalize.sdk.voice._RETRY_TEXT']
 
 /** Both lists write a value as JSON, and one as it prints where JSON has no form for it. `45.0` is `45`. */
 function sameValue(python: string, node: string): boolean {
@@ -54,6 +55,27 @@ function sameValue(python: string, node: string): boolean {
   } catch {
     return false
   }
+}
+
+function isJson(text: string): boolean {
+  try {
+    JSON.parse(text)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** What is wrong with the value of a constant that is `same`: both lists must have it, or value_ok says why not. */
+function valueProblem(id: string, python: PythonItem, node: SurfaceItem, valueOk: unknown): string | undefined {
+  if (!isConstant(python) || python.value === undefined) return valueOk === undefined ? undefined : 'value_ok, and Python has no value'
+  const wrong = !isConstant(node) ? `a constant in Python, a ${node.kind} in Node, so nothing holds its value`
+    : node.value === undefined ? `${python.value} in Python, and no value in Node's list`
+      : sameValue(python.value, node.value) ? undefined : `${python.value} in Python, ${node.value} in Node: not the same`
+  const excusable = !EXACT_TEXTS.includes(id) && !(isConstant(node) && node.value !== undefined && isJson(python.value))
+  if (valueOk === undefined) return wrong !== undefined && excusable ? `${wrong}; say why in value_ok if it cannot be compared` : wrong
+  if (wrong === undefined) return 'value_ok, and the value is the same'
+  return excusable ? undefined : `${wrong}, and value_ok cannot excuse that`
 }
 
 const isReason = (value: unknown): value is string =>
@@ -114,8 +136,8 @@ export function checkMap(text: string, python: PythonSurface, node: Surface): Ma
       else counts['left_out']! += 1
       continue
     }
-    const { status, phase, node: target, reason, kind_ok: kindOk } = entry
-    for (const key of Object.keys(entry)) if (!['status', 'phase', 'node', 'reason', 'kind_ok'].includes(key)) add(`an unknown field, ${key}`)
+    const { status, phase, node: target, reason, kind_ok: kindOk, value_ok: valueOk } = entry
+    for (const key of Object.keys(entry)) if (!['status', 'phase', 'node', 'reason', 'kind_ok', 'value_ok'].includes(key)) add(`an unknown field, ${key}`)
     if (typeof status !== 'string' || !STATUSES.includes(status)) {
       add(`status must be one of ${STATUSES.join(', ')}`)
       continue
@@ -124,6 +146,8 @@ export function checkMap(text: string, python: PythonSurface, node: Surface): Ma
     if (above !== undefined && status !== 'left_out') add(`${above} is left out, and so is everything under it`)
     if (reason !== undefined ? !isReason(reason) : status === 'differs' || status === 'left_out') add('needs a real reason')
     if (kindOk !== undefined && !isReason(kindOk)) add('kind_ok needs a real reason')
+    if (valueOk !== undefined && !isReason(valueOk)) add('value_ok needs a real reason')
+    if (valueOk !== undefined && status !== 'same' && status !== 'pending') add(`value_ok is only for same and pending, not ${status}`)
     if (status === 'same' && reason !== undefined) add('`same` has no reason: is it `differs`?')
     if (status === 'pending' ? !isPhase(phase) : phase !== undefined) add(status === 'pending' ? 'pending needs a phase from 1 to 4' : `phase is only for pending, not ${status}`)
 
@@ -151,8 +175,9 @@ export function checkMap(text: string, python: PythonSurface, node: Surface): Ma
     const fits = kindFits(item, found)
     if (!fits && kindOk === undefined) add(`a ${item.kind} in Python, a ${found.kind} in Node: say why in kind_ok`)
     if (fits && kindOk !== undefined) add('kind_ok, and the kinds do fit')
-    if (status === 'same' && isValue(item) && isValue(found) && !sameValue(item.value, found.value)) {
-      add(`${item.value} in Python, ${found.value} in Node: not the same`)
+    if (found.stub !== true && (status === 'same' || (status === 'differs' && EXACT_TEXTS.includes(id)))) {
+      const problem = valueProblem(id, item, found, valueOk)
+      if (problem !== undefined) add(problem)
     }
   }
   for (const id of entries.keys()) if (!pythonItems.has(id)) problems.push(`${id}: not in Python's public interface`)
