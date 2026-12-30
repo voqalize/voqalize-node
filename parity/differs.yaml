@@ -49,6 +49,9 @@ wire:
 
 # Per case, pinned in pins/<layer>/.
 frames:
+  lane_cancel_overtakes_queued: {reason: "after an End or a Cancel, runSession returns when closing is complete; Python waits for the next event of the socket"}
+  lane_cancel_overtakes_queued_finalize: {reason: "after an End or a Cancel, runSession returns when closing is complete; Python waits for the next event of the socket"}
+  teardown_on_end: {reason: "after an End or a Cancel, runSession returns when closing is complete; Python waits for the next event of the socket. JavaScript cannot stop a waiting callback, so it never logs its cut, and closing waits 5 s for it before onSessionEnd"}
   app_events_lax_numbers: {reason: "the schema is followed strictly: \"2\" is not 2"}
   app_events_parse: {reason: "the deprecated client-message form of an app event is not read"}
   init_empty_list: {reason: "every list is refused as init; Python's dict() takes an empty one by accident"}
