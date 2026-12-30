@@ -168,39 +168,105 @@ describe('a schema that answers later', () => {
   test('is refused and logged by the events', () => {
     const events = new AppEvents(defineEvent('set', later))
     expect(events.parse({ type: RTVIType.UI_EVENT, data: { event: 'set' }, id: null })).toBeNull()
-    expect(logs.lines[0]).toMatchObject({ level: 'ERROR', message: expect.stringMatching(/^'set' could not be checked: .*asynchronously/) })
+    expect(logs.lines[0]).toMatchObject({ level: 'ERROR', message: expect.stringMatching(/^app event 'set' is dropped: .*asynchronously/) })
   })
 })
 
-describe('what an event holds is logged at DEBUG only', () => {
+describe('a refused event is logged with its field and the reason, and at no level with a value', () => {
   const SECRET = '+91 98765 43210'
-  const events = new AppEvents(
-    defineEvent('called', z.object({ number: z.int(), by: z.record(z.string(), z.int()).default({}) })),
-    defineEvent('broken', handMade({ type: 'object', properties: { a: {} } }, (value) => {
-      throw new TypeError(`cannot read ${JSON.stringify(value)}`)
-    })),
-  )
-  const parse = (event: string, payload: unknown) => {
+  const LONG = 'a whole number beyond 2^53, which JavaScript cannot hold exactly: send long ids as text'
+  const NOT_FINITE = 'NaN or an infinity, which is not a number that can be used'
+  const Row = { type: 'object', properties: { id: { type: 'integer' }, price: { type: 'number' } } }
+  const json = {
+    type: 'object',
+    properties: {
+      number: { type: 'integer' }, maybe: { anyOf: [{ type: 'integer' }, { type: 'null' }] }, price: { type: 'number' },
+      either: { type: ['string', 'integer'] }, free: {}, name: { type: 'string', maxLength: 3 },
+      rows: { type: 'array', items: { $ref: '#/$defs/Row' } }, by: { type: 'object', additionalProperties: { $ref: '#/$defs/Row' } },
+      pair: { type: 'array', prefixItems: [{ type: 'string' }, { type: 'integer' }] },
+    },
+    $defs: { Row },
+  }
+  /** A library that quotes the value in all that it says, and takes any number. */
+  const quoting = (...path: (string | number | { key: string })[]) => handMade(json, (value) => ({
+    issues: [{ message: `got ${JSON.stringify(value)}`, path, received: value }, { message: SECRET, path }],
+  }))
+  const zod = z.object({ number: z.int(), by: z.record(z.string(), z.object({ id: z.int() })).default({}) })
+  class Quoting extends Error {
+    override name = SECRET
+  }
+
+  /** The one line of a refusal. The value must be in no part of any line. */
+  const refusal = (schema: Schema<never, never>, payload: unknown): { level: string; message: string } => {
     const logs = captureLogs()
     try {
-      expect(events.parse({ type: RTVIType.UI_EVENT, data: { event, payload }, id: null })).toBeNull()
-      return logs.lines
+      const events = new AppEvents(defineEvent('set', schema))
+      expect(events.parse({ type: RTVIType.UI_EVENT, data: { event: 'set', payload }, id: null })).toBeNull()
     } finally {
       logs.stop()
     }
+    expect(logs.lines).toHaveLength(1)
+    const [{ level, message, error }] = logs.lines as [(typeof logs.lines)[number]]
+    expect(error).toBeUndefined()
+    expect(message).not.toContain(SECRET)
+    expect(message).not.toMatch(/9007199254740992|1152921504606846976/)
+    return { level, message }
   }
+  const any = (schema: unknown) => schema as Schema<never, never>
 
-  test.each([
-    ['a wrong value', 'called', { number: SECRET }, "'called' did not fit its schema: see 'number'"],
-    ['a key below the top', 'called', { number: 1, by: { [SECRET]: 'x' } }, "'called' did not fit its schema: see 'by'"],
-    ['an unknown field', 'called', { number: 1, extra: SECRET }, "'called' did not fit its schema: see 'extra'"],
-    ['a schema that throws', 'broken', { a: SECRET }, "'broken' could not be checked: its schema failed"],
-  ])('%s', (_, event, payload, line) => {
-    const lines = parse(event, payload)
-    expect(lines.map((each) => each.level)).toEqual([event === 'broken' ? 'ERROR' : 'WARNING', 'DEBUG'])
-    expect(lines[0]!.message).toBe(line)
-    expect(lines[0]!.error).toBeUndefined()
-    expect(lines[1]!.error).toBeDefined()
+  test.each<[string, unknown, unknown, string]>([
+    ['a wrong type', zod, { number: SECRET }, "'number' must be of type integer, and is string"],
+    ['a field left out', zod, {}, "'number' is missing"],
+    ['a key that the app chose', zod, { number: 1, by: { [SECRET]: { id: 'x' } } }, "'by.*.id' must be of type integer, and is string"],
+    ['an unknown field', zod, { number: 1, extra: SECRET }, "there is no field 'extra'"],
+    ['a fraction', zod, { number: 2.5 }, "'number' must be of type integer, and is number"],
+    ['a long number, to a library that refuses it', zod, { number: 2 ** 60 }, `'number' is ${LONG}`],
+    ['an infinity, to a library that refuses it', z.object({ price: z.number() }), { price: Infinity }, `'price' is ${NOT_FINITE}`],
+    ['a message with the value', quoting('name'), { name: SECRET }, "'name' is not what the schema allows"],
+    ['a path with the value', quoting('by', SECRET, 'id'), { by: { [SECRET]: { id: 1 } } }, "'by.*.id' is not what the schema allows"],
+    ['a path made of the value', quoting(SECRET), { name: SECRET }, "'*' is missing"],
+    ['a path of objects', quoting({ key: 'rows' }, { key: '0' }, { key: 'id' }), { rows: [{ id: SECRET }] }, "'rows.0.id' must be of type integer, and is string"],
+    ['no path', quoting(), { name: SECRET }, 'the payload is not what the schema allows'],
+  ])('%s', (_, schema, payload, reason) => {
+    expect(refusal(any(schema), payload)).toEqual({ level: 'WARNING', message: `app event 'set' is dropped: ${reason}` })
+  })
+
+  test.each<[string, object, string]>([
+    ['a whole number above 2^53', { number: 2 ** 60 }, `'number' is ${LONG}`],
+    ['one below -2^53', { number: -(2 ** 60) }, `'number' is ${LONG}`],
+    ['one that may be null', { maybe: 2 ** 53 }, `'maybe' is ${LONG}`],
+    ['one that may be text', { either: 2 ** 53 }, `'either' is ${LONG}`],
+    ['one in a list', { rows: [{ id: 1 }, { id: 2 ** 53 }] }, `'rows.1.id' is ${LONG}`],
+    ['one in a tuple', { pair: ['a', 2 ** 53] }, `'pair.1' is ${LONG}`],
+    ['one under a key that the app chose', { by: { [SECRET]: { id: 2 ** 53 } } }, `'by.*.id' is ${LONG}`],
+    ['an infinity in place of a whole number', { number: Infinity }, `'number' is ${NOT_FINITE}: send long ids as text`],
+    ['NaN in a field for decimals', { price: NaN }, `'price' is ${NOT_FINITE}`],
+    ['an infinity in a field for decimals', { price: Infinity }, `'price' is ${NOT_FINITE}`],
+    ['the other infinity, deep down', { rows: [{ price: -Infinity }] }, `'rows.0.price' is ${NOT_FINITE}`],
+  ])('%s is refused by the SDK, also when the library takes it', (_, payload, reason) => {
+    expect(refusal(any(handMade(json)), payload)).toEqual({ level: 'WARNING', message: `app event 'set' is dropped: ${reason}` })
+  })
+
+  test('a number is taken where it is right: 2^53 - 1, a large decimal, and where the schema says nothing', () => {
+    const events = new AppEvents(defineEvent('set', handMade(json)))
+    const payload = { number: Number.MAX_SAFE_INTEGER, price: 1e300, free: 2 ** 60, rows: [{ id: -0 }] }
+    expect(events.parse({ type: RTVIType.UI_EVENT, data: { event: 'set', payload }, id: null })).toEqual({ event: 'set', payload })
+  })
+
+  test.each<[string, () => unknown, string]>([
+    ["one of JavaScript's own errors", () => new TypeError(`cannot read ${SECRET}`), 'its schema threw TypeError'],
+    ['an error with the value for a name', () => new Quoting(SECRET), 'its schema threw an error'],
+    ['the value itself', () => SECRET, 'its schema threw an error'],
+  ])('a schema that throws %s', (_, thrown, reason) => {
+    const schema = any(handMade(json, () => { throw thrown() }))
+    expect(refusal(schema, { name: SECRET })).toEqual({ level: 'ERROR', message: `app event 'set' is dropped: ${reason}` })
+  })
+
+  test('one line says no more than five reasons', () => {
+    const { message } = refusal(any(zod), Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`f${i}`, SECRET])))
+    expect(message).toBe(
+      `app event 'set' is dropped: ${[0, 1, 2, 3, 4].map((i) => `there is no field 'f${i}'`).join('; ')}; and 3 more`,
+    )
   })
 })
 
