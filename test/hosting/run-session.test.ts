@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { FakeClock } from '../../parity/runners/fake/clock.ts'
 import { FakeSocket } from '../../parity/runners/fake/socket.ts'
 import { Brain, SpeechChunk, SpeechEnd, SpeechStart, type Session, type Speaking, type UserMessage } from '../../src/index.ts'
+import { SessionRejected } from '../../src/errors.ts'
 import type { Channel, SessionSocket } from '../../src/hosting/channel.ts'
 import type { RunSessionOptions } from '../../src/hosting/options.ts'
 import { FLUSH_TIMEOUT_MS, hostSession, runSession, runSessionWith, STALL_TIMEOUT_MS } from '../../src/hosting/run-session.ts'
@@ -15,6 +16,7 @@ import {
 import { WireSerializer } from '../../src/wire/serializer.ts'
 import { captureLogs } from '../support/session.ts'
 import { advance, Endpoint, quiet, watch } from '../support/net.ts'
+import { bearer, makeKeys } from '../support/token.ts'
 
 const wire = new WireSerializer()
 const start = () => new SessionStartFrame({ sessionId: 's', turnId: 1n })
@@ -360,4 +362,34 @@ test('a brain that is kept after its call does not keep what was not sent', asyn
   socket.drop()
   await quiet(12)
   expect([over.state, runner.outEmpty]).toEqual(['resolved', true])
+})
+
+test('a good token that names no agent is refused', async () => {
+  const keys = makeKeys()
+  const begin = (claims: Record<string, unknown>) => {
+    const brain = vi.fn(() => new Talker())
+    const token = bearer(keys, 's', claims)
+    const over = watch(runSession(new FakeSocket(), { brain, sessionId: 's', token, publicKeys: keys.publicPem, expectAgent: ['mine', 'other'] }))
+    return { over, brain }
+  }
+  const named = begin({ agent_id: 'mine' })
+  const nameless = [{}, { agent_id: '' }, { agent_id: null }].map(begin)
+  await quiet(3)
+  expect([named.over.state, named.brain.mock.calls.length]).toEqual(['pending', 1])
+  for (const { over, brain } of nameless) {
+    expect(over.error).toBeInstanceOf(SessionRejected)
+    expect(brain).not.toHaveBeenCalled()
+  }
+})
+
+test('the cause of a hook that failed is in the log', async () => {
+  const cause = new Error('no database')
+  class Broken extends Talker {
+    override onSessionStart(): void {
+      throw cause
+    }
+  }
+  const { send } = run({ brain: new Broken() })
+  await send(start())
+  expect(logged('on_session_start failed')).toMatchObject([{ level: 'ERROR', error: cause }])
 })

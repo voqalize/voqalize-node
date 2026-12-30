@@ -4,9 +4,10 @@ import { FakeClock } from '../../parity/runners/fake/clock.ts'
 import type { Brain } from '../../src/brain.ts'
 import type { ServeOptions } from '../../src/hosting/options.ts'
 import { serveSessions, serveWith } from '../../src/hosting/serve.ts'
-import type { SessionFactory } from '../../src/internal/runner.ts'
+import { SessionRunner, type SessionFactory } from '../../src/internal/runner.ts'
 import { SessionStartFrame, type Frame } from '../../src/wire/frames.ts'
 import { Wire } from '../../src/wire/transport.ts'
+import type { Capability } from '../../src/wire/vocabulary.ts'
 import { FakeCortex } from '../fakes/cortex.ts'
 import { advance, round, VoiceSide, watch } from './net.ts'
 
@@ -25,12 +26,30 @@ export async function startCortex(): Promise<FakeCortex> {
   return cortex
 }
 
+/**
+ * A writer that goes round without ever waiting stops the whole process, the test's own time limit
+ * included. It asks a session whether it has something to send, so that is where it is stopped.
+ */
+function failWhenSpinning(): void {
+  const { prototype } = SessionRunner
+  const outEmpty = Object.getOwnPropertyDescriptor(prototype, 'outEmpty')!
+  let asked = 0
+  const get = function (this: SessionRunner): boolean {
+    if (asked++ === 0) setImmediate(() => (asked = 0))
+    if (asked > 100_000) throw new Error('the writer of serve spins')
+    return outEmpty.get!.call(this) as boolean
+  }
+  Object.defineProperty(prototype, 'outEmpty', { ...outEmpty, get })
+  onTestFinished(() => void Object.defineProperty(prototype, 'outEmpty', outEmpty))
+}
+
 /** Runs `serve` with a brain, or with a factory of adapters, until the test ends. */
 export function startAgent(
   cortex: FakeCortex,
   how: { brain: () => Brain } | { factory: SessionFactory },
   extra: Partial<Pick<ServeOptions, 'queueSize' | 'signal' | 'cortexUrl'>> = {},
 ) {
+  failWhenSpinning()
   const stopping = new AbortController()
   const clock = new FakeClock()
   const signal = extra.signal ? AbortSignal.any([extra.signal, stopping.signal]) : stopping.signal
@@ -50,12 +69,12 @@ export function startAgent(
 }
 
 /** The voice side of one session, with its first frame sent. */
-export async function openCall(cortex: FakeCortex, sessionId: string, init?: Record<string, unknown>) {
+export async function openCall(cortex: FakeCortex, sessionId: string, init?: Record<string, unknown>, capabilities?: ReadonlySet<Capability>) {
   const wire = new Wire({ url: cortex.pygatoUrl(sessionId, AGENT) })
   onTestFinished(() => wire.close())
   await wire.start()
   const voice = new VoiceSide(wire)
-  await voice.send(new SessionStartFrame({ turnId: 1n, sessionId, init }))
+  await voice.send(new SessionStartFrame({ turnId: 1n, sessionId, init, capabilities }))
   return { voice, wire }
 }
 

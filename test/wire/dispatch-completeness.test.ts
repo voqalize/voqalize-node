@@ -2,6 +2,7 @@
 import { create, toBinary } from '@bufbuild/protobuf'
 import { expect, test } from 'vitest'
 import * as pb from '../../src/wire/gen/voqalize/frames/frames_pb.ts'
+import { isDroppable, isPriority } from '../../src/wire/frames.ts'
 import * as wire from '../../src/wire/index.ts'
 
 const serializer = new wire.WireSerializer()
@@ -44,4 +45,10 @@ test('every capability, error code and RTVI type of the proto has a name', () =>
 
   const types = numbers(pb.RTVITypeSchema).map((type) => (read({ case: 'rtvi', value: { type } }) as wire.RTVIFrame).type)
   expect(new Set(types)).toEqual(new Set(Object.values(wire.RTVIType)))
+})
+
+test('of all frames, only new speech and app messages may be dropped, and only three overtake', () => {
+  const which = (rule: (frame: wire.Frame) => boolean) => classes.filter(([, Class]) => rule(new Class())).map(([name]) => name).sort()
+  expect(which(isDroppable)).toEqual(['RTVIFrame', 'SpeechChunkFrame'])
+  expect(which(isPriority)).toEqual(['CancelFrame', 'InterruptionFrame', 'SessionStartFrame'])
 })

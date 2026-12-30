@@ -2,7 +2,7 @@
 import { createServer, request as httpRequest, type Server } from 'node:http'
 import { connect as tcp, type Socket } from 'node:net'
 import { Duplex } from 'node:stream'
-import { afterEach, beforeEach, describe, expect, onTestFinished, test } from 'vitest'
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest'
 import { WebSocket, WebSocketServer } from 'ws'
 import { FakeClock } from '../../parity/runners/fake/clock.ts'
 import { Brain, SpeechChunk, SpeechEnd, SpeechStart, type Session, type Speaking, type UserMessage } from '../../src/index.ts'
@@ -484,6 +484,22 @@ describe('signal', () => {
     server.closeIdleConnections()
     await untilNoneLeft(server)
     expect(clock.nextDue()).toBeNull()
+  })
+
+  test('a call that is over leaves no listener on the signal', async () => {
+    const { signal } = new AbortController()
+    const added = vi.spyOn(signal, 'addEventListener')
+    const removed = vi.spyOn(signal, 'removeEventListener')
+    const { server, port } = await host({ signal })
+    const own = added.mock.calls.length
+    const call = await new Call(port).begin()
+    const listeners = added.mock.calls.slice(own)
+    expect(listeners).not.toEqual([])
+    expect(removed.mock.calls).toEqual([])
+    call.send(new EndFrame())
+    await until(() => call.closed !== null)
+    await untilNoneLeft(server)
+    expect(removed.mock.calls.map(([type, listener]) => [type, listener])).toEqual(listeners.map(([type, listener]) => [type, listener]))
   })
 
   test('an abort closes a call that is just connecting', async () => {
