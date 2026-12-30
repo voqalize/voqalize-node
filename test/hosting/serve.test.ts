@@ -5,7 +5,7 @@ import { FakeClock } from '../../parity/runners/fake/clock.ts'
 import { Brain, SpeechChunk, SpeechEnd, SpeechStart, type Session, type Speaking, type UserMessage } from '../../src/index.ts'
 import type { ServeOptions } from '../../src/hosting/options.ts'
 import { serve, serveWith } from '../../src/hosting/serve.ts'
-import type { Emitter } from '../../src/internal/runner.ts'
+import { SessionRunner, type Emitter } from '../../src/internal/runner.ts'
 import { DEFAULT_PRIORITY_MAX } from '../../src/internal/lanes.ts'
 import {
   EndFrame, FinalizeFrame, InterruptionFrame, SessionStartFrame, SpeechChunkFrame, UserMessageFrame, type Frame,
@@ -187,10 +187,12 @@ test('what a dropped connection leaves unsent does not go out on the new one', a
   await untilTime(clock, () => cortex.agentConnected('welcome'))
   await quiet()
   expect(heard.state).toBe('pending')
+  expect((emitter as SessionRunner).outEmpty, 'the unsent text is let go').toBe(true)
 })
 
 test('a session flooded with control frames ends alone', async () => {
   const cortex = await startCortex()
+  const release = vi.spyOn(SessionRunner.prototype, 'release')
   class Busy extends Echo {
     override onFinalize(): Promise<void> {
       return new Promise(() => {})
@@ -208,7 +210,9 @@ test('a session flooded with control frames ends alone', async () => {
   await good.voice.send(new UserMessageFrame({ turnId: 2n, text: 'fine' }))
   expect(await good.voice.textContaining('')).toBe('echo:fine')
   await untilTime(clock, () => brains[0]!.ended === 1)
-  expect([over.state, brains[1]!.ended]).toEqual(['pending', 0])
+  await quiet()
+  expect([over.state, brains[1]!.ended, release.mock.calls.length]).toEqual(['pending', 0, 1])
+  release.mockRestore()
 })
 
 test('sessions take turns on the connection', async () => {

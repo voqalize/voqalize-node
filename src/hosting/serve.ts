@@ -186,7 +186,10 @@ class CortexAgent {
       runInCall(context, () => log.error('cortex: the session failed; closing it', error))
       this.#sessions.delete(name)
       entry.dropped = true
-      const left = runner.cancel().then(() => void this.#leaving.delete(left))
+      const left = runner.cancel().then(() => {
+        runner.release()
+        this.#leaving.delete(left)
+      })
       this.#leaving.add(left)
     }
   }
@@ -226,6 +229,7 @@ class CortexAgent {
       if (payload !== null && !this.#wire.offer(entry.id, payload)) break
     }
     entry.dropped = true
+    entry.runner.release()
   }
 
   #encode({ context }: Entry, frame: Frame): Uint8Array | null {
@@ -280,7 +284,7 @@ class CortexAgent {
     this.#sessions.clear()
     return entries.map((entry) => {
       entry.dropped = true
-      return entry.runner.cancel()
+      return entry.runner.cancel().then(() => entry.runner.release())
     })
   }
 }

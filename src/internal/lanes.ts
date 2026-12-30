@@ -56,6 +56,14 @@ export class Lanes {
     return removed
   }
 
+  /** Takes everything out, in the order in which it would have left. */
+  clear(): readonly Frame[] {
+    const left = [...this.#priority, ...this.#bulk]
+    this.#priority = []
+    this.#bulk = []
+    return left
+  }
+
   /** How many frames wait in both lanes. */
   get depth(): number {
     return this.#priority.length + this.#bulk.length

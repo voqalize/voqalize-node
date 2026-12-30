@@ -98,11 +98,13 @@ export class SessionRunner implements Emitter {
 
   /** A frame arrived. A `ResponseFrame` goes straight to `settleResponse`. */
   enqueueInbound(frame: Frame): void {
-    if (this.#closing !== null) return
+    // Also while the session closes: `onSessionEnd` may still ask for something. A Finalize does not
+    // get through then, as in Python, whose feeder is the one that closes.
     if (frame.frame === 'ResponseFrame') {
-      this.#adapter.settleResponse(frame)
+      if (!this.#over) this.#adapter.settleResponse(frame)
       return
     }
+    if (this.#closing !== null) return
     if (this.#in.put(frame)) {
       this.#arrived.resolve()
     } else if (!this.#inCongested) {
@@ -149,6 +151,15 @@ export class SessionRunner implements Emitter {
    */
   cancel(): Promise<void> {
     return this.#close()
+  }
+
+  /**
+   * The host is done with this session, after `cancel()`: nothing more is sent. What still waits is
+   * let go, because a brain that somebody keeps leads here, and would keep what the call said.
+   */
+  release(): void {
+    this.#over = true
+    this.#out.clear()
   }
 
   async #feed(): Promise<void> {
@@ -206,6 +217,7 @@ export class SessionRunner implements Emitter {
   }
 
   async #closeAdapter(): Promise<void> {
+    for (const { frame } of this.#in.clear()) log.debug(`session: a ${frame} was not handled: the session closes`)
     try {
       await this.#adapter.close()
     } catch (error) {

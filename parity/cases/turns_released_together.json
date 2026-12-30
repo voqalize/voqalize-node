@@ -1,0 +1,80 @@
+{
+  "name": "turns_released_together",
+  "about": "Two messages wait behind a slow greet. When it returns, each turn says all it can without waiting before the next one begins.",
+  "brain": {
+    "greet": {
+      "*": [
+        {"do": "gate", "name": "ready"},
+        {"do": "return", "text": "Hello"}
+      ]
+    },
+    "message": {
+      "a": [
+        {"do": "say", "text": "a one"},
+        {"do": "say", "text": "a two"}
+      ],
+      "b": [
+        {"do": "say", "text": "b one"},
+        {"do": "say", "text": "b two"}
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {"session_start": {"session_id": "s", "turn_id": 1, "wire_version": 3, "capabilities": ["CAPABILITY_SPEECH_CANCEL", "CAPABILITY_STRING_CONFIG", "CAPABILITY_TURN_STEPS", "CAPABILITY_REDIAL", "CAPABILITY_LATE"]}},
+      "expect": {
+        "log": [
+          "[session_start] called init={} capabilities=[\"late\",\"redial\",\"speech_cancel\",\"string_config\",\"turn_steps\"]",
+          "[greet] called"
+        ]
+      }
+    },
+    {
+      "send": {"user_message": {"turn_id": 2, "text": "a"}},
+      "expect": {}
+    },
+    {
+      "send": {"user_message": {"turn_id": 3, "text": "b"}},
+      "expect": {}
+    },
+    {
+      "open": "ready",
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "1", "turn_id": "1"}},
+          {"speech_chunk": {"speech_id": "1", "text": "Hello"}},
+          {"speech_end": {"speech_id": "1"}},
+          {"speech_start": {"speech_id": "2", "turn_id": "2"}},
+          {"speech_chunk": {"speech_id": "2", "text": "a one"}},
+          {"speech_end": {"speech_id": "2"}},
+          {"speech_start": {"speech_id": "3", "turn_id": "2"}},
+          {"speech_chunk": {"speech_id": "3", "text": "a two"}},
+          {"speech_end": {"speech_id": "3"}},
+          {"speech_start": {"speech_id": "4", "turn_id": "3"}},
+          {"speech_chunk": {"speech_id": "4", "text": "b one"}},
+          {"speech_end": {"speech_id": "4"}},
+          {"speech_start": {"speech_id": "5", "turn_id": "3"}},
+          {"speech_chunk": {"speech_id": "5", "text": "b two"}},
+          {"speech_end": {"speech_id": "5"}}
+        ],
+        "log": [
+          "[message a] called language=\"\"",
+          "[message a] start -> 2",
+          "[message a] start -> 3",
+          "[message b] called language=\"\"",
+          "[message b] start -> 4",
+          "[message b] start -> 5"
+        ]
+      }
+    },
+    {
+      "close": true,
+      "expect": {
+        "log": [
+          "[session_end] called"
+        ],
+        "returned": true
+      }
+    }
+  ]
+}

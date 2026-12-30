@@ -40,13 +40,15 @@ export class BrainAdapter implements SessionAdapter {
   /** The last turn that is over because the caller interrupted. */
   #watermark = 0
   /** Turns, the greeting and app messages that wait for the feeder to rest. See `#startSoon`. */
-  #starts: (() => void)[] = []
+  #starts = new Set<{ readonly name: string; readonly start: () => void }>()
   /** Callbacks that run now, by the name to log when one is stuck. */
   #running = new Map<Promise<unknown>, string>()
   /** What went on the wire for each speech whose Finalize has not come. */
   #generated = new Map<number, string>()
   /** The turn of each speech whose chunks may still wait in our queue. */
   #turnOf = new Map<bigint, number>()
+  /** Those of `#turnOf` whose Finalize came. See `#forgetBefore`. */
+  #finalized = new Set<bigint>()
   #closing: Promise<void> | null = null
 
   constructor(options: {
@@ -85,13 +87,14 @@ export class BrainAdapter implements SessionAdapter {
         const speechId = Number(frame.speechId)
         const generated = this.#generated.get(speechId) ?? ''
         this.#generated.delete(speechId)
+        this.#forgetBefore(frame.speechId)
         const fin = new Finalize({ speechId, heard: frame.heardText, generated })
         session.settleUnit(fin)
         await this.#hook('onFinalize', () => this.#brain.onFinalize(session, fin))
         return
       }
       case 'RTVIFrame':
-        this.#startSoon(() => this.#deliverRtvi(session, frame))
+        this.#startSoon('an app message', () => this.#deliverRtvi(session, frame))
         return
       case 'ErrorFrame': {
         const error = { code: frame.code, message: frame.message, fatal: frame.fatal }
@@ -134,13 +137,12 @@ export class BrainAdapter implements SessionAdapter {
 
     // The names of the hooks are Python's: they go on the wire.
     let hook = 'on_session_start'
-    let opening: string | null | void
+    let opening: unknown
     try {
       await this.#hook('onSessionStart', () => this.#brain.onSessionStart(session))
       if (this.#closing !== null) return
       hook = 'greet'
       opening = await this.#hook('greet', () => this.#brain.greet(session))
-      if (opening && typeof opening !== 'string') throw new TypeError(`greet returned ${describe(opening)}, not text`)
     } catch (error) {
       if (this.#closing !== null) {
         log.debug(`brain: ${hook} ended with the session`, error)
@@ -150,16 +152,20 @@ export class BrainAdapter implements SessionAdapter {
       this.#fail(session, ErrorCode.INTERNAL, `${hook} failed: ${errorMessage(error).toWellFormed()}`, `${hook}_failed`)
       return
     }
-    if (opening) this.#greetSoon(session, turnId, opening)
+    if (opening && !isEmpty(opening)) this.#greetSoon(session, turnId, opening)
   }
 
   /** A turn like any other, which an interruption can cut. No generator: it leaves in one burst. */
-  #greetSoon(session: SessionCore, turnId: number, text: string): void {
-    this.#startSoon(() => {
+  #greetSoon(session: SessionCore, turnId: number, text: unknown): void {
+    this.#startSoon('the greeting', () => {
       if (turnId <= this.#watermark) return
       const mouth = this.#mouth(session, turnId)
       mouth.start({ speechId: null })
-      mouth.chunk(text)
+      try {
+        mouth.chunk(text)
+      } catch (error) {
+        log.error('brain: the greeting is not text, and was not spoken', error)
+      }
       mouth.end()
     })
   }
@@ -190,7 +196,7 @@ export class BrainAdapter implements SessionAdapter {
       },
     })
     this.#turns.set(run, null)
-    this.#startSoon(() => {
+    this.#startSoon(`turn ${turnId}`, () => {
       if (!this.#turns.has(run)) return // cut before it began: the brain is never asked
       const finished = run.start()
       // A cut in that first step has taken it out already.
@@ -219,8 +225,25 @@ export class BrainAdapter implements SessionAdapter {
       if (turnId > this.#watermark) continue
       over.add(speechId)
       this.#turnOf.delete(speechId)
+      this.#finalized.delete(speechId)
     }
     if (over.size > 0) this.#emitter.removeChunks(over)
+  }
+
+  /**
+   * A Finalize came, so Voqalize has the start of that speech, and what was queued before it has left.
+   * Its own chunks may still wait: a cancel overtakes them, and its Finalize may be back before they
+   * leave. So a speech is forgotten when a later one is finalized, and one entry stays, not one for
+   * each speech of the call.
+   */
+  #forgetBefore(speechId: bigint): void {
+    if (!this.#turnOf.has(speechId)) return
+    for (const past of this.#finalized) {
+      if (past > speechId) continue
+      this.#finalized.delete(past)
+      this.#turnOf.delete(past)
+    }
+    this.#finalized.add(speechId)
   }
 
   #warnWhenStuck(turnId: number, finished: Promise<void>): void {
@@ -252,17 +275,19 @@ export class BrainAdapter implements SessionAdapter {
    * round of the event loop, so an `EndFrame` or an interruption right behind a message still comes
    * in time to stop it, and a feeder that waits inside `onFinalize` holds nothing up. In Python a
    * new task waits in the same way until the feeder rests.
+   *
+   * Each in a `setImmediate` of its own: Node empties the queue of promises between two of them. So of
+   * two turns that start together, the first says all it can without waiting before the second begins.
    */
-  #startSoon(start: () => void): void {
-    this.#starts.push(start)
-    if (this.#starts.length > 1) return
+  #startSoon(name: string, start: () => void): void {
+    const waiting = { name, start }
+    this.#starts.add(waiting)
     setImmediate(() => {
-      for (const next of this.#starts.splice(0)) {
-        try {
-          next()
-        } catch (error) {
-          log.error('brain: a turn or a message could not be started', error)
-        }
+      if (!this.#starts.delete(waiting)) return
+      try {
+        start()
+      } catch (error) {
+        log.error(`brain: ${name} could not be started`, error)
       }
     })
   }
@@ -292,7 +317,8 @@ export class BrainAdapter implements SessionAdapter {
   // ─── The end ──────────────────────────────────────────────────────────────
 
   async #close(): Promise<void> {
-    this.#starts.length = 0
+    for (const { name } of this.#starts) log.debug(`brain: ${name} was not started: the session closes`)
+    this.#starts.clear()
     const turns = [...this.#turns.keys()]
     this.#turns.clear()
     for (const run of turns) run.cut()
@@ -308,6 +334,10 @@ export class BrainAdapter implements SessionAdapter {
       log.error('brain: onSessionEnd failed', error)
     })
     await this.#within(ending, () => log.warning(`brain: onSessionEnd still runs after ${CLOSE_TIMEOUT_MS / 1000} s; not waiting`))
+    // A brain that somebody keeps leads here.
+    this.#generated.clear()
+    this.#turnOf.clear()
+    this.#finalized.clear()
   }
 
   /** Waits for `work`, which never rejects, but not longer than closing may take. */
@@ -403,4 +433,10 @@ class Mouth {
 function isGenerator(value: unknown): boolean {
   if (typeof value !== 'object' || value === null || typeof (value as { next?: unknown }).next !== 'function') return false
   return Symbol.asyncIterator in value || Symbol.iterator in value
+}
+
+/** What is empty in Python, and not in JavaScript: a greeting of `[]` or `{}` is none. */
+function isEmpty(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false
+  return Array.isArray(value) ? value.length === 0 : Object.getPrototypeOf(value) === Object.prototype && Object.keys(value).length === 0
 }

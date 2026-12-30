@@ -8,6 +8,7 @@ import type { Channel, SessionSocket } from '../../src/hosting/channel.ts'
 import type { RunSessionOptions } from '../../src/hosting/options.ts'
 import { FLUSH_TIMEOUT_MS, hostSession, runSession, runSessionWith, STALL_TIMEOUT_MS } from '../../src/hosting/run-session.ts'
 import { DEFAULT_PRIORITY_MAX } from '../../src/internal/lanes.ts'
+import { SessionRunner } from '../../src/internal/runner.ts'
 import {
   CancelFrame, EndFrame, FinalizeFrame, InterruptionFrame, RTVIFrame, SessionStartFrame, UserMessageFrame, type Frame,
 } from '../../src/wire/frames.ts'
@@ -345,4 +346,18 @@ test('hostSession gives the brain the identity that its caller checked', async (
   socket.drop()
   await over
   expect(seen).toEqual([{ agentId: 'a' }, 'a'])
+})
+
+test('a brain that is kept after its call does not keep what was not sent', async () => {
+  const runners = vi.spyOn(SessionRunner.prototype, 'start')
+  const { socket, over, send } = run()
+  await send(start())
+  socket.hold(true)
+  await send(new UserMessageFrame({ turnId: 2n, text: 'a' }), new UserMessageFrame({ turnId: 3n, text: 'b' }))
+  const runner = runners.mock.contexts[0] as SessionRunner
+  runners.mockRestore()
+  expect(runner.outEmpty).toBe(false)
+  socket.drop()
+  await quiet(12)
+  expect([over.state, runner.outEmpty]).toEqual(['resolved', true])
 })
