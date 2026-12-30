@@ -16,6 +16,8 @@ The lead agent's memory. Someone new must be able to continue from this file and
 Only the lead edits `package.json`, the lock file, the `tsconfig` files, `.github/`, `src/`, `AGENTS.md` and this file
 during step 2.
 
+The shared agreements are in `doc/phase0-seams.md`.
+
 ## Phases
 
 | Phase | What | State |
