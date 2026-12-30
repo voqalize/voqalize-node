@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { AppEvents, defineAction, defineEvent, RTVIType, type Schema } from '../../src/index.ts'
 import { isTextTooDeep, levelsOf, run, type Steps } from '../../src/internal/depth.ts'
 import { MalformedFrameError, RTVIFrame, WireSerializer } from '../../src/wire/index.ts'
+import { flat } from '../support/flat.ts'
 import { captureLogs } from '../support/session.ts'
 
 let logs: ReturnType<typeof captureLogs>
@@ -30,7 +31,7 @@ describe('an action', () => {
   test('takes what makes a message of 2,000 levels, and no more', () => {
     const Show = defineAction('show', z.object({ title: z.string(), tree: z.unknown() }))
     const { command, payload } = Show({ title: 't', tree: nested(1_998) })
-    expect(payload['tree']).toEqual(nested(1_998))
+    expect(flat(payload['tree'])).toEqual(flat(nested(1_998)))
     // So whatever an action takes can be sent.
     expect(() => new WireSerializer().serialize(new RTVIFrame({ data: { command, payload } }))).not.toThrow()
     for (const levels of [1_999, 50_000]) {
@@ -41,7 +42,7 @@ describe('an action', () => {
     const Less = defineAction('less', schemaWith(() => ({ value: { title: 't', tree: 1 } })))
     expect(() => Less({ title: 't', tree: nested(1_999) })).toThrow(new MalformedFrameError(`less: 'tree' ${LIMIT}`))
     const More = defineAction('more', schemaWith((value) => ({ value: { title: 't', tree: [(value as { tree: unknown }).tree] } })))
-    expect(More({ title: 't', tree: nested(1_997) }).payload['tree']).toEqual([nested(1_997)])
+    expect(flat(More({ title: 't', tree: nested(1_997) }).payload['tree'])).toEqual(flat([nested(1_997)]))
     expect(() => More({ title: 't', tree: nested(1_998) })).toThrow(new MalformedFrameError(`more: 'tree' ${LIMIT}`))
   })
   test('is refused by name when the schema uses up the stack below the limit', () => {
@@ -50,7 +51,7 @@ describe('an action', () => {
   })
   test('with a schema that names itself is taken or refused by name, however much stack there is', () => {
     const Show = defineAction('show', z.object({ title: z.string(), tree: z.json() }))
-    expect(Show({ title: 't', tree: nested(50) as never }).payload['tree']).toEqual(nested(50))
+    expect(flat(Show({ title: 't', tree: nested(50) as never }).payload['tree'])).toEqual(flat(nested(50)))
     expect(() => Show({ title: 't', tree: nested(50_000) as never })).toThrow(new MalformedFrameError(`show: 'tree' ${LIMIT}`))
   })
 })
@@ -58,7 +59,7 @@ describe('an action', () => {
 describe('an app event', () => {
   test('is taken in a message of 2,000 levels, and dropped with one more', () => {
     const events = new AppEvents(defineEvent('moved', z.object({ title: z.string(), tree: z.unknown() })))
-    expect(events.parse(event(nested(1_998)))).toEqual({ event: 'moved', payload: { title: 't', tree: nested(1_998) } })
+    expect(flat(events.parse(event(nested(1_998))))).toEqual(flat({ event: 'moved', payload: { title: 't', tree: nested(1_998) } }))
     expect(logs.lines).toEqual([])
     for (const levels of [1_999, 50_000]) expect(events.parse(event(nested(levels)))).toBeNull()
     const line = { level: 'ERROR', message: `app event 'moved' is dropped: 'tree' ${LIMIT}`, error: undefined }

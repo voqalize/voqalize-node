@@ -1,5 +1,6 @@
 /** What JavaScript would get wrong in the codec if nobody looked. The golden cases of the bench hold the rest. */
 import { describe, expect, test } from 'vitest'
+import { flat } from '../support/flat.ts'
 import {
   CancelFrame, ConfigureFrame, ErrorFrame, MalformedFrameError, ResponseFrame, RTVIFrame, SessionStartFrame,
   SpeechChunkFrame, SpeechEndFrame, TurnStepFrame, UserIdleFrame, UserMessageFrame, WireSerializer, type Config, type Frame,
@@ -175,8 +176,10 @@ describe('at most 2,000 levels', () => {
   test.each([['plain', 1], ['with NaN', NaN], ['with a toJSON', new Date(0)]])('go out and come in, and one more is refused: %s', (_name, inside) => {
     const [fine, deep] = [nested(2_000, inside), nested(2_001, inside)]
     const data = JSON.parse(JSON.stringify({ inside }), (_key, item: unknown) => (Number.isNaN(inside) && item === null ? NaN : item)).inside as unknown
-    expect(roundTrip(new RTVIFrame({ data: fine }))).toEqual(new RTVIFrame({ data: nested(2_000, data) }))
-    expect(roundTrip(new SessionStartFrame({ init: fine }))).toMatchObject({ init: nested(2_000, data) })
+    const { data: message, ...rest } = roundTrip(new RTVIFrame({ data: fine })) as RTVIFrame
+    expect(flat(message)).toEqual(flat(nested(2_000, data)))
+    expect({ ...rest, data: null }).toEqual({ ...new RTVIFrame({ data: null }) })
+    expect(flat((roundTrip(new SessionStartFrame({ init: fine })) as SessionStartFrame).init)).toEqual(flat(nested(2_000, data)))
     expect(refused(new RTVIFrame({ data: deep })).message).toBe(`RTVIFrame cannot be sent: data is ${why}`)
     expect(refused(new SessionStartFrame({ init: deep })).message).toBe(`SessionStartFrame cannot be sent: init is ${why}`)
   })

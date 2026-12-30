@@ -14,6 +14,7 @@ import type { AttachOptions } from '../../src/hosting/options.ts'
 import type { Clock } from '../../src/internal/clock.ts'
 import { errorText } from '../../src/internal/logger.ts'
 import { Capability, RTVIFrame, RTVIType, SessionStartFrame, UserMessageFrame, WIRE_VERSION, WireSerializer, type Frame } from '../../src/wire/index.ts'
+import { flat } from '../support/flat.ts'
 import { httpServer, until } from '../support/net.ts'
 import { captureLogs } from '../support/session.ts'
 
@@ -168,7 +169,7 @@ test('the frames made by hand here are good ones, so that the ones below fail fo
   const call = await new Call(port, 'a').begin()
   call.ws.send(rawFrame('data', nested(2_000)))
   await call.say('hi')
-  expect(brains[0]!.heard).toEqual([JSON.parse(nested(2_000))])
+  expect(flat(brains[0]!.heard)).toEqual(flat([JSON.parse(nested(2_000))]))
   const second = await new Call(port, 'b').open()
   second.ws.send(rawFrame('init', `{"a":${nested(1_999)}}`))
   expect(kinds(await second.say('hi'))).toEqual(ANSWER)
