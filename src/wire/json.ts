@@ -32,14 +32,17 @@ export function readJson(text: string): unknown {
     // Only now, because these are rare: Python also reads NaN, Infinity and -Infinity.
   }
   if (!/NaN|Infinity/.test(text)) throw new SyntaxError('not valid JSON')
-  // Each word becomes a number of its own spelling, with spaces around it so that it joins nothing.
+  // Each word becomes a number too large for JavaScript, with spaces around it so that it joins
+  // nothing. The one for NaN has a spelling that the text itself does not hold.
+  let nan = '1e99999'
+  while (text.includes(nan)) nan += '9'
   const readable = text.replace(TOKENS, (token) => {
-    if (token === 'NaN') return ' 1e99999 '
+    if (token === 'NaN') return ` ${nan} `
     if (token === 'Infinity') return ' 1e9999 '
     return token === '-Infinity' ? ' -1e9999 ' : token
   })
   try {
-    return parseWithSource(readable, (_key, value, { source }) => (source === '1e99999' ? NaN : value))
+    return parseWithSource(readable, (_key, value, { source }) => (source === nan ? NaN : value))
   } catch {
     throw new SyntaxError('not valid JSON')
   }
