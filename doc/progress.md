@@ -14,7 +14,8 @@ runtime dependency. A question that does not block goes under "Open for the owne
 
 ## Open for the owner
 
-Nothing.
+- `configure` or `cancelSpeech` called inside `onSessionEnd`: the call is over, so no answer can come. Python waits until its limit
+  runs out; Node does the same for now. Should it fail at once instead, so that the rest of `onSessionEnd` runs? Not blocking.
 
 ## Phases
 
@@ -87,3 +88,5 @@ Node 26.15.1 (checksum verified), Go 1.27.5, uv with Python 3.12, 4 cores, 15 GB
 - For phase 1: the token cases of `brainjwt` use new keys each time, so they cannot have a checksum as they are. Give the
   generator fixed test keys.
 - For phase 2: many Stage specs are named after demos of made-up or real companies. Rename them before they come here.
+- 2026-12-30. Phase 0 merged. Phase 1 builders started on `p1/{wire,turns,session,hosting,reference}`, worktrees in
+  `/home/user/wt/p1-*`; they join in `claude/charming-shannon-l4wqls`, which goes to `main` after the gate.
