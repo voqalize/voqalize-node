@@ -1,9 +1,10 @@
-import { create, fromBinary, getOption, toBinary, type MessageInitShape } from '@bufbuild/protobuf'
+import { create, getOption, toBinary, type MessageInitShape } from '@bufbuild/protobuf'
 import { BinaryWriter, WireType } from '@bufbuild/protobuf/wire'
 import { ConfigError } from '../errors.ts'
 import { log } from '../internal/logger.ts'
 import { pyStrip } from '../internal/py-space.ts'
 import { PATIENCE_MAX, PATIENCE_MIN, type Config } from './config.ts'
+import { readEnvelope } from './envelope.ts'
 import { MalformedFrameError, UnsupportedFrameError } from './errors.ts'
 import {
   CancelFrame,
@@ -413,7 +414,7 @@ export class WireSerializer {
     if (!(data instanceof Uint8Array)) throw new MalformedFrameError(`WireSerializer is binary; got ${typeof data} input.`)
     let body: pb.Envelope['body']
     try {
-      ;({ body } = fromBinary(pb.EnvelopeSchema, data))
+      ;({ body } = readEnvelope(data))
     } catch (error) {
       throw new MalformedFrameError(`Envelope parse failed: ${because(error)}`)
     }
