@@ -17,6 +17,11 @@ import { VOQALIZE_PUBLIC_KEYS } from './keys.ts'
 import type { BrainFactory, Identity, RunSessionOptions } from './options.ts'
 import { verifyTokenAt } from './token.ts'
 
+/**
+ * After an End, how long the other side has to close the socket. Python waits for that, too, but for
+ * ever: here a peer that forgets it cannot hold the session.
+ */
+export const PEER_CLOSE_TIMEOUT_MS = 10_000
 /** How long the last messages may take to leave after the session has ended. */
 export const FLUSH_TIMEOUT_MS = 5_000
 /**
@@ -143,9 +148,9 @@ export function checkRules(options: Pick<RunSessionOptions, 'expectAgent' | 'pub
 }
 
 function identify(rules: Rules, sessionId: string, token: string | null | undefined, clock: Clock): Identity {
+  if (rules.agents === null) return { agentId: null }
   const claims = verifyTokenAt(token, sessionId, rules, clock)
   if (claims === null) throw new SessionRejected(`unauthorized session ${sessionId}`)
-  if (rules.agents === null) return { agentId: null }
   const claim = claims['agent_id'] ?? ''
   const agentId = typeof claim === 'string' ? claim : JSON.stringify(claim)
   if (!rules.agents.has(agentId)) {
@@ -172,9 +177,16 @@ export async function runConnection(
   const over = Promise.withResolvers<void>()
   const end = (): void => over.resolve()
   let gone = false
+  /** Set when Voqalize has ended the session, and it now has to close the socket. */
+  let closing: Timer | null = null
 
   const serializer = new WireSerializer()
-  const host = { signalReady: () => writer.ready(), closeSession: end }
+  const host = {
+    signalReady: () => writer.ready(),
+    closeSession: () => {
+      closing = clock.setTimer(end, PEER_CLOSE_TIMEOUT_MS)
+    },
+  }
   // 0 is "not set", as in Python.
   const runner = new SessionRunner({ factory, host, context, clock, bulkMax: options.queueSize || undefined })
   const stall = new StallWatch(clock, () => {
@@ -197,6 +209,7 @@ export async function runConnection(
   })
 
   const receive = (payload: Uint8Array | null): void => {
+    if (closing !== null) return end()
     if (payload === null) return log.warning('session: received TEXT frame; ignoring')
     if (payload.length === 0) return
     let frame: Frame | null
@@ -232,6 +245,7 @@ export async function runConnection(
     await over.promise
   } finally {
     stop?.removeEventListener('abort', end)
+    closing?.cancel()
     await runner.cancel()
     if (!gone) await writer.flush(FLUSH_TIMEOUT_MS)
     // Closing politely would wait for a peer that takes nothing.
