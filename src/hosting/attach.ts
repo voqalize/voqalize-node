@@ -6,6 +6,7 @@ import type { Clock } from '../internal/clock.ts'
 import { keepAlive } from '../internal/keep-alive.ts'
 import { idForLog } from '../internal/log-text.ts'
 import { log } from '../internal/logger.ts'
+import { refusePromises } from '../internal/promises.ts'
 import { systemClock } from '../internal/system-clock.ts'
 import { CLOSE_TIMEOUT_MS, MAX_MESSAGE_BYTES } from '../wire/transport.ts'
 import type { AttachOptions } from './options.ts'
@@ -47,6 +48,7 @@ export function attachWith(
   options: AttachOptions,
   { clock }: { readonly clock: Clock },
 ): void {
+  refusePromises(options, 'attach')
   const { path, signal } = options
   // Now, and not at the first call: a mistake here refuses every one.
   checkRules(options)

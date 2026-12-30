@@ -1,7 +1,7 @@
 import type { Clock } from '../internal/clock.ts'
 import { runInCall, type CallContext } from '../internal/context.ts'
 import { log } from '../internal/logger.ts'
-import { handled } from '../internal/promises.ts'
+import { handled, isStrayPromise, refusePromises } from '../internal/promises.ts'
 import { SessionRunner, type SessionFactory } from '../internal/runner.ts'
 import { systemClock } from '../internal/system-clock.ts'
 import { PermanentClose, WireClosed } from '../wire/errors.ts'
@@ -37,7 +37,11 @@ export function serveWith(
   // Nothing proves which agent a call is for, so its id is not claimed: the key is what Voqalize checks.
   const factoryFor = (context: CallContext): SessionFactory =>
     brainFactory(brain, { agentId: null }, context, internals.clock)
-  return handled(serveSessions(factoryFor, options, internals))
+  const run = async (): Promise<void> => {
+    refusePromises({ ...options, brain }, 'serve')
+    await serveSessions(factoryFor, options, internals)
+  }
+  return handled(run())
 }
 
 /** `serve` for anything that handles the frames of a session: Python's `CortexAgent`. @internal */
@@ -74,7 +78,8 @@ export async function serveSessions(
 function headerFrom(provider: () => string): string {
   const header: unknown = provider()
   if (typeof header === 'string') return header
-  throw new TypeError('serve: authorizationProvider must return the header at once, as text')
+  const why = isStrayPromise(header, 'serve: authorizationProvider') ? ', not a promise: it may not be async' : ''
+  throw new TypeError(`serve: authorizationProvider must return the header at once, as text${why}`)
 }
 
 /** One session on the shared connection. */

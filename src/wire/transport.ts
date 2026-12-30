@@ -10,7 +10,7 @@ import { WebSocket } from 'ws'
 import type { Clock } from '../internal/clock.ts'
 import { keepAlive } from '../internal/keep-alive.ts'
 import { log } from '../internal/logger.ts'
-import { handled } from '../internal/promises.ts'
+import { handled, isStrayPromise, refusePromises } from '../internal/promises.ts'
 import { pyRepr } from '../internal/py-repr.ts'
 import { systemClock } from '../internal/system-clock.ts'
 import { AuthRejected, PermanentClose, WireClosed } from './errors.ts'
@@ -198,6 +198,7 @@ class Connector {
   #offered = 0
 
   constructor(config: WireConfig, onReconnect: OnReconnect | null | undefined, internals: WireInternals = {}) {
+    refusePromises(config, 'wire')
     this.#config = config
     this.#onReconnect = onReconnect ?? null
     this.#clock = internals.clock ?? systemClock
@@ -312,7 +313,12 @@ class Connector {
     try {
       let delay = initialBackoffMs
       for (let attempt = 1; this.#closing === null; attempt++) {
-        const all = { ...headers, ...headersProvider?.() }
+        const given = headersProvider?.()
+        if (isStrayPromise(given, 'wire: headersProvider')) {
+          throw new TypeError('wire: headersProvider must return the headers at once, not a promise: it may not be async')
+        }
+        const all = { ...headers, ...given }
+        refusePromises(all, 'wire: headers')
         try {
           const link = await this.#open(url, all)
           if (this.#closing !== null) return void link.close(1000)

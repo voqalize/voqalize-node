@@ -2,6 +2,7 @@ import { createHash, verify } from 'node:crypto'
 import type { Clock } from '../internal/clock.ts'
 import { idForLog } from '../internal/log-text.ts'
 import { log } from '../internal/logger.ts'
+import { isStrayPromise } from '../internal/promises.ts'
 import { pyStrip } from '../internal/py-space.ts'
 import { systemClock } from '../internal/system-clock.ts'
 import { isWholeNumber, readJson, TooDeepError } from '../wire/json.ts'
@@ -37,7 +38,7 @@ export function verifyTokenAt(
 ): Record<string, unknown> | null {
   // Exactly true: a caller without types may pass the text 'false'.
   if (options.allowUnverified === true) return {}
-  if (typeof token !== 'string' || token === '') return null
+  if (isStrayPromise(token, 'verifyToken: token') || typeof token !== 'string' || token === '') return null
   try {
     return check(/^bearer /i.test(token) ? pyStrip(token.slice(7)) : token, sessionId, options.publicKeys, clock)
   } catch (error) {
