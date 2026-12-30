@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { FakeClock } from '../../parity/runners/fake/clock.ts'
 import type { Connection } from '../../src/internal/connection.ts'
 import { SessionRunner } from '../../src/internal/runner.ts'
-import { MAX_BUFFERED_BYTES, SocketWriter } from '../../src/internal/writer.ts'
+import { SocketWriter } from '../../src/internal/writer.ts'
 import { errorText } from '../../src/internal/logger.ts'
 import { WireSerializer } from '../../src/wire/serializer.ts'
 import { RTVIFrame, SpeechChunkFrame, SpeechEndFrame, SpeechStartFrame, type Frame } from '../../src/wire/frames.ts'
@@ -71,7 +71,7 @@ test('a frame leaves in the same step in which it is sent', () => {
 })
 
 test('a socket gets at most 64 KiB, and more when it has room', async () => {
-  const { peer, runner, say } = open('ws', MAX_BUFFERED_BYTES / 4)
+  const { peer, runner, say } = open('ws', 16_384)
   for (let i = 0; i < 9; i++) say(`f${i}`)
   expect(peer.got).toEqual(['f0', 'f1', 'f2', 'f3'])
   await peer.take()
@@ -79,6 +79,16 @@ test('a socket gets at most 64 KiB, and more when it has room', async () => {
   while (peer.waiting.length > 0) await peer.take()
   expect(peer.got).toEqual(['f0', 'f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8'])
   expect(runner.outEmpty).toBe(true)
+})
+
+test('with 65,535 bytes in the socket one more frame goes in, and with 65,536 it waits', () => {
+  for (const [bytes, got] of [[65_535, ['a']], [65_536, []]] as const) {
+    const { peer, say } = open('ws')
+    peer.foreignBytes = bytes
+    say('a')
+    say('b')
+    expect(peer.got).toEqual(got)
+  }
 })
 
 test('a Channel gets one frame at a time', async () => {
@@ -123,7 +133,7 @@ test('a send that throws is one that failed', async () => {
 
 test('after stop nothing is written, and no timer is left', () => {
   const { peer, writer, clock, say } = open('ws')
-  peer.foreignBytes = MAX_BUFFERED_BYTES
+  peer.foreignBytes = 65_536
   say('a')
   writer.stop()
   peer.foreignBytes = 0
@@ -167,7 +177,7 @@ test('a send that fails is the end: nothing more is written', async () => {
 
 test('a socket full of bytes that are not ours is looked at again', () => {
   const { peer, clock, say } = open('ws')
-  peer.foreignBytes = MAX_BUFFERED_BYTES
+  peer.foreignBytes = 65_536
   say('a')
   expect(peer.got).toEqual([])
   peer.foreignBytes = 0

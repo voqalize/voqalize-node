@@ -12,7 +12,7 @@ import {
 } from '../../src/wire/frames.ts'
 import { WireSerializer } from '../../src/wire/serializer.ts'
 import { openCall, startAgent, startCortex, TestAdapter, untilTime } from '../support/agent.ts'
-import { advance, quiet, round, silentServer, socketServer, until, watch } from '../support/net.ts'
+import { advance, httpServer, quiet, round, silentServer, socketServer, until, watch } from '../support/net.ts'
 import { captureLogs } from '../support/session.ts'
 
 class Echo extends Brain {
@@ -54,6 +54,25 @@ test('asks the provider for a new header at every connection', async () => {
     { version: '1', cortexUrl: url, authorizationProvider: () => `Bearer t${++n}`, signal: stopping.signal },
     inner,
   )
+  await untilTime(inner.clock, () => seen.length >= 3)
+  stopping.abort()
+  await over
+  expect(seen.slice(0, 3)).toEqual(['Bearer t1', 'Bearer t2', 'Bearer t3'])
+})
+
+test('asks the provider again at every attempt, also while no attempt succeeds', async () => {
+  const { server, port } = await httpServer()
+  const seen: unknown[] = []
+  // Voqalize is not ready yet: no attempt succeeds, and none is final.
+  server.on('upgrade', (request, socket) => {
+    seen.push(request.headers.authorization)
+    socket.end('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\nContent-Length: 0\r\n\r\n')
+  })
+  const stopping = new AbortController()
+  let n = 0
+  const inner = internals()
+  const options = { version: '1', cortexUrl: `ws://127.0.0.1:${port}`, authorizationProvider: () => `Bearer t${++n}`, signal: stopping.signal }
+  const over = serveWith(() => new Echo(), options, inner)
   await untilTime(inner.clock, () => seen.length >= 3)
   stopping.abort()
   await over
@@ -213,6 +232,38 @@ test('a session flooded with control frames ends alone', async () => {
   await quiet()
   expect([over.state, brains[1]!.ended, release.mock.calls.length]).toEqual(['pending', 0, 1])
   release.mockRestore()
+})
+
+test('a session that failed sends nothing more, and serve waits for its onSessionEnd', async () => {
+  const cortex = await startCortex()
+  const gate = Promise.withResolvers<void>()
+  const events: string[] = []
+  class Late extends Echo {
+    override onFinalize(): Promise<void> {
+      return new Promise(() => {})
+    }
+    override async onSessionEnd(session: Session): Promise<void> {
+      session.sendRtvi('server-message', { late: true })
+      events.push('ending')
+      await gate.promise
+      events.push('ended')
+    }
+  }
+  const { over, stop, clock } = startAgent(cortex, { brain: () => new Late() })
+  const { voice, wire } = await openCall(cortex, 'bad')
+  const heard = watch(wire.recv())
+  await voice.send(new FinalizeFrame({ speechId: 1n, heardText: '' }))
+  await quiet()
+  for (let i = 0; i <= DEFAULT_PRIORITY_MAX; i++) await voice.send(new InterruptionFrame({ throughTurn: 1n }))
+  await untilTime(clock, () => events.length > 0)
+  await quiet()
+  expect(heard.state).toBe('pending')
+  stop()
+  await quiet()
+  expect([over.state, events]).toEqual(['pending', ['ending']])
+  gate.resolve()
+  await until(() => over.state === 'resolved')
+  expect(events).toEqual(['ending', 'ended'])
 })
 
 test('sessions take turns on the connection', async () => {
