@@ -29,7 +29,7 @@ The Go SDK (`voqalize/voqalize-go`) is useful for finding traps. It is not the r
 | `src/wire/` | frames, config, the codec; `gen/` is generated and committed |
 | `src/stage/`, `src/voice/`, `src/gemini/`, `src/openai/` | Stage's brain half, `VoiceCore`, the ready-made brains |
 | `src/conformance/`, `src/cli/` | the conformance kit and the `voqalize` command |
-| `parity/` | the bench: runners, `surface.yaml`, `differs.yaml`, `pins/`, cases not yet accepted upstream |
+| `parity/` | the bench: cases, Python's side, the judge, our runners, `surface.yaml`, `differs.yaml`, `pins/`. See its `AGENTS.md` |
 | `test/` | unit tests, named after the Python tests they port |
 | `doc/` | `progress.md` and one `phaseN-seams.md` per phase: who owns which file, and the internal interfaces |
 
