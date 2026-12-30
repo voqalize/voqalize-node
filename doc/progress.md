@@ -14,18 +14,24 @@ runtime dependency. A question that does not block goes under "Open for the owne
 
 ## Open for the owner
 
-Nothing.
+- `configure` or `cancelSpeech` called inside `onSessionEnd`: the call is over, so no answer can come. Python waits until its limit
+  runs out; Node does the same for now. Should it fail at once instead, so that the rest of `onSessionEnd` runs? Not blocking.
+- `stt.patience: 5.5`: the check accepts it, but the wire holds whole numbers, so `configure` fails only after 10 s, as in Python.
+  Refuse it at once with a `ConfigError`? Not blocking; Node does as Python for now.
+- One shape used by an action and an event, with a field that may be left out but not be null: `voqalize types` stops with an
+  error that says how to fix the schema. Python has no such case. Keep the error? Not blocking.
 
-## Phases
+- For information, a fault that Node shares with Python: a brain takes back a piece of speech, then begins another without ending
+  the first. When Voqalize never answers the cancel, the first never gets its end. Found by the timing checks. Not blocking.
 
-| Phase | What | State |
-|---|---|---|
-| 0 | Bench and skeleton | merged (#2, #1) |
-| 1 | Core: wire, token, turns, session, hosting, reference brain | in progress |
-| 2 | Stage, voice core, Gemini, OpenAI | not started |
-| 3 | Conformance kit, docs, trial ports, publishing | not started |
+## The gate of each phase
 
-Each phase ends with a gate run from a clean clone, separate verifiers, green CI, and a report to the owner.
+- **Phase 1.** Layers 2 and 3 same, apart from approved differences. All 17 scenarios pass against Node's reference brain under
+  the Python kit and the Go kit (published module v0.4.0). Timing checks (fast-check), socket checks (a peer that stops reading,
+  half-open, a redial with two sockets on one brain, overlapping turns) and load (100 calls, 99% of interruptions silent within
+  5 ms, memory back at its start) pass. Cases for issues 306 and 307, and for text taken back at an interruption.
+- **Phase 2.** Layers 4, 5 and 6 same, apart from approved differences. Layer 1 has nothing pending but the conformance kit.
+  Cases for issues 308 to 312. Real model keys only if the owner gives them; never commit one.
 
 ## Decisions
 
@@ -53,6 +59,20 @@ Each phase ends with a gate run from a clean clone, separate verifiers, green CI
      PEM text.
   5. From the brief's section 4: `AppEvents` infers its types; `modelStream` and `run` take a signal; `BrainServer` takes a
      factory and requires `expectAgent`; the actions example has a default case; `SessionSocket` is a public name.
+
+- 2026-12-30, owner. **Numbers and odd inputs: two more approved differences.**
+  1. How plain numbers look, equal in value: `2.0` is `2`, `-0` stays `-0`, and `voqalize types` writes `1.0` as `1`.
+  2. Node refuses these, which Python takes: a token whose JSON is UTF-16 or UTF-32; a public key marked for RSA-PSS; `true` for
+     a whole number in a wire frame; JSON nested thousands of levels deep; an app event with a whole number above 2^53, or with
+     `NaN` or an infinity in a field for decimals.
+  Conditions: a refusal never ends the process or touches another call. A refused app event is dropped and the call goes on; a
+  bad token or key refuses only that call. Each refusal logs a clear reason and the field's name, never the value. For a whole
+  number above 2^53 the message says to send long ids as text, and so do the docs of app events. Each input has a bench case or
+  a unit test. **Text the model reads stays Python's, except where JavaScript cannot tell 2.0 from 2** (phase 2).
+
+- 2026-12-30, lead. `attach` pings every accepted socket (20 s, 20 s timeout), or an idle call whose peer vanished would stay for
+  ever. A Python brain gets this from the server it runs under. `runSession` on a customer's own socket does not ping, as in
+  Python. The owner is told.
 
 ## Environment check (2026-12-30)
 
@@ -87,3 +107,5 @@ Node 26.15.1 (checksum verified), Go 1.27.5, uv with Python 3.12, 4 cores, 15 GB
 - For phase 1: the token cases of `brainjwt` use new keys each time, so they cannot have a checksum as they are. Give the
   generator fixed test keys.
 - For phase 2: many Stage specs are named after demos of made-up or real companies. Rename them before they come here.
+- 2026-12-30. Phase 0 merged. Phase 1 builders started on `p1/{wire,turns,session,hosting,reference}`, worktrees in
+  `/home/user/wt/p1-*`; they join in `claude/charming-shannon-l4wqls`, which goes to `main` after the gate.
