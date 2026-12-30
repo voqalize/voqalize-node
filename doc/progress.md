@@ -66,6 +66,10 @@ Each phase ends with a gate run from a clean clone, separate verifiers, green CI
   5. From the brief's section 4: `AppEvents` infers its types; `modelStream` and `run` take a signal; `BrainServer` takes a
      factory and requires `expectAgent`; the actions example has a default case; `SessionSocket` is a public name.
 
+- 2026-12-30, lead. `attach` pings every accepted socket (20 s, 20 s timeout), or an idle call whose peer vanished would stay for
+  ever. A Python brain gets this from the server it runs under. `runSession` on a customer's own socket does not ping, as in
+  Python. The owner is told.
+
 ## Environment check (2026-12-30)
 
 Node 26.15.1 (checksum verified), Go 1.27.5, uv with Python 3.12, 4 cores, 15 GB. Pushing works to both repos.
