@@ -90,15 +90,32 @@ test('a change to the settings after the call does not reach the wire, and times
   session.discardPending()
 })
 
-test('the end of the session ends every wait, and those that begin after it', async () => {
+test('the end of the session ends every wait', async () => {
   const { session, clock } = openSession()
   session.nextSpeechId()
   const waits = [session.configure({}), session.cancelSpeech(1)]
   session.discardPending()
-  waits.push(session.configure({}), session.cancelSpeech(1))
   for (const wait of waits) expect(await failure(wait)).toMatchObject({ name: 'AbortError' })
   expect(clock.nextDue()).toBeNull()
-  expect(lines.map((line) => line.level)).toEqual(['DEBUG', 'DEBUG', 'DEBUG', 'DEBUG'])
+  expect(lines.map((line) => line.level)).toEqual(['DEBUG', 'DEBUG'])
+})
+
+// Seen on 0.18.0: a request made in on_session_end is sent, and waits for its answer as any other.
+test('a request that begins as the session closes is sent, and waits for its own time', async () => {
+  const { session, sent, advance } = openSession()
+  session.nextSpeechId()
+  session.discardPending()
+  const waits = [session.configure({}), session.cancelSpeech(1)]
+  let over = 0
+  for (const wait of waits) wait.catch(() => over++)
+  expect(sent.map((f) => f.frame)).toEqual(['ConfigureFrame', 'SpeechCancelFrame'])
+  await advance(9_999)
+  expect(over).toBe(0)
+  await advance(1)
+  for (const wait of waits) expect(await failure(wait)).toMatchObject({ name: 'TimeoutError' })
+  const answered = session.configure({})
+  session.settleResponse(new ResponseFrame({ requestId: 2n }))
+  await answered
 })
 
 test('a failure that nobody waits for is logged, and does not end the process', async () => {
