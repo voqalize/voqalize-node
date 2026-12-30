@@ -134,3 +134,5 @@ Node 26.15.1 (checksum verified), Go 1.27.5, uv with Python 3.12, 4 cores, 15 GB
   fixed before phase 1 is merged.
 - 2026-12-30. All three crashes fixed and checked by the lead with the verifier's scripts. All five parts joined again on `phase-1`.
   Verifier `broken` still runs.
+- 2026-12-30. Verifier `broken` done: 148 changes on purpose, 27 unnoticed, no fault in the code. The missing tests are with hosting
+  (`src/`) and reference (bench and CI). Then: join, gate from a clean clone, one pull request per part, CI, merge.
