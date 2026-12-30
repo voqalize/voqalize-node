@@ -71,7 +71,7 @@ const send = (message: ToRunner): void => void process.send?.(message)
 
 process.on('message', (ask: 'measure' | 'stop') => {
   if (ask === 'stop') {
-    process.disconnect()
+    process.disconnect?.()
     server.close()
     return
   }
