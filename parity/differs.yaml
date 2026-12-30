@@ -8,7 +8,7 @@ layers:
   stage: {pending: 2, reason: "Stage arrives in phase 2"}
   contract: {pending: 2, reason: "the Gemini and OpenAI brains arrive in phase 2"}
   schemas: {pending: 2, reason: "its cases and format are decided in phase 2"}
-  calls: {pending: 1, reason: "whole calls need a session, which arrives in phase 1"}
+  calls: {pending: 3, part: own_kit, reason: "the conformance kit arrives in phase 3"}
 
 # Differences that touch many cases.
 rules:
