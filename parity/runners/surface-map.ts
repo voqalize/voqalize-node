@@ -1,5 +1,5 @@
 /**
- * Checks `parity/surface.yaml` against the public interface of Python (shared bench) and of Node
+ * Checks `parity/surface.yaml` against the public interface of Python (`generated/surface/python.json`) and of Node
  * (`parity/surface/node.json`), by the rules in doc/phase0-seams.md.
  *
  *   node parity/runners/surface-map.ts            check, and count the entries of each status
@@ -11,7 +11,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { isDeepStrictEqual, parseArgs } from 'node:util'
 import { isMap, isScalar, parseDocument, type Node } from 'yaml'
-import { REPO_ROOT, sharedPath } from './shared.ts'
+import { REPO_ROOT, generatedPath } from './bench.ts'
 import type { Surface, SurfaceItem } from './surface-lister.ts'
 
 export type PythonItem = Omit<SurfaceItem, 'stub'>
@@ -245,7 +245,7 @@ export const NODE_PATH = join(REPO_ROOT, 'parity', 'surface', 'node.json')
 if (import.meta.main) {
   const { values } = parseArgs({ options: { settle: { type: 'boolean', default: false } } })
   const node = JSON.parse(readFileSync(NODE_PATH, 'utf8')) as Surface
-  const python = JSON.parse(readFileSync(sharedPath('surface', 'python.json'), 'utf8')) as PythonSurface
+  const python = JSON.parse(readFileSync(generatedPath('surface', 'python.json'), 'utf8')) as PythonSurface
   let text = readFileSync(MAP_PATH, 'utf8')
   if (values.settle) {
     const result = settleMap(text, node)

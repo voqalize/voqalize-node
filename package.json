@@ -60,9 +60,8 @@
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "parity:fetch": "node parity/fetch-shared.ts",
+    "parity:generate": "make -C parity -j4 generate && make -C parity check",
     "parity:surface": "node parity/runners/surface.ts && node parity/runners/surface-map.ts",
-    "parity:python": "node parity/judge.ts --python",
     "parity:judge": "node parity/judge.ts",
     "parity": "npm run parity:surface && npm run parity:judge",
     "check:package": "npm run build && publint && scripts/check-package.sh"

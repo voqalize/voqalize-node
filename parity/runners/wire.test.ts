@@ -5,10 +5,10 @@ import { EnvelopeSchema } from '../../src/wire/gen/voqalize/frames/frames_pb.ts'
 import { throwawayCodec } from './fake/throwaway-codec.ts'
 import { fromHex, JsonObject, parseJson, stringifyJson, toHex, type Json } from './lossless.ts'
 import type { Frame, WireCodec } from './scripted/sdk.ts'
-import { sharedPath } from './shared.ts'
+import { generatedPath } from './bench.ts'
 import { readGolden, runWireCase, toFrame, wireResults, type WireCase } from './wire.ts'
 
-const text = readFileSync(sharedPath('golden', 'frames.json'), 'utf8')
+const text = readFileSync(generatedPath('golden', 'frames.json'), 'utf8')
 const golden = ((parseJson(text) as JsonObject).get('cases') as JsonObject[])
 const cases = readGolden(text)
 

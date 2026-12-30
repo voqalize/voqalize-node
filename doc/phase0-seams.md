@@ -1,14 +1,11 @@
 # Phase 0 seams: the bench
 
-What the three builders agree on. The shared formats are in `CONTRACT.md` of the shared bench.
+What the three builders agree on. The shared formats are in `parity/CONTRACT.md`.
 
 ## Folders
 
-`sdk/parity/` of voqalize/voqalize keeps the layout the Go repo's `parity/` has today: `CONTRACT.md`, `PIN`,
-`surface/python.json`, `golden/frames.json`, `cases/*.json`, `stage/{cases,specs,expected}/`, `contract/*.json`,
-`python/*.py`, `brains/python/`, `cmd/{report,relay}`. Python-made data from outside `parity/` goes in `corpora/<name>/`.
-Runners find it with `sharedPath()` from `parity/runners/shared.ts`. Until the move is pushed, set
-`VOQALIZE_SHARED=/path/to/voqalize-go/parity`.
+Everything is in `parity/`: see `parity/AGENTS.md`. Runners find the committed cases under `BENCH` and what Python wrote with
+`generatedPath()`, both from `parity/runners/bench.ts`.
 
 ## The judge's command line
 
@@ -17,7 +14,7 @@ report -lang node -overlay parity/differs.yaml -pins parity/pins -map parity/sur
        -surface parity/surface/node.json -results parity/results [-out parity/report.md]
 ```
 
-Shared inputs come from the judge's own folder. `-results` holds one file per layer, in the formats of `CONTRACT.md`:
+The cases come from the judge's own bench. `-results` holds one file per layer, in the formats of `CONTRACT.md`:
 
 | Layer | Name in the overlay | Result file |
 |---|---|---|
@@ -29,8 +26,8 @@ Shared inputs come from the judge's own folder. `-results` holds one file per la
 | 6 Tool schemas | `schemas` | `schemas.json` (format decided in phase 2) |
 | 7 Whole calls | `calls` | `calls.json` |
 
-Python's own results for the same layers are read from `-python-results` (default `<shared>/results/python/`), written
-by the scripts in `sdk/parity/python`.
+Python's own results for the same layers are read from `-python-results` (default `parity/generated/results/`), written
+by the scripts in `parity/python`.
 
 ## The overlay, `parity/differs.yaml`
 

@@ -2,5 +2,5 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": { "noEmit": true },
   "include": ["src", "test", "parity", "vitest.config.ts"],
-  "exclude": ["parity/.shared", "parity/results"]
+  "exclude": ["parity/.venv", "parity/results"]
 }

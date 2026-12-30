@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
-import { REPO_ROOT, RESULTS_DIR } from './shared.ts'
+import { REPO_ROOT, RESULTS_DIR } from './bench.ts'
 import { listCli, type CliCommand } from './surface-cli.ts'
 import { listSurface, renderSurface, SurfaceError, type Surface, type SurfaceItem } from './surface-lister.ts'
 

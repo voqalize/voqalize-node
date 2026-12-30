@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { join, sep } from 'node:path'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
-import { REPO_ROOT, RESULTS_DIR } from '../parity/runners/shared.ts'
+import { REPO_ROOT, RESULTS_DIR } from '../parity/runners/bench.ts'
 
 const { exports } = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8')) as {
   exports: Record<string, string | { types: string; default: string }>

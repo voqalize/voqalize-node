@@ -1,4 +1,4 @@
-# Where Node differs from Python on purpose, for the judge of the shared bench ("The overlay" in its CONTRACT.md).
+# Where Node differs from Python on purpose, for the judge ("The overlay" in CONTRACT.md).
 # The interface has its own file, surface.yaml. An entry needs the owner's yes, a reason and a pinned result in pins/.
 language: node
 source: "@voqalize/agent-sdk"

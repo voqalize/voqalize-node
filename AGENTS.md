@@ -16,7 +16,7 @@ The Go SDK (`voqalize/voqalize-go`) is useful for finding traps. It is not the r
 | Pin | What it fixes |
 |---|---|
 | `proto/PIN` | the tag that `proto/voqalize/frames/frames.proto` is an exact copy of. Never edit the proto by hand |
-| `parity/SHARED_PIN` | the commit of voqalize/voqalize whose `sdk/parity/` holds the shared cases and the judge |
+| `parity/PIN` | the Python package the bench runs against, from PyPI. `parity/generated.sha256` holds a checksum of all it writes |
 | `.node-version` | Node. Below 26.15.1, `JSON.parse` has a critical flaw (CVE-2026-143945) |
 
 ## Folders
@@ -40,7 +40,7 @@ npm ci
 npm run typecheck        # src, test and parity
 npm run build            # dist/, what is published
 npm test                 # vitest; npx vitest run test/x.test.ts for one file
-npm run parity:fetch     # the shared bench at SHARED_PIN -> parity/.shared/
+npm run parity:generate  # what Python does -> parity/generated/, not committed (needs uv). Before npm test
 npm run parity           # run every runner, then the judge (needs Go 1.26+)
 ```
 
@@ -49,15 +49,16 @@ no parameter properties, no decorators. Import with the `.ts` ending. No top-lev
 
 ## The bench
 
-A runner writes down **what happened**, never a verdict. One judge, in `sdk/parity/` of the parent repo, compares.
-The formats are in its `CONTRACT.md`, which is binding.
+A runner writes down **what happened**, never a verdict. One judge, in `parity/judge`, compares.
+The formats are in `parity/CONTRACT.md`, which is binding.
 
 - Python must pass a case first. If it does not, the case is wrong, unless it is a known Python bug.
 - An approved difference has a reason **and** a pinned result. A second change inside it still fails.
 - **A case that did not run is an error.** A layer with no Node runner yet is listed as pending, with its phase.
 - A name whose body still throws `notImplemented` is `pending` in `surface.yaml`. It cannot be marked done.
 - Read case files with the lossless reader: they hold 2^64-1, `-0.0`, `1e+16` and `NaN`.
-- Generated files are committed. CI fails if they change.
+- What Python writes is not committed: `parity/generated.sha256` has its checksums, and CI fails if one changes. The
+  generated files of our own (`src/wire/gen`, `parity/surface/node.json`) are committed, and CI fails if they change.
 - When you break something on purpose, a test must fail. If none does, add one.
 - Never weaken a case or a test to make Node pass. Fix the SDK, or ask the owner about a new difference.
 
@@ -103,5 +104,6 @@ the model reads is identical to Python, character for character.
 - No fallbacks or aliases for imagined older clients. This SDK has no old users.
 - **This repo is public.** No customer names, private links, keys or call contents. Log spoken text, tool
   arguments and event values at DEBUG only.
-- New shared cases belong in `sdk/parity/` of voqalize/voqalize. Keep them in `parity/cases/` until accepted.
+- All changes go in this repo. voqalize/voqalize and voqalize/voqalize-go are read, and get no pull requests from here.
+- Do not commit data that Python can produce. Bring the data of a phase when that phase starts.
 - Two runtime dependencies: `ws` and `@bufbuild/protobuf`. Ask before adding another.

@@ -5,8 +5,7 @@ reports/
 .stryker-tmp/
 *.tsbuildinfo
 *.tgz
-# The bench: fetched data and raw results are never committed.
-parity/.shared/
+# The bench: raw results are never committed.
 parity/results/
 parity/report.md
 .venv/

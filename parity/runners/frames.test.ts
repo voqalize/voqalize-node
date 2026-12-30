@@ -1,16 +1,17 @@
 import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import { throwawaySdk } from './fake/throwaway-sdk.ts'
 import { readCase, readCases, runCase, troubleIn, writeResults, type CaseResult, type FrameCase } from './frames.ts'
 import { JsonObject, parseJson, stringifyJson, toPlain, type Json } from './lossless.ts'
 import type { Sdk } from './scripted/sdk.ts'
-import { sharedPath } from './shared.ts'
+import { BENCH } from './bench.ts'
 
-const cases = readCases(sharedPath('cases'))
+const cases = readCases(join(BENCH, 'cases'))
 
 /** What each step of a case expects, in the shape of a result. */
 function expected(c: FrameCase): CaseResult {
-  const raw = parseJson(readFileSync(sharedPath('cases', `${c.name}.json`), 'utf8')) as JsonObject
+  const raw = parseJson(readFileSync(join(BENCH, 'cases', `${c.name}.json`), 'utf8')) as JsonObject
   return {
     name: c.name,
     steps: c.steps.map((step) => {

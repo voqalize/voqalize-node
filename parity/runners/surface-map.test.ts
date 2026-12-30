@@ -5,7 +5,7 @@ import { parse } from 'yaml'
 import { VOICE_THINKING } from '../../src/gemini/index.ts'
 import { POLICY } from '../../src/stage/index.ts'
 import { ToolChoice } from '../../src/voice/index.ts'
-import { REPO_ROOT, sharedPath } from './shared.ts'
+import { REPO_ROOT, generatedPath } from './bench.ts'
 import { listSurface, renderSurface, type Surface, type SurfaceItem } from './surface-lister.ts'
 import { checkMap, MAP_PATH, NODE_PATH, settleMap, type PythonItem, type PythonSurface } from './surface-map.ts'
 
@@ -168,21 +168,17 @@ test('settle marks what has landed and nothing else', () => {
   expect(settleMap(GOOD, node)).toEqual({ text: GOOD, settled: [] })
 })
 
-// The real map needs Python's list from the shared bench. Until SHARED_PIN says which bench, there may
-// be none on this machine; from then on, a bench that is not there fails.
-const noBenchYet = process.env['VOQALIZE_SHARED'] === undefined && !existsSync(join(REPO_ROOT, 'parity', 'SHARED_PIN'))
-
 describe('parity/surface.yaml', () => {
   const text = readFileSync(MAP_PATH, 'utf8')
   const map = parse(text) as { items: Record<string, { node?: string; status?: string }>; node_only: Record<string, unknown> }
 
-  test.skipIf(noBenchYet)('accounts for every public item of Python and of this package', () => {
-    const real = JSON.parse(readFileSync(sharedPath('surface', 'python.json'), 'utf8')) as PythonSurface
+  test('accounts for every public item of Python and of this package', () => {
+    const real = JSON.parse(readFileSync(generatedPath('surface', 'python.json'), 'utf8')) as PythonSurface
     expect(checkMap(text, real, JSON.parse(readFileSync(NODE_PATH, 'utf8')) as Surface).problems).toEqual([])
   })
 
-  test.skipIf(noBenchYet)('does not let one character of RETRY_TEXT change', () => {
-    const real = JSON.parse(readFileSync(sharedPath('surface', 'python.json'), 'utf8')) as PythonSurface
+  test('does not let one character of RETRY_TEXT change', () => {
+    const real = JSON.parse(readFileSync(generatedPath('surface', 'python.json'), 'utf8')) as PythonSurface
     const listed = JSON.parse(readFileSync(NODE_PATH, 'utf8')) as Surface
     const items = listed.items.map((each) =>
       each.id === 'voqalize/voice.RETRY_TEXT' ? { ...each, value: each.value!.replace('No function ran', 'no function ran') } : each)
@@ -212,9 +208,9 @@ describe('parity/surface.yaml', () => {
   // Python's list writes the class of an object into its value, `Policy(retries=0)`. Node's constants
   // are plain objects, or of a type from a model's own library, so the lister records no value for them,
   // and their entries say so in value_ok. This compares them instead, and each with value_ok must be here.
-  test.skipIf(noBenchYet)('compares by hand the constants whose value only Python can write', () => {
+  test('compares by hand the constants whose value only Python can write', () => {
     const { items } = JSON.parse(readFileSync(NODE_PATH, 'utf8')) as Surface
-    const real = JSON.parse(readFileSync(sharedPath('surface', 'python.json'), 'utf8')) as PythonSurface
+    const real = JSON.parse(readFileSync(generatedPath('surface', 'python.json'), 'utf8')) as PythonSurface
     const values = new Map(items.map((each) => [each.id, each.value]))
     const uncompared = real.items.filter((each) =>
       each.value !== undefined && ['constant', 'enum_value'].includes(each.kind)

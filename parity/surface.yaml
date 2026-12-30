@@ -1,4 +1,4 @@
-# Every public name of the Python SDK (surface/python.json of the shared bench), and where it is in Node.
+# Every public name of the Python SDK (generated/surface/python.json), and where it is in Node.
 # doc/phase0-seams.md has the rules. parity/runners/surface-map.test.ts checks them.
 #
 #   same, differs   it is there and it works

@@ -29,7 +29,7 @@ import { Gates, scriptedBrain, unknownActions } from './scripted/brain.ts'
 import { loadSdk, type Sdk } from './scripted/sdk.ts'
 import { startGuard } from './settle-guard.ts'
 import { SETTLE_RULE, Watch, type SettleRule } from './settle.ts'
-import { RESULTS_DIR, sharedPath } from './shared.ts'
+import { BENCH, RESULTS_DIR } from './bench.ts'
 
 // ─── Cases and results ────────────────────────────────────────────────────────
 
@@ -265,7 +265,7 @@ async function main(): Promise<number> {
   if (only !== undefined && values.out === undefined && values.show !== true) {
     throw new Error('--case needs --show or --out: parity/results/frames.json always holds every case')
   }
-  const cases = readCases(sharedPath('cases')).filter((c) => only === undefined || only.includes(c.name))
+  const cases = readCases(join(BENCH, 'cases')).filter((c) => only === undefined || only.includes(c.name))
   if (cases.length === 0) throw new Error('no such case')
   const sdk = await loadSdk()
 

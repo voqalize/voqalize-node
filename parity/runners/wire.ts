@@ -35,7 +35,7 @@ import {
 } from './lossless.ts'
 import { camel, camelKeys } from './scripted/brain.ts'
 import { loadSdk, type Capability, type Config, type Frame, type WireCodec } from './scripted/sdk.ts'
-import { RESULTS_DIR, sharedPath } from './shared.ts'
+import { RESULTS_DIR, generatedPath } from './bench.ts'
 
 // ─── The frames ───────────────────────────────────────────────────────────────
 
@@ -297,7 +297,7 @@ async function main(): Promise<number> {
   if (only !== undefined && values.out === undefined && values.show !== true) {
     throw new Error('--case needs --show or --out: parity/results/wire.json always holds every case')
   }
-  const cases = readGolden(readFileSync(sharedPath('golden', 'frames.json'), 'utf8')).filter(
+  const cases = readGolden(readFileSync(generatedPath('golden', 'frames.json'), 'utf8')).filter(
     (c) => only === undefined || only.includes(c.name),
   )
   if (cases.length === 0) throw new Error('no such case')

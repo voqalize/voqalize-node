@@ -4,17 +4,15 @@ The lead agent's memory. Someone new must be able to continue from this file and
 
 ## Now
 
-**Phase 0, bench and skeleton. All parts and the verifiers' findings are joined. Now: the gate from a clean clone, then the two pull requests.** Integration branch in both repos:
-`claude/charming-shannon-l4wqls`.
+**Phase 0, bench and skeleton. Waiting for the owner.** Everything is in this repo, by the owner's decision of 2026-12-30.
 
 | Part | Branch | Owns |
 |---|---|---|
-| Judge and data (joined) | voqalize/voqalize `claude/charming-shannon-l4wqls`; here `p0/judge` | `sdk/parity/` and its CI there; here `parity/SHARED_PIN`, `parity/fetch-shared.ts`, `parity/differs.yaml`, `parity/pins/`, `parity/judge.ts` |
-| Interface lister (joined) | `p0/surface` | `parity/runners/surface*`, `parity/surface.yaml`, `parity/surface/` |
-| Case runner (joined) | `p0/runner` | `parity/runners/{frames,wire,lossless,settle}*`, `parity/runners/{fake,scripted}/` |
+| Bench | `p0/bench`, a pull request of its own | `parity/{PIN,CONTRACT.md,AGENTS.md,Makefile,cases,stage,contract,python,judge}`, `parity/generated.sha256`, `.github/workflows/parity.yml` |
+| Skeleton, on top of it | `claude/charming-shannon-l4wqls`, voqalize-node#1 | everything else |
 
 Only the lead edits `package.json`, the lock file, the `tsconfig` files, `.github/`, `src/`, `AGENTS.md` and this file
-during step 2.
+while builders work.
 
 The shared agreements are in `doc/phase0-seams.md`.
 
@@ -76,3 +74,12 @@ Node 26.15.1 (checksum verified), Go 1.27.5, uv with Python 3.12, 4 cores, 15 GB
 - 2026-12-30. Two verifiers. Skeleton, clause by clause: 13 findings, all fixed or in the seams (the worst: `serve` had lost
   `authorizationProvider`). Judge, broken on purpose: 8 holes and 19 unnoticed changes, all closed (the worst: large numbers
   were compared as floats, which hides JavaScript's own rounding). No verdict on Go's results changed.
+- 2026-12-30, owner. **The bench lives here, and nowhere else.** voqalize/voqalize#317 was closed without merging. Data Python can
+  produce is generated from the PyPI package and held to checksums. Judged at the move: the generated files are byte for byte
+  those that were committed, and Go's results get the same verdicts, item by item.
+- Left out of the bench for now. Phase 1: the relay, the test brain and the data of `pyjson`, `brainjwt`, `app_events`,
+  `conformance`, `types`. Phase 2: the Stage specs with `stage_gen.py`, and `callguard`, `pyunicode`, `field_tags`, `tool_args`,
+  `tool_output`, `gemini_requests`, `openai_requests`, `stage`. `parity/CONTRACT.md` says where they are.
+- For phase 1: the token cases of `brainjwt` use new keys each time, so they cannot have a checksum as they are. Give the
+  generator fixed test keys.
+- For phase 2: many Stage specs are named after demos of made-up or real companies. Rename them before they come here.

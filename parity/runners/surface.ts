@@ -8,7 +8,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { REPO_ROOT } from './shared.ts'
+import { REPO_ROOT } from './bench.ts'
 import { listSurface, renderSurface, SurfaceError } from './surface-lister.ts'
 
 const { values } = parseArgs({ options: { check: { type: 'boolean' }, 'allow-missing': { type: 'boolean' } } })

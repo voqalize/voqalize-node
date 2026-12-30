@@ -1,8 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import * as fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
 import { compareCodePoints, fromHex, JsonNumber, JsonObject, parseJson, stringifyJson, toBigInt, toHex, toPlain } from './lossless.ts'
-import { sharedPath } from './shared.ts'
+import { BENCH, generatedPath } from './bench.ts'
 
 const oneLine = (text: string): string => stringifyJson(parseJson(text))
 
@@ -34,11 +35,11 @@ describe('reading and writing keeps', () => {
   })
 
   test('every shared case file, byte for byte', () => {
-    const golden = readFileSync(sharedPath('golden', 'frames.json'), 'utf8')
+    const golden = readFileSync(generatedPath('golden', 'frames.json'), 'utf8')
     // Python writes the file with indent=2, except that it keeps [] and {} on one line, as we do.
     expect(stringifyJson(parseJson(golden), { indent: 2 }) + '\n').toBe(golden)
 
-    const dir = sharedPath('cases')
+    const dir = join(BENCH, 'cases')
     const files = readdirSync(dir).filter((name) => name.endsWith('.json'))
     expect(files.length).toBeGreaterThan(40)
     for (const name of files) {

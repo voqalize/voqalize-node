@@ -25,7 +25,7 @@ export type SurfaceKind =
   | 'module' | 'class' | 'interface' | 'function' | 'method' | 'field' | 'attribute' | 'constant'
   | 'enum' | 'enum_value' | 'exception' | 'type' | 'cli_command' | 'cli_flag'
 
-/** One item of "Surface JSON" (`CONTRACT.md` of the shared bench), plus `stub`. */
+/** One item of "Surface JSON" (`CONTRACT.md`), plus `stub`. */
 export interface SurfaceItem {
   readonly id: string
   readonly kind: SurfaceKind
