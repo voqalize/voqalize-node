@@ -5917,7 +5917,7 @@
       "id": "voqalize/wire.MultiplexedWire",
       "kind": "class",
       "parent": "voqalize/wire",
-      "signature": "class (config: WireConfig, onReconnect?: OnReconnect | null | undefined) & (config: WireConfig, onReconnect: OnReconnect | null | undefined, internals: WireInternals)",
+      "signature": "class (_config: WireConfig, _onReconnect?: OnReconnect | null | undefined)",
       "stub": true
     },
     {
@@ -6328,7 +6328,7 @@
       "id": "voqalize/wire.Wire",
       "kind": "class",
       "parent": "voqalize/wire",
-      "signature": "class (config: WireConfig, onReconnect?: OnReconnect | null | undefined) & (config: WireConfig, onReconnect: OnReconnect | null | undefined, internals: WireInternals)",
+      "signature": "class (_config: WireConfig, _onReconnect?: OnReconnect | null | undefined)",
       "stub": true
     },
     {

@@ -172,7 +172,7 @@ describe('what is published', () => {
   /** Without what only a body can say, and with one spelling for a parameter that has a default:
    * `limit?: number` in the source is `limit?: number | undefined` once built. */
   const comparable = (items: readonly SurfaceItem[]) => items.map(({ stub: _, signature, ...rest }) => ({
-    ...rest, signature: signature.replace(/ \{\w+ = [^}]*\}/, '').replaceAll(/ \| undefined(?=[,)])/g, ''),
+    ...rest, signature: signature.replace(/ \{\w+ = (?:[^{}]|\{\})*\}/, '').replaceAll(/ \| undefined(?=[,)])/g, ''),
   }))
 
   test.each([['the fixture', fixture('basic')], ['this package', REPO_ROOT]])(

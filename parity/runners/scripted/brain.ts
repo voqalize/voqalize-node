@@ -14,7 +14,6 @@
 import { z } from 'zod'
 import { JsonNumber, JsonObject, stringifyJson, toPlain, type Json } from '../lossless.ts'
 import type {
-  AppEvents,
   Brain,
   Capability,
   Config,
@@ -148,10 +147,6 @@ export class Gates {
 
 // ─── The brain ────────────────────────────────────────────────────────────────
 
-type PageEvent =
-  | { event: 'quantity_set'; payload: { item_id: string; quantity: number } }
-  | { event: 'item_gone'; payload: { item_id: string } }
-
 /**
  * A brain that does what `script` (a case's `brain`) says. `log` receives every entry.
  */
@@ -161,7 +156,7 @@ export function scriptedBrain(sdk: Sdk, script: Json, log: (entry: string) => vo
     'show_item',
     z.strictObject({ item_id: z.string(), qty: z.int(), note: z.string().nullable().default(null) }),
   )
-  const events: AppEvents<PageEvent> = new sdk.AppEvents<PageEvent>(
+  const events = new sdk.AppEvents(
     sdk.defineEvent('quantity_set', z.strictObject({ item_id: z.string(), quantity: z.int() })),
     sdk.defineEvent('item_gone', z.strictObject({ item_id: z.string() })),
   )

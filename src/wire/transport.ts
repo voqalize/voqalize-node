@@ -35,11 +35,17 @@ export interface WireInternals {
  * it: `runSession`, `attach` and `serve` open their own.
  */
 export class Wire {
-  constructor(config: WireConfig, onReconnect?: OnReconnect | null)
-  /** @internal */
-  constructor(config: WireConfig, onReconnect: OnReconnect | null | undefined, internals: WireInternals)
-  constructor(_config: WireConfig, _onReconnect?: OnReconnect | null, _internals?: WireInternals) {
+  constructor(_config: WireConfig, _onReconnect?: OnReconnect | null) {
     notImplemented('Wire', 1)
+  }
+
+  /** The same with a clock and a dice of the caller's. @internal */
+  static withInternals(
+    _config: WireConfig,
+    _onReconnect: OnReconnect | null | undefined,
+    _internals: WireInternals,
+  ): Wire {
+    return notImplemented('Wire.withInternals', 1)
   }
 
   /** Connects. Resolves once connected, and rejects with `PermanentClose` if that can never work. */
@@ -68,11 +74,17 @@ export class Wire {
  * message starts with the 16 bytes that name its session. `serve` uses one.
  */
 export class MultiplexedWire {
-  constructor(config: WireConfig, onReconnect?: OnReconnect | null)
-  /** @internal */
-  constructor(config: WireConfig, onReconnect: OnReconnect | null | undefined, internals: WireInternals)
-  constructor(_config: WireConfig, _onReconnect?: OnReconnect | null, _internals?: WireInternals) {
+  constructor(_config: WireConfig, _onReconnect?: OnReconnect | null) {
     notImplemented('MultiplexedWire', 1)
+  }
+
+  /** The same with a clock and a dice of the caller's. @internal */
+  static withInternals(
+    _config: WireConfig,
+    _onReconnect: OnReconnect | null | undefined,
+    _internals: WireInternals,
+  ): MultiplexedWire {
+    return notImplemented('MultiplexedWire.withInternals', 1)
   }
 
   /** Connects. Resolves once connected, and rejects with `PermanentClose` if that can never work. */

@@ -27,6 +27,7 @@ import type {
   Turn,
   TurnStep,
 } from '../scripted/sdk.ts'
+import type { AppEvent } from '../../../src/app-events.ts'
 import type { Clock, Timer } from '../../../src/internal/clock.ts'
 import { throwawayCodec as codec } from './throwaway-codec.ts'
 
@@ -74,18 +75,18 @@ function checkConfig(c: Config): void {
 // ─── Speech, brain, actions, events ───────────────────────────────────────────
 
 class SpeechStart {
-  readonly type = 'speech_start'
+  readonly type = 'speechStart'
   speechId: number | null = null
 }
 class SpeechChunk {
-  readonly type = 'speech_chunk'
+  readonly type = 'speechChunk'
   readonly text: string
   constructor(text: string) {
     this.text = text
   }
 }
 class SpeechEnd {
-  readonly type = 'speech_end'
+  readonly type = 'speechEnd'
 }
 
 abstract class Brain {
@@ -107,36 +108,27 @@ abstract class Brain {
   onSessionEnd(_: Session): Promise<void> | void {}
 }
 
-interface Action extends ActionValue {
-  name: string
-  payload: unknown
-}
-interface Definition extends EventDefinition<never> {
-  name: string
-  schema: Schema
-}
-
 /** The schema's output, or null when the value does not fit. */
-function validate(schema: Schema, value: unknown): { value: unknown } | null {
+function validate(schema: { readonly '~standard': Pick<Schema['~standard'], 'validate'> }, value: unknown): { value: unknown } | null {
   const result = schema['~standard'].validate(value)
   if (result instanceof Promise) throw new TypeError('the schema must answer at once')
   return result.issues === undefined ? { value: result.value } : null
 }
 
-class AppEvents<E> {
-  #definitions: Definition[]
-  constructor(...definitions: EventDefinition<E>[]) {
-    this.#definitions = definitions as unknown as Definition[]
+class AppEvents {
+  #definitions: EventDefinition[]
+  constructor(...definitions: EventDefinition[]) {
+    this.#definitions = definitions
   }
-  parse(msg: RTVIMessage): E | null {
+  parse(msg: RTVIMessage): AppEvent | null {
     if (typeof msg.data !== 'object' || msg.data === null) return null
     const data = msg.data as Record<string, unknown>
     let event: unknown, payload: unknown
     if (msg.type === 'ui-event') ({ event, payload } = data)
     else if (msg.type === 'client-message') ({ t: event, d: payload } = data)
-    const definition = this.#definitions.find((d) => d.name === event)
+    const definition = this.#definitions.find((d) => d.event === event)
     const fits = definition && validate(definition.schema, payload ?? {})
-    return fits ? ({ event, payload: fits.value } as E) : null
+    return definition && fits ? { event: definition.event, payload: fits.value } : null
   }
 }
 
@@ -152,8 +144,8 @@ interface RunningTurn {
   cut: boolean
 }
 
-const isPriority = (f: Frame): boolean => ['SessionStartFrame', 'InterruptionFrame', 'CancelFrame'].includes(f.type)
-const isDroppable = (f: Frame): boolean => f.type === 'SpeechChunkFrame' || f.type === 'RTVIFrame'
+const isPriority = (f: Frame): boolean => ['SessionStartFrame', 'InterruptionFrame', 'CancelFrame'].includes(f.frame)
+const isDroppable = (f: Frame): boolean => f.frame === 'SpeechChunkFrame' || f.frame === 'RTVIFrame'
 
 class Lanes {
   priority: Frame[] = []
@@ -213,7 +205,7 @@ class ThrowawaySession implements Session {
   #endWithheld = new Set<number>()
   #generated = new Map<number, string>()
   #settled = new Map<number, Finalize>()
-  #answers = new Map<number, PromiseWithResolvers<Extract<Frame, { type: 'ResponseFrame' }>>>()
+  #answers = new Map<number, PromiseWithResolvers<Extract<Frame, { frame: 'ResponseFrame' }>>>()
   #finals = new Map<number, PromiseWithResolvers<Finalize>>()
 
   constructor(socket: SessionSocket, options: RunSessionOptions, clock: Clock) {
@@ -230,7 +222,7 @@ class ThrowawaySession implements Session {
       )
     this.#in = new Lanes(options.queueSize ?? 256, drop('inbound', 'consumer'))
     this.#out = new Lanes(options.queueSize ?? 256, drop('outbound', 'wire'))
-    this.#brain = options.brain({ agentId: null }) as Brain
+    this.#brain = options.brain({ agentId: null }) as unknown as Brain
   }
 
   run(): Promise<void> {
@@ -253,7 +245,7 @@ class ThrowawaySession implements Session {
       return
     }
     if (frame === null || this.#closed) return
-    if (frame.type === 'ResponseFrame') {
+    if (frame.frame === 'ResponseFrame') {
       this.#answers.get(Number(frame.requestId))?.resolve(frame)
       return
     }
@@ -289,7 +281,7 @@ class ThrowawaySession implements Session {
       } catch {
         // the brain's own error; the session goes on
       }
-      if (frame.type === 'EndFrame' || frame.type === 'CancelFrame') return this.#close()
+      if (frame.frame === 'EndFrame' || frame.frame === 'CancelFrame') return this.#close()
     }
   }
 
@@ -302,8 +294,8 @@ class ThrowawaySession implements Session {
   }
 
   async #handle(f: Frame): Promise<void> {
-    if (!this.#started && !['SessionStartFrame', 'EndFrame', 'CancelFrame'].includes(f.type)) return
-    switch (f.type) {
+    if (!this.#started && !['SessionStartFrame', 'EndFrame', 'CancelFrame'].includes(f.frame)) return
+    switch (f.frame) {
       case 'SessionStartFrame':
         return this.#start(f)
       case 'UserMessageFrame':
@@ -330,7 +322,7 @@ class ThrowawaySession implements Session {
       }
       case 'RTVIFrame':
         this.#starts.push(() => {
-          this.#hook(() => this.#brain.onRtvi(this, { type: f.rtviType, data: f.data, id: f.id })).catch(() => {})
+          this.#hook(() => this.#brain.onRtvi(this, { type: f.type, data: f.data, id: f.id })).catch(() => {})
         })
         return
       case 'ErrorFrame':
@@ -338,7 +330,7 @@ class ThrowawaySession implements Session {
     }
   }
 
-  async #start(f: Extract<Frame, { type: 'SessionStartFrame' }>): Promise<void> {
+  async #start(f: Extract<Frame, { frame: 'SessionStartFrame' }>): Promise<void> {
     this.init = toPlain(parseJson(f.initJson)) as Record<string, unknown>
     this.initJson = f.initJson
     this.capabilities = f.capabilities
@@ -346,7 +338,7 @@ class ThrowawaySession implements Session {
     this.#started = true
     this.#began.set(Number(f.turnId), this.#clock.now())
     const refuse = (code: ErrorCode, message: string): void => {
-      this.#emit({ type: 'ErrorFrame', code, message, fatal: true })
+      this.#emit({ frame: 'ErrorFrame', code, message, fatal: true })
       this.end()
     }
     if (f.wireVersion !== WIRE_VERSION) {
@@ -430,21 +422,21 @@ class ThrowawaySession implements Session {
   #speak(turnId: number, unit: number | null, event: Speech): number | null {
     const closed = unit !== null && this.#isClosed(unit)
     switch (event.type) {
-      case 'speech_start': {
+      case 'speechStart': {
         if (unit !== null && !closed) throw failure('WireError', 'SpeechStart inside an open speech unit')
         const speechId = ++this.#speechSeq
         ;(event as SpeechStart).speechId = speechId
         this.#open.add(speechId)
         this.#generated.set(speechId, '')
-        this.#emit({ type: 'SpeechStartFrame', speechId: BigInt(speechId), turnId: BigInt(turnId) })
+        this.#emit({ frame: 'SpeechStartFrame', speechId: BigInt(speechId), turnId: BigInt(turnId) })
         return speechId
       }
-      case 'speech_chunk': {
+      case 'speechChunk': {
         if (unit === null) throw failure('WireError', 'SpeechChunk outside a speech unit')
         const { text } = event as SpeechChunk
         if (text !== '' && !closed) {
           this.#generated.set(unit, this.#generated.get(unit) + text)
-          this.#emit({ type: 'SpeechChunkFrame', speechId: BigInt(unit), text })
+          this.#emit({ frame: 'SpeechChunkFrame', speechId: BigInt(unit), text })
         }
         return unit
       }
@@ -458,7 +450,7 @@ class ThrowawaySession implements Session {
   #isClosed = (unit: number): boolean => this.#cancelled.has(unit) || !this.#open.has(unit)
 
   #closeUnit(unit: number): void {
-    if (!this.#isClosed(unit)) this.#emit({ type: 'SpeechEndFrame', speechId: BigInt(unit) })
+    if (!this.#isClosed(unit)) this.#emit({ frame: 'SpeechEndFrame', speechId: BigInt(unit) })
     else if (this.#open.has(unit)) this.#endWithheld.add(unit)
   }
 
@@ -481,11 +473,11 @@ class ThrowawaySession implements Session {
   }
 
   dispatch(action: ActionValue): void {
-    const { name, payload } = action as Action
-    this.sendRtvi('ui-command', { command: name, payload })
+    const { command, payload } = action
+    this.sendRtvi('ui-command', { command, payload })
   }
 
-  sendRtvi(type: RTVIType, data: unknown = null, options: { id?: string | undefined } = {}): void {
+  sendRtvi(type: RTVIType, data: unknown = null, options: { id?: string | null | undefined } = {}): void {
     if (!TO_APP.includes(type)) {
       const sendable = [...TO_APP].sort().map((t) => `'${t}'`)
       throw failure(
@@ -494,13 +486,13 @@ class ThrowawaySession implements Session {
       )
     }
     const turn = currentTurn.getStore()
-    this.#emit({ type: 'RTVIFrame', rtviType: type, data, id: options.id ?? null, turnId: turn === undefined ? null : BigInt(turn) })
+    this.#emit({ frame: 'RTVIFrame', type, data, id: options.id ?? null, turnId: turn === undefined ? null : BigInt(turn) })
   }
 
   end(): void {
     if (this.#ended) return
     this.#ended = true
-    this.#emit({ type: 'EndFrame' })
+    this.#emit({ frame: 'EndFrame' })
   }
 
   async configure(config: Config): Promise<void> {
@@ -510,9 +502,9 @@ class ThrowawaySession implements Session {
     if (config.redial?.enabled === true && !this.canRedial) throw unsupported('configure', 'redial')
     if (config.late != null && !this.canLate) throw unsupported('configure', 'late')
     const requestId = ++this.#requestSeq
-    const answer = Promise.withResolvers<Extract<Frame, { type: 'ResponseFrame' }>>()
+    const answer = Promise.withResolvers<Extract<Frame, { frame: 'ResponseFrame' }>>()
     this.#answers.set(requestId, answer)
-    this.#emit({ type: 'ConfigureFrame', requestId: BigInt(requestId), config })
+    this.#emit({ frame: 'ConfigureFrame', requestId: BigInt(requestId), config })
     const late = failure('TimeoutError', 'configure: Voqalize did not answer within 10s, so whether it applied is unknown')
     try {
       const response = await this.#within(answer.promise, late)
@@ -533,19 +525,19 @@ class ThrowawaySession implements Session {
     const final = this.#finals.getOrInsertComputed(id, () => Promise.withResolvers<Finalize>())
     if (!this.#cancelled.has(id)) {
       this.#cancelled.add(id)
-      this.#emit({ type: 'SpeechCancelFrame', speechId: BigInt(id) })
+      this.#emit({ frame: 'SpeechCancelFrame', speechId: BigInt(id) })
     }
     const late = failure('TimeoutError', `cancel_speech: Voqalize did not finalize speech ${id} within 10s`)
     try {
       return await this.#within(final.promise, late)
     } catch (error) {
       this.#cancelled.delete(id)
-      if (this.#endWithheld.delete(id)) this.#emit({ type: 'SpeechEndFrame', speechId: BigInt(id) })
+      if (this.#endWithheld.delete(id)) this.#emit({ frame: 'SpeechEndFrame', speechId: BigInt(id) })
       throw error
     }
   }
 
-  reportStep(step: TurnStep, options: { turnId?: number | undefined } = {}): void {
+  reportStep(step: TurnStep, options: { turnId?: number | null | undefined } = {}): void {
     if (!this.canReportSteps) throw unsupported('report_step', 'turn_steps')
     const turn = options.turnId ?? currentTurn.getStore()
     if (turn === undefined) {
@@ -555,7 +547,7 @@ class ThrowawaySession implements Session {
     }
     const sinceStart = Math.round(this.#clock.now() - (this.#began.get(turn) ?? 0))
     this.#emit({
-      type: 'TurnStepFrame',
+      frame: 'TurnStepFrame',
       turnId: BigInt(turn),
       kind: step.kind,
       name: step.name,
@@ -609,13 +601,17 @@ export const throwawaySdk: Sdk = {
   SpeechStart,
   SpeechChunk,
   SpeechEnd,
-  defineAction: (name, schema) => (fields) => {
-    const fits = validate(schema, fields)
-    if (fits === null) throw new TypeError(`${name}: the fields do not fit the schema`)
-    return { type: 'action', name, payload: fits.value } as Action
-  },
-  defineEvent: (name, schema) => ({ type: 'event_definition', name, schema }) as never,
-  AppEvents,
+  defineAction: (command, schema) =>
+    Object.assign(
+      (fields: unknown): ActionValue => {
+        const fits = validate(schema, fields)
+        if (fits === null) throw new TypeError(`${command}: the fields do not fit the schema`)
+        return { type: 'action', command, payload: fits.value as Record<string, unknown> }
+      },
+      { command, schema },
+    ),
+  defineEvent: (event, schema) => ({ type: 'eventDefinition', event, schema }),
+  AppEvents: AppEvents as unknown as Sdk['AppEvents'],
   runSession: async (socket: SessionSocket, options: RunSessionOptions, { clock }: SessionInternals) =>
     new ThrowawaySession(socket, options, clock).run(),
   codec,

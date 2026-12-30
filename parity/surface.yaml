@@ -778,7 +778,7 @@ items:
   voqalize.sdk.openai.OpenAIBrain: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain}
   voqalize.sdk.openai.OpenAIBrain._answer_now_request: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain.answerNowRequest}
   voqalize.sdk.openai.OpenAIBrain._call_name: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain.callName}
-  voqalize.sdk.openai.OpenAIBrain._model_stream: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain.modelStream}
+  voqalize.sdk.openai.OpenAIBrain._model_stream: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain.modelStream, reason: "takes the turn's signal as well, to stop the model"}
   voqalize.sdk.openai.OpenAIBrain._new_model_turn: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain.newModelTurn}
   voqalize.sdk.openai.OpenAIBrain._new_results_turn: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain.newResultsTurn}
   voqalize.sdk.openai.OpenAIBrain._new_text_part: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain.newTextPart}

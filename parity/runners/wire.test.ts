@@ -103,13 +103,13 @@ describe('the runner keeps what the codec did', () => {
   })
   test('a decode that throws is a result, and null from the lenient one is too', () => {
     const { entry } = runWireCase(codec({ decode: refuse, decodeLenient: () => null }), one({ lenient: true }))
-    expect(stringifyJson(entry)).toBe('{"name":"x","hex":"' + toHex(throwawayCodec.encode({ type: 'EndFrame' })) + '","error":"Error: no","decoded_lenient":null}')
+    expect(stringifyJson(entry)).toBe('{"name":"x","hex":"' + toHex(throwawayCodec.encode({ frame: 'EndFrame' })) + '","error":"Error: no","decoded_lenient":null}')
   })
   test('64-bit ids keep every digit both ways, and a forgotten field is not made up', () => {
     const big = 2n ** 64n - 1n
     const fields = parseJson(`{"speech_id": ${big}}`) as JsonObject
-    expect(toFrame('SpeechEndFrame', fields)).toEqual({ type: 'SpeechEndFrame', speechId: big })
-    const rounded = codec({ decode: () => ({ type: 'SpeechStartFrame', speechId: big }) as Frame })
+    expect(toFrame('SpeechEndFrame', fields)).toEqual({ frame: 'SpeechEndFrame', speechId: big })
+    const rounded = codec({ decode: () => ({ frame: 'SpeechStartFrame', speechId: big }) as Frame })
     const { entry } = runWireCase(rounded, one({ decodeOnly: true }))
     expect(stringifyJson(entry.get('decoded')!)).toBe(`{"speech_id":${big}}`)
   })

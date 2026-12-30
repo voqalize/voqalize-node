@@ -54,7 +54,7 @@ const NO: FieldSpec = ['plain', false]
 const NONE: FieldSpec = ['plain', null]
 
 /** Every frame, with Python's field names. */
-const FRAMES: { [T in Frame['type']]: Readonly<Record<string, FieldSpec>> } = {
+const FRAMES: { [T in Frame['frame']]: Readonly<Record<string, FieldSpec>> } = {
   SessionStartFrame: {
     session_id: TEXT,
     turn_id: ID,
@@ -97,11 +97,7 @@ const CONFIG = {
   late: ['enabled', 'after_ms', 'text'],
 } as const
 
-/** The SDK's name of a field. `type` is the frame's own tag, so the RTVI type has another name. */
-const sdkName = (frame: string, field: string): string =>
-  frame === 'RTVIFrame' && field === 'type' ? 'rtviType' : camel(field)
-
-const isFrameType = (name: string): name is Frame['type'] => Object.hasOwn(FRAMES, name)
+const isFrameType = (name: string): name is Frame['frame'] => Object.hasOwn(FRAMES, name)
 
 // ─── In: a case's constructor arguments to a frame object ─────────────────────
 
@@ -137,13 +133,13 @@ export function toFrame(type: string, fields: JsonObject): Frame {
   const unknown = fields.entries.map(([key]) => key).filter((key) => !Object.hasOwn(specs, key))
   if (unknown.length > 0) throw new Error(`${type} has no field ${unknown.join(', ')}`)
 
-  const frame: Record<string, unknown> = { type }
+  const frame: Record<string, unknown> = { frame: type }
   for (const [field, [kind, otherwise]] of Object.entries(specs)) {
     const json = fields.get(field)
-    frame[sdkName(type, field)] = json === undefined ? otherwise : json === null ? null : read(kind, json)
+    frame[camel(field)] = json === undefined ? otherwise : json === null ? null : read(kind, json)
   }
   if (type === 'SessionStartFrame') frame['initJson'] = '' // encode writes `init`
-  return frame as Frame
+  return frame as unknown as Frame
 }
 
 function read(kind: Kind, json: Json): unknown {
@@ -168,8 +164,8 @@ function read(kind: Kind, json: Json): unknown {
 export function fromFrame(frame: Frame): JsonObject {
   const values = frame as unknown as Record<string, unknown>
   const entries: [string, Json][] = []
-  for (const [field, [kind]] of Object.entries(FRAMES[frame.type])) {
-    const value = values[sdkName(frame.type, field)]
+  for (const [field, [kind]] of Object.entries(FRAMES[frame.frame])) {
+    const value = values[camel(field)]
     if (value === undefined) continue
     entries.push([field, value === null ? null : write(kind, value)])
   }

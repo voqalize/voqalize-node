@@ -38,7 +38,7 @@ const only = <T extends object>(fields: { [K in keyof T]: T[K] | null | undefine
   Object.fromEntries(Object.entries(fields).filter(([, v]) => present(v))) as T
 
 function body(f: Frame): Body {
-  switch (f.type) {
+  switch (f.frame) {
     case 'SessionStartFrame':
       return {
         case: 'sessionStart',
@@ -77,7 +77,7 @@ function body(f: Frame): Body {
     case 'SpeechCancelFrame':
       return { case: 'speechCancel', value: { speechId: f.speechId } }
     case 'TurnStepFrame': {
-      const { type: _, counts, firstOutputMs, ...rest } = f
+      const { frame: _, counts, firstOutputMs, ...rest } = f
       const sorted = Object.entries(counts).sort(([a], [b]) => compareCodePoints(a, b))
       return { case: 'turnStep', value: { ...rest, ...only({ firstOutputMs }), counts: Object.fromEntries(sorted) } }
     }
@@ -87,7 +87,7 @@ function body(f: Frame): Body {
       return {
         case: 'rtvi',
         value: {
-          type: rtviTypes.toNumber.get(f.rtviType)!,
+          type: rtviTypes.toNumber.get(f.type)!,
           data: JSON.stringify(f.data),
           ...only({ id: f.id, turnId: f.turnId }),
         },
@@ -148,7 +148,7 @@ function decode(data: Uint8Array): Frame | null {
       return null
     case 'sessionStart':
       return {
-        type: 'SessionStartFrame',
+        frame: 'SessionStartFrame',
         sessionId: b.value.sessionId,
         turnId: b.value.turnId,
         init: b.value.init === '' ? {} : readJson(b.value.init),
@@ -157,49 +157,49 @@ function decode(data: Uint8Array): Frame | null {
         capabilities: new Set(b.value.capabilities.map((c) => capabilities.toName.get(c)).filter(present)),
       }
     case 'userMessage':
-      return { type: 'UserMessageFrame', turnId: b.value.turnId, text: b.value.text, language: b.value.languageTag }
+      return { frame: 'UserMessageFrame', turnId: b.value.turnId, text: b.value.text, language: b.value.languageTag }
     case 'userIdle':
-      return { type: 'UserIdleFrame', turnId: b.value.turnId, level: b.value.level, idleMs: b.value.idleMs }
+      return { frame: 'UserIdleFrame', turnId: b.value.turnId, level: b.value.level, idleMs: b.value.idleMs }
     case 'interruption':
-      return { type: 'InterruptionFrame', throughTurn: b.value.throughTurn }
+      return { frame: 'InterruptionFrame', throughTurn: b.value.throughTurn }
     case 'finalize':
-      return { type: 'FinalizeFrame', speechId: b.value.speechId, heardText: b.value.heardText }
+      return { frame: 'FinalizeFrame', speechId: b.value.speechId, heardText: b.value.heardText }
     case 'response':
       return {
-        type: 'ResponseFrame',
+        frame: 'ResponseFrame',
         requestId: b.value.requestId,
         accepted: b.value.status === pb.Status.ACCEPTED,
         detail: b.value.detail,
         code: b.value.code === 0 ? null : (codes.toName.get(b.value.code) ?? 'unknown'),
       }
     case 'speechStart':
-      return { type: 'SpeechStartFrame', speechId: b.value.speechId, turnId: b.value.turnId }
+      return { frame: 'SpeechStartFrame', speechId: b.value.speechId, turnId: b.value.turnId }
     case 'speechChunk':
-      return { type: 'SpeechChunkFrame', speechId: b.value.speechId, text: b.value.text }
+      return { frame: 'SpeechChunkFrame', speechId: b.value.speechId, text: b.value.text }
     case 'speechEnd':
-      return { type: 'SpeechEndFrame', speechId: b.value.speechId }
+      return { frame: 'SpeechEndFrame', speechId: b.value.speechId }
     case 'speechCancel':
-      return { type: 'SpeechCancelFrame', speechId: b.value.speechId }
+      return { frame: 'SpeechCancelFrame', speechId: b.value.speechId }
     case 'turnStep': {
       const { turnId, kind, name, provider, startMs, durationMs, firstOutputMs, counts } = b.value
       const step = { turnId, kind, name, provider, startMs, durationMs, firstOutputMs: firstOutputMs ?? null, counts }
-      return { type: 'TurnStepFrame', ...step }
+      return { frame: 'TurnStepFrame', ...step }
     }
     case 'request':
       if (b.value.op.case === undefined) throw new Error('a request with no op')
-      return { type: 'ConfigureFrame', requestId: b.value.requestId, config: readConfig(b.value.op.value) }
+      return { frame: 'ConfigureFrame', requestId: b.value.requestId, config: readConfig(b.value.op.value) }
     case 'rtvi': {
       const type = rtviTypes.toName.get(b.value.type)
       if (type === undefined) throw new Error(`unknown RTVI type ${b.value.type}`)
       const { data: text, id, turnId } = b.value
-      return { type: 'RTVIFrame', rtviType: type, data: text === '' ? null : readJson(text), id: id ?? null, turnId: turnId ?? null }
+      return { frame: 'RTVIFrame', type, data: text === '' ? null : readJson(text), id: id ?? null, turnId: turnId ?? null }
     }
     case 'end':
-      return { type: 'EndFrame' }
+      return { frame: 'EndFrame' }
     case 'cancel':
-      return { type: 'CancelFrame', reason: b.value.reason || null }
+      return { frame: 'CancelFrame', reason: b.value.reason || null }
     case 'error':
-      return { type: 'ErrorFrame', code: codes.toName.get(b.value.code) ?? 'unknown', message: b.value.message, fatal: b.value.fatal }
+      return { frame: 'ErrorFrame', code: codes.toName.get(b.value.code) ?? 'unknown', message: b.value.message, fatal: b.value.fatal }
   }
 }
 
