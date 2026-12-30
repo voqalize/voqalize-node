@@ -5,9 +5,7 @@
 import { ConfigError } from '../errors.ts'
 import { PATIENCE_MAX, PATIENCE_MIN, type Config } from '../wire/config.ts'
 import { pyRepr } from './py-repr.ts'
-
-/** What Python's `str.strip()` removes. JavaScript's `trim()` and `\s` take other characters. */
-const BLANK = /^[\t-\r\x1c-\x20\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]*$/
+import { pyStrip } from './py-space.ts'
 
 /** Every section and its settings. A name that is not here is a typing error, or not offered. */
 const SETTINGS: { readonly [Section in keyof Config]-?: readonly (keyof NonNullable<Config[Section]>)[] } = {
@@ -30,7 +28,7 @@ function checkNames(where: string, value: object, known: readonly string[]): voi
 function checkNamed(where: string, value: string | null | undefined): void {
   if (value == null) return
   if (typeof value !== 'string') throw new TypeError(`${where} must be a string`)
-  if (BLANK.test(value)) {
+  if (pyStrip(value) === '') {
     throw new ConfigError(
       `${where} is an empty string. Leave it as None to keep the current setting, or name one.`,
     )
