@@ -59,6 +59,7 @@ frames:
   interruption_queued_speech: {reason: "on an interruption, queued text of the turns it cut is thrown away. It still counts as generated"}
   lane_outbound_drop_speech: {reason: "text that a full queue dropped does not count as generated (issue 307)"}
   session_start_fields: {reason: "a JavaScript number rounds whole numbers beyond 2^53; initJson keeps the exact text"}
+  session_end_still_sends: {reason: "after an End or a Cancel, runSession returns when closing is complete; Python waits for the next event of the socket"}
   teardown_close_during_session_end: {reason: "runSession returns only after onSessionEnd has finished (issue 306)"}
 stage: {}
 contract: {}
