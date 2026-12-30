@@ -136,3 +136,6 @@ Node 26.15.1 (checksum verified), Go 1.27.5, uv with Python 3.12, 4 cores, 15 GB
   Verifier `broken` still runs.
 - 2026-12-30. Verifier `broken` done: 148 changes on purpose, 27 unnoticed, no fault in the code. The missing tests are with hosting
   (`src/`) and reference (bench and CI). Then: join, gate from a clean clone, one pull request per part, CI, merge.
+- 2026-12-30. Hosting's missing tests are joined. A test of the 2,000-level limit failed at random: vitest's own `toEqual` used up
+  the stack, not the SDK. Deep trees are now compared with `test/support/flat.ts`. Waiting for: bench and CI gaps (reference), and
+  the owner's answer to the two questions that hold the merge.
