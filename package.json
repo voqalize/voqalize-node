@@ -66,6 +66,7 @@
     "parity:calls": "make -C parity .venv/.installed && node parity/runners/calls.ts",
     "parity:judge": "node parity/runners/wire.ts && node parity/runners/frames.ts && node parity/judge.ts",
     "parity": "npm run parity:surface && npm run parity:calls && npm run parity:judge",
+    "mutation": "stryker run scripts/mutation/stryker.config.json",
     "check:package": "npm run build && publint && scripts/check-package.sh"
   },
   "dependencies": {
