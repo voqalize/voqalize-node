@@ -16,28 +16,6 @@ runtime dependency. A question that does not block goes under "Open for the owne
 
 - `configure` or `cancelSpeech` called inside `onSessionEnd`: the call is over, so no answer can come. Python waits until its limit
   runs out; Node does the same for now. Should it fail at once instead, so that the rest of `onSessionEnd` runs? Not blocking.
-- `2.0` in the app's JSON is `2` in JavaScript; Python keeps `2.0`. Equal in value, and it cannot be told apart. Found in
-  `app_events_lax_numbers`. Asked on 2026-12-30: approve as part of difference 4 (numbers)? The same in `voqalize types`: a literal
-  `1.0` is written `1`, the same type in TypeScript. Blocks the gate of phase 1, not the work.
-
-## Phases
-
-| Phase | What | State |
-|---|---|---|
-| 0 | Bench and skeleton | merged (#2, #1) |
-| 1 | Core: wire, token, turns, session, hosting, reference brain | in progress |
-| 2 | Stage, voice core, Gemini, OpenAI | not started |
-| 3 | Conformance kit, docs, trial ports, publishing | not started |
-
-Each phase ends with a gate run from a clean clone, separate verifiers, green CI, and a report to the owner.
-
-- Inputs that Python takes and Node refuses (all run on 0.18.0; none is sent by Voqalize): a token whose JSON is UTF-16 or
-  UTF-32; a public key marked for RSA-PSS only; `true` for a whole number in a wire frame. And JSON nested deeper than about
-  2,500 levels, where Python stops at 9,993. Asked on 2026-12-30: accept all? Blocks the gate of phase 1, not the work.
-
-- Numbers in an app event, beside Python's real parser: with zod, a whole number past 2^53 (`z.int()`) and `NaN` or an infinity
-  in a field for decimals (`z.number()`) refuse the event, where Python takes it; `-0` stays `-0`, where Python gives 0. Pinned by count in
-  `test/app-events-table.test.ts`. Asked on 2026-12-30: accept? Blocks the gate of phase 1, not the work.
 - `stt.patience: 5.5`: the check accepts it, but the wire holds whole numbers, so `configure` fails only after 10 s, as in Python.
   Refuse it at once with a `ConfigError`? Not blocking; Node does as Python for now.
 - One shape used by an action and an event, with a field that may be left out but not be null: `voqalize types` stops with an
@@ -81,6 +59,16 @@ Each phase ends with a gate run from a clean clone, separate verifiers, green CI
      PEM text.
   5. From the brief's section 4: `AppEvents` infers its types; `modelStream` and `run` take a signal; `BrainServer` takes a
      factory and requires `expectAgent`; the actions example has a default case; `SessionSocket` is a public name.
+
+- 2026-12-30, owner. **Numbers and odd inputs: two more approved differences.**
+  1. How plain numbers look, equal in value: `2.0` is `2`, `-0` stays `-0`, and `voqalize types` writes `1.0` as `1`.
+  2. Node refuses these, which Python takes: a token whose JSON is UTF-16 or UTF-32; a public key marked for RSA-PSS; `true` for
+     a whole number in a wire frame; JSON nested thousands of levels deep; an app event with a whole number above 2^53, or with
+     `NaN` or an infinity in a field for decimals.
+  Conditions: a refusal never ends the process or touches another call. A refused app event is dropped and the call goes on; a
+  bad token or key refuses only that call. Each refusal logs a clear reason and the field's name, never the value. For a whole
+  number above 2^53 the message says to send long ids as text, and so do the docs of app events. Each input has a bench case or
+  a unit test. **Text the model reads stays Python's, except where JavaScript cannot tell 2.0 from 2** (phase 2).
 
 - 2026-12-30, lead. `attach` pings every accepted socket (20 s, 20 s timeout), or an idle call whose peer vanished would stay for
   ever. A Python brain gets this from the server it runs under. `runSession` on a customer's own socket does not ping, as in
