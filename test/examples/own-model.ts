@@ -102,7 +102,7 @@ export class OtherModelBrain extends VoiceCore<Message, Request> {
     return call.name
   }
   protected async run(tool: Tool | undefined, call: CallPart, signal: AbortSignal): Promise<Part> {
-    const value = await this.invokeTool(tool, call.name, async () =>
+    const value = await this.invokeTool(tool, call.name, signal, async () =>
       tool?.call(JSON.parse(call.arguments) as Record<string, unknown>, { signal }))
     return { type: 'result', id: call.id, value }
   }

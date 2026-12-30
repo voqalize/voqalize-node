@@ -32,6 +32,10 @@ export async function withoutAServer(apiKey: string, version: string, cortexUrl:
   await serve(factory, { apiKey, version, cortexUrl, signal })
 }
 
+export async function withATokenThatExpires(mint: () => string, version: string, cortexUrl: string) {
+  await serve(brain, { authorizationProvider: () => `Bearer ${mint()}`, version, cortexUrl })
+}
+
 export async function onAnyOtherSocket(channel: Channel) {
   await runSession(channel, { brain, sessionId: 's', allowUnverified: true })
 }

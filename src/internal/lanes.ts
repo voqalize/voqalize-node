@@ -1,4 +1,4 @@
-import type { Frame } from '../wire/frames.ts'
+import type { Frame, SpeechChunkFrame } from '../wire/frames.ts'
 import { notImplemented } from './not-implemented.ts'
 
 export const DEFAULT_BULK_MAX = 256
@@ -27,6 +27,11 @@ export class Lanes {
   /** The next frame, or null when none waits. */
   pop(): Frame | null {
     return notImplemented('Lanes.pop', 1)
+  }
+
+  /** Takes the waiting chunks of these pieces of speech out, and gives them in order. */
+  removeChunks(_speechIds: ReadonlySet<bigint>): readonly SpeechChunkFrame[] {
+    return notImplemented('Lanes.removeChunks', 1)
   }
 
   /** How many frames wait in both lanes. */

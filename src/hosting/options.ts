@@ -82,9 +82,7 @@ export type AttachOptions = {
 )
 
 /** The options of `serve`. */
-export interface ServeOptions {
-  /** Your agent's secret key, which starts with `sk_`. */
-  readonly apiKey: string
+export type ServeOptions = {
   /** The version of your brain. Voqalize shows it beside your agent's calls. */
   readonly version: string
   /** The address to connect to, as the console shows it. */
@@ -93,4 +91,19 @@ export interface ServeOptions {
   readonly signal?: AbortSignal | undefined
   /** How many messages of one call may wait in each direction, 256 by default. */
   readonly queueSize?: number | undefined
-}
+} & (
+  | {
+      /** Your agent's secret key, which starts with `sk_`. */
+      readonly apiKey: string
+      readonly authorizationProvider?: undefined
+    }
+  | {
+      /**
+       * Gives the whole `Authorization` header, such as `'Bearer …'`, when you sign in with a token
+       * that expires and not with a key. It is asked again each time `serve` connects. It must
+       * return at once, so keep a fresh token ready.
+       */
+      readonly authorizationProvider: () => string
+      readonly apiKey?: undefined
+    }
+)

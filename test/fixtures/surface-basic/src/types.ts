@@ -18,6 +18,12 @@ export interface Cue {
 }
 export const Cue = (verb: string): Cue => ({ verb })
 
+/** The same with a value that is no function. */
+export interface Unit {
+  readonly name: string
+}
+export const Unit: Unit = { name: 'ms' }
+
 /** Called, made with `new` and indexed: all in the item's own signature. */
 export interface Lookup {
   (key: string): number

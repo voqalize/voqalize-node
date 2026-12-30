@@ -2,6 +2,9 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import { parse } from 'yaml'
+import { VOICE_THINKING } from '../../src/gemini/index.ts'
+import { POLICY } from '../../src/stage/index.ts'
+import { ToolChoice } from '../../src/voice/index.ts'
 import { REPO_ROOT, sharedPath } from './shared.ts'
 import { listSurface, renderSurface, type Surface, type SurfaceItem } from './surface-lister.ts'
 import { checkMap, MAP_PATH, NODE_PATH, settleMap, type PythonItem, type PythonSurface } from './surface-map.ts'
@@ -147,7 +150,7 @@ const noBenchYet = process.env['VOQALIZE_SHARED'] === undefined && !existsSync(j
 
 describe('parity/surface.yaml', () => {
   const text = readFileSync(MAP_PATH, 'utf8')
-  const map = parse(text) as { items: Record<string, { node?: string }>; node_only: Record<string, unknown> }
+  const map = parse(text) as { items: Record<string, { node?: string; status?: string }>; node_only: Record<string, unknown> }
 
   test.skipIf(noBenchYet)('accounts for every public item of Python and of this package', () => {
     const real = JSON.parse(readFileSync(sharedPath('surface', 'python.json'), 'utf8')) as PythonSurface
@@ -168,6 +171,44 @@ describe('parity/surface.yaml', () => {
     const { surface } = await listSurface(REPO_ROOT, { allowMissing: true })
     expect(readFileSync(NODE_PATH, 'utf8')).toBe(renderSurface(surface))
   }, 60_000)
+
+  test('waits for nothing that src/ does not have: the skeleton holds every name', () => {
+    const { items } = JSON.parse(readFileSync(NODE_PATH, 'utf8')) as Surface
+    const known = new Set(items.map((each) => each.id))
+    const missing = Object.entries(map.items).filter(([, entry]) => entry.node !== undefined && !known.has(entry.node))
+    expect(missing.map(([id]) => id)).toEqual([])
+  })
+
+  test('says that the error of Brain.session differs: Python\'s names __init__', () => {
+    const brains = Object.keys(map.items).filter((id) => id.endsWith('Brain.session') && map.items[id]!.status !== 'left_out')
+    expect(brains.length).toBeGreaterThanOrEqual(4)
+    for (const id of brains) expect(map.items[id]).toMatchObject({ status: 'differs', reason: expect.stringContaining('__init__') })
+  })
+
+  // Python's list writes the class of an object into its value, `Policy(retries=0)`. Node's constants
+  // are plain objects, or of a type from a model's own library, so the lister records no value for them,
+  // and the rule of `same` has nothing to compare. This does it instead.
+  test.skipIf(noBenchYet)('compares by hand the constants whose value only Python can write', () => {
+    const { items } = JSON.parse(readFileSync(NODE_PATH, 'utf8')) as Surface
+    const real = JSON.parse(readFileSync(sharedPath('surface', 'python.json'), 'utf8')) as PythonSurface
+    const values = new Map(items.map((each) => [each.id, each.value]))
+    const uncompared = real.items.filter((each) =>
+      each.value !== undefined && ['constant', 'enum_value'].includes(each.kind)
+      && map.items[each.id]?.status === 'same' && values.get(map.items[each.id]!.node!) === undefined)
+    const word = (value: unknown): string =>
+      value === null ? 'None' : typeof value === 'boolean' ? (value ? 'True' : 'False') : typeof value === 'string' ? `'${value}'`
+        : Array.isArray(value) ? `(${value.map(word).join(', ')}${value.length === 1 ? ',' : ''})` : String(value)
+    const snake = (name: string) => name.replaceAll(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`)
+    const object = (type: string, value: object) =>
+      `${type}(${Object.entries(value).map(([name, field]) => `${snake(name)}=${word(field)}`).join(', ')})`
+    expect(Object.fromEntries(uncompared.map((each) => [each.id, each.value]))).toEqual({
+      'voqalize.sdk.stage.POLICY':
+        `{${Object.entries(POLICY).map(([name, policy]) => `MoveClass.${name.toUpperCase()}: ${object('Policy', policy)}`).join(', ')}}`,
+      'voqalize.sdk.voice.ToolChoice.AUTO': object('ToolChoice', ToolChoice.AUTO),
+      'voqalize.sdk.voice.ToolChoice.NONE': object('ToolChoice', ToolChoice.NONE),
+      'voqalize.sdk.gemini.VOICE_THINKING': `ThinkingConfig(thinking_level=ThinkingLevel.${VOICE_THINKING.thinkingLevel})`,
+    })
+  })
 
   test('names the owner of every member it names', () => {
     const names = new Set([...Object.values(map.items).flatMap((entry) => entry.node ?? []), ...Object.keys(map.node_only)])

@@ -2,15 +2,23 @@
  * One session's queues and the loop that feeds the brain: Python's `engine.py`. It knows frames,
  * not brains, and no socket: the host delivers what arrives and takes what leaves.
  */
-import type { Frame, ResponseFrame } from '../wire/frames.ts'
+import type { Frame, ResponseFrame, SpeechChunkFrame } from '../wire/frames.ts'
 import type { Clock } from './clock.ts'
 import type { CallContext } from './context.ts'
 import { notImplemented } from './not-implemented.ts'
 
 /** How the brain's side sends. */
 export interface Emitter {
-  /** Queues a frame for the wire. Never waits. Once the session is over it drops the frame. */
-  send(frame: Frame): void
+  /**
+   * Queues a frame for the wire. Never waits. True: it is queued. False: it was dropped, because the
+   * queue is full or the session is over, and the caller hears nothing of it.
+   */
+  send(frame: Frame): boolean
+  /**
+   * Takes back the chunks of these pieces of speech that are still in our own queue, in order. Their
+   * starts and ends stay. Nobody calls it yet: Python does not do this, and the owner decides.
+   */
+  removeChunks(speechIds: ReadonlySet<bigint>): readonly SpeechChunkFrame[]
 }
 
 /** The brain's side of one session: `BrainAdapter`. */
@@ -65,8 +73,12 @@ export class SessionRunner implements Emitter {
     notImplemented('SessionRunner.enqueueInbound', 1)
   }
 
-  send(_frame: Frame): void {
-    notImplemented('SessionRunner.send', 1)
+  send(_frame: Frame): boolean {
+    return notImplemented('SessionRunner.send', 1)
+  }
+
+  removeChunks(_speechIds: ReadonlySet<bigint>): readonly SpeechChunkFrame[] {
+    return notImplemented('SessionRunner.removeChunks', 1)
   }
 
   /** The next frame to send, or null. */

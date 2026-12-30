@@ -26,19 +26,32 @@ export class SpeechObs {
   /** When it began, in milliseconds since the driver was opened. */
   readonly startedMs: number
   /** Whether it is over. */
-  ended = false
+  ended: boolean
   /** When it ended, or null. */
-  endedMs: number | null = null
+  endedMs: number | null
   /** Its chunks. */
-  readonly texts: string[] = []
+  readonly texts: string[]
   /** When each chunk came. */
-  readonly textTimesMs: number[] = []
+  readonly textTimesMs: number[]
   /** Whether the brain took it back. */
-  cancelled = false
+  cancelled: boolean
 
-  constructor(fields: { readonly speechId: number; readonly startedMs: number }) {
+  constructor(fields: {
+    readonly speechId: number
+    readonly startedMs: number
+    readonly ended?: boolean | undefined
+    readonly endedMs?: number | null | undefined
+    readonly texts?: string[] | undefined
+    readonly textTimesMs?: number[] | undefined
+    readonly cancelled?: boolean | undefined
+  }) {
     this.speechId = fields.speechId
     this.startedMs = fields.startedMs
+    this.ended = fields.ended ?? false
+    this.endedMs = fields.endedMs ?? null
+    this.texts = fields.texts ?? []
+    this.textTimesMs = fields.textTimesMs ?? []
+    this.cancelled = fields.cancelled ?? false
   }
 
   /** All of its words. */
@@ -56,12 +69,18 @@ export class SpeechObs {
 export class TurnObs {
   readonly turnId: number
   /** Its pieces of speech, in order. */
-  readonly units: SpeechObs[] = []
+  readonly units: SpeechObs[]
   /** The ids of those that the driver has told the brain the heard text of. */
-  readonly finalized = new Set<number>()
+  readonly finalized: Set<number>
 
-  constructor(turnId: number) {
-    this.turnId = turnId
+  constructor(fields: {
+    readonly turnId: number
+    readonly units?: SpeechObs[] | undefined
+    readonly finalized?: Set<number> | undefined
+  }) {
+    this.turnId = fields.turnId
+    this.units = fields.units ?? []
+    this.finalized = fields.finalized ?? new Set()
   }
 
   /** Whether the brain has spoken and ended every piece of speech it began. */

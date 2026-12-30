@@ -49,8 +49,8 @@ export type AutoCues = (
   placed: readonly (readonly [verb: string, args: readonly string[]])[],
 ) => readonly AutoCue[]
 
-/** Looks at one cue before it is sent: returns it, changed or not, or null to drop it. */
-export type CheckCue = (cue: RawCue) => RawCue | null
+/** Looks at one cue before it is sent: returns it, changed or not, or null, or nothing, to drop it. */
+export type CheckCue = (cue: RawCue) => RawCue | null | void
 
 /** The options of `CueParser`. */
 export interface CueParserOptions {

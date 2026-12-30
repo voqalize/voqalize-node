@@ -32,8 +32,8 @@ export const RESULT_TIMEOUTS_MS: Readonly<Record<MoveClass, number>> = {
 /** The value of one argument of a tool's move. */
 export type ArgValue = string | number | boolean | readonly string[] | null
 
-/** Turns the arguments of a cue into what the page has, or returns null to drop the cue. */
-export type Resolve = (move: Move, args: readonly string[]) => readonly string[] | null
+/** Turns the arguments of a cue into what the page has, or returns null, or nothing, to drop the cue. */
+export type Resolve = (move: Move, args: readonly string[]) => readonly string[] | null | void
 
 /**
  * Why a cue was not sent: `resolve` returned null, the word is no move of yours, or it has too many
@@ -50,8 +50,8 @@ export type OnProgress = (progress: StageProgress) => void
 /** Told of a move that a turn announced, with these words in this sentence, and never made. */
 export type OnUnkept = (move: Move, phrase: string, sentence: string) => void
 
-/** Gives a short line to say about a move that has shown its effect, or null for none. */
-export type OnLanded = (landing: Landing) => string | null
+/** Gives a short line to say about a move that has shown its effect, or null, or nothing, for none. */
+export type OnLanded = (landing: Landing) => string | null | void
 
 /** `Stage.send` was asked for the very move that is already running, or waiting. */
 export class Refused extends Error {

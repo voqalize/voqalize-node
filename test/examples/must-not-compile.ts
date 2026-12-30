@@ -118,5 +118,7 @@ tool({
   run: ({ nome }) => nome,
 })
 
+// @ts-expect-error a line to say is text
+new Stage({ dispatch: () => {}, moves: [], onLanded: () => 5 })
 // @ts-expect-error a stage needs a way to send
 new Stage({ moves: [] })
