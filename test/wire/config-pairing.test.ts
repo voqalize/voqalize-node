@@ -59,6 +59,7 @@ test.each([
   ['an unknown section', { stt2: {} }],
   ['a section that is no object', { tts: 'aurivox-1/ananya' }],
   ['a list', []],
+  ['a number for a section', { idle: 5 }],
   ['a voice that is no string', { tts: { voice: 5 } }],
   ['a language that is no string', { tts: { language: 'hi' }, stt: { languages: [null] } }],
   ['languages that are no list', { tts: { language: 'hi' }, stt: { languages: new Set(['hi']) } }],
