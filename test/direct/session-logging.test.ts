@@ -4,13 +4,18 @@
  * What cannot exist in Node: the customer's own logger lines are not tagged, because Node has no
  * logger that everybody shares, as loguru is in Python (`voqalize.sdk.configure_logging` in
  * `parity/surface.yaml`). So the tests look at the SDK's lines. `session_context` never had `tenant_id` or
- * `organization_id` here; the compiler refuses both.
+ * `organization_id` here; the compiler refuses both. That the agent's id is the one of the verified
+ * token is for the tests of the token: here the session is given its identity.
  */
 import process from 'node:process'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { configureLogging, sessionContext } from '../../src/index.ts'
+import { FakeClock } from '../../parity/runners/fake/clock.ts'
+import { hostSession } from '../../src/hosting/run-session.ts'
+import { Brain, configureLogging, sessionContext, type Session } from '../../src/index.ts'
 import { currentCall, runInCall } from '../../src/internal/context.ts'
 import { log, setLogSink } from '../../src/internal/logger.ts'
+import { SessionStartFrame } from '../../src/wire/frames.ts'
+import { WireSerializer } from '../../src/wire/index.ts'
 import { captureLogs, inTurn } from '../support/session.ts'
 
 let written: string
@@ -36,6 +41,41 @@ test('the context reaches what was started inside it', async () => {
   stop()
   expect(lines[0]!.call).toEqual({ sessionId: 'sid-1', agentId: 'a1', turnId: null, turn: null })
   expect(lines[1]!.call).toBeNull()
+})
+
+test('every line of a session has its id and its agent, also from code that the brain started', async () => {
+  class LoggingBrain extends Brain {
+    override async onSessionStart(_session: Session) {
+      await new Promise((resolve) => setImmediate(resolve))
+      log.info('brain: session started')
+    }
+    override async greet(session: Session) {
+      session.end('done')
+      return 'hi there'
+    }
+  }
+  const wire = new WireSerializer()
+  const { promise: heard, resolve: hear } = Promise.withResolvers<void>()
+  const inbound = [wire.serialize(new SessionStartFrame({ turnId: 1n, sessionId: 'sid-4' }))]
+  const channel = {
+    send(data: Uint8Array) {
+      const frame = wire.deserialize(data)
+      if (frame.frame === 'SpeechChunkFrame' && frame.text.includes('hi there')) hear()
+    },
+    async recv(): Promise<Uint8Array> {
+      const next = inbound.shift()
+      if (next !== undefined) return next
+      await heard
+      throw new Error('channel closed')
+    },
+  }
+  const { lines, stop } = captureLogs()
+  await hostSession(channel, {
+    brain: () => new LoggingBrain(), sessionId: 'sid-4', identity: { agentId: 'agent-9' }, clock: new FakeClock(),
+  })
+  stop()
+  expect(lines.map((line) => line.message)).toContain('brain: session started')
+  for (const { call } of lines) expect(call).toMatchObject({ sessionId: 'sid-4', agentId: 'agent-9' })
 })
 
 test('an id that is not known is left out, not blank', () => {

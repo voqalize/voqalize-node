@@ -35,10 +35,10 @@ export class FakeVoqalize {
   }
 
   /** One turn, played out. `advanceMs` lets that much time go by before what was said counts as all. */
-  async userSays(text: string, advanceMs = 0): Promise<TurnObs> {
+  async userSays(text: string, advanceMs = 0, language?: string): Promise<TurnObs> {
     const turnId = ++this.#lastTurn
     this.#turns.set(turnId, new TurnObs({ turnId: Number(turnId) }))
-    await this.call.receive(new UserMessageFrame({ turnId, text }))
+    await this.call.receive(new UserMessageFrame({ turnId, text, language }))
     if (advanceMs > 0) await this.call.advance(advanceMs)
     return this.#play(turnId)
   }
@@ -70,8 +70,13 @@ export class FakeVoqalize {
     } else if (frame.frame === 'SpeechCancelFrame') {
       this.cancels.push(frame)
       if (this.capabilities.has('speech_cancel')) this.#cut(this.#unit(frame.speechId))
+    } else {
+      this.other(frame)
     }
   }
+
+  /** What a test wants to do with any other frame, such as answer a request. */
+  other(_frame: Frame): void {}
 
   #unit(speechId: bigint): SpeechObs {
     const units = this.#unitTurn.get(Number(speechId))!.units
