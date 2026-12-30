@@ -291,5 +291,28 @@ test('any name can be counted, and a count that is not whole loses the step, not
   expect(Object.entries((sent[0] as { counts: object }).counts)).toEqual([['__proto__', 2n], ['rows', 3n]])
   session.reportStep({ ...step, counts: { rows: 1.5 } }, { turnId: 1 })
   expect(sent).toHaveLength(1)
-  expect(lines).toMatchObject([{ level: 'ERROR' }])
+  expect(lines).toMatchObject([{ level: 'ERROR', message: "session s: a step was not sent: counts['rows'] must be a whole number", error: undefined }])
+})
+
+test.each<[string, object]>([
+  ['turnId', { turnId: true }],
+  ['durationMs', { durationMs: true }],
+  ['startMs', { startMs: true }],
+  ['firstOutputMs', { firstOutputMs: true }],
+  ["counts['rows']", { counts: { rows: true } }],
+  ["counts['rows']", { counts: { rows: 'four' } }],
+  ['durationMs', { durationMs: 'four' }],
+])('a step whose %s is no number is not sent, and the log names it and not its value: %j', (field, wrong) => {
+  const { session, sent } = openSession([Capability.TURN_STEPS])
+  const { turnId = 1, ...step } = { kind: 'k', name: 'n', durationMs: 1, startMs: 0, ...wrong } as TurnStep & { turnId?: number }
+  session.reportStep(step, { turnId })
+  expect(sent).toEqual([])
+  expect(lines.map((line) => [line.message, line.error])).toEqual([[`session s: a step was not sent: ${field} must be a whole number`, undefined]])
+})
+
+test.each([{ idle: { timeoutMs: true } }, { late: { afterMs: true } }, { stt: { patience: true } }])('configure refuses true for a number: %j', async (config) => {
+  const { session, sent } = openSession()
+  const error = await failure(session.configure(config as never))
+  expect(error.message).toMatch(/^(idle\.timeoutMs|late\.afterMs|stt\.patience) must be a number$/)
+  expect(sent).toEqual([])
 })

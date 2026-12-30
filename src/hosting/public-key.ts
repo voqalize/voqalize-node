@@ -15,8 +15,12 @@ export function keyIdOf(pem: string): string {
   return createHash('sha256').update(key.export({ type: 'spki', format: 'der' })).digest('hex').slice(0, 16)
 }
 
-/** The RSA key to check a signature with, or null when Python would not check with this text. */
-export function rsaPublicKey(text: string): KeyObject | null {
+/**
+ * The RSA key to check a signature with, or null when Python would not check with this text. A key
+ * that is marked for RSA-PSS is `'rsa-pss'`: Python drops the mark, and Node does not use such a key
+ * for the signatures of Voqalize.
+ */
+export function rsaPublicKey(text: string): KeyObject | 'rsa-pss' | null {
   let key: KeyObject | null = null
   if (text.startsWith('ssh-rsa')) {
     const line = /^(\S+)[ \t]+(\S+)/.exec(text)
@@ -27,6 +31,7 @@ export function rsaPublicKey(text: string): KeyObject | null {
     return null
   }
   key ??= pemPublicKey(text)
+  if (key?.asymmetricKeyType === 'rsa-pss') return 'rsa-pss'
   // Only plain RSA: the algorithm is fixed, and never chosen by the token or by the key.
   return key?.asymmetricKeyType === 'rsa' ? key : null
 }

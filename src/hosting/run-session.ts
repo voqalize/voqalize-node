@@ -150,7 +150,7 @@ function identify(rules: Rules, sessionId: string, token: string | null | undefi
   const claims = verifyTokenAt(token, sessionId, rules, clock)
   if (claims === null) throw new SessionRejected(`unauthorized session ${sessionId}`)
   const claim = claims['agent_id'] ?? ''
-  const agentId = typeof claim === 'string' ? claim : JSON.stringify(claim)
+  const agentId = typeof claim === 'object' ? '' : String(claim) // no agent's id is an object
   if (!rules.agents.has(agentId)) {
     log.warning(`session: token is for agent ${pyRepr(agentId)}, not one this brain serves; rejected ${sessionId}`)
     throw new SessionRejected(`session ${sessionId} is for another agent`)

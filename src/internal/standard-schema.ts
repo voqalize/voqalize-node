@@ -2,6 +2,7 @@
  * What the SDK does with a customer's schema, through Standard Schema and Standard JSON Schema only:
  * it checks a value, and it reads from the JSON Schema which fields there are.
  */
+import { outOfStack } from './depth.ts'
 import type { Schema } from '../schema.ts'
 import { pyRepr } from './py-repr.ts'
 
@@ -48,6 +49,36 @@ export function validateNow<Output>(schema: Schema<unknown, Output>, value: unkn
     throw new AsyncSchemaError('the schema checks its values asynchronously; only a schema that answers at once can be used')
   }
   return result as Exclude<typeof result, Promise<unknown>>
+}
+
+/**
+ * The name of the field that is nested too deeply, when that is what an error of a schema comes from,
+ * else null. zod answers a used-up stack by trying again asynchronously, so there it looks like a
+ * schema that is asynchronous.
+ */
+export function tooDeepField(error: unknown, fields: unknown): string | null {
+  const used = outOfStack(error)
+  if (!used && !(error instanceof AsyncSchemaError)) return null
+  const [name, levels] = deepest(fields)
+  return used || levels > 500 ? name : null
+}
+
+/** The field that goes down the furthest, and how far. It takes no stack, and a value that holds itself ends. */
+function deepest(value: unknown): readonly [string, number] {
+  let found: readonly [string, number] = ['', 0]
+  for (const [name, field] of Object.entries(value ?? {})) {
+    const seen = new Set<unknown>()
+    let levels = 0
+    for (let level: unknown[] = [field]; level.length > 0; levels++) {
+      level = level.flatMap((each) => {
+        if (typeof each !== 'object' || each === null || seen.has(each)) return []
+        seen.add(each)
+        return Object.values(each) as unknown[]
+      })
+    }
+    if (levels > found[1]) found = [name, levels]
+  }
+  return found
 }
 
 /** Where in the value an issue is, such as `rows.0.id`. */

@@ -2,7 +2,7 @@ import type { RTVIMessage } from './events.ts'
 import { declared } from './internal/declared.ts'
 import { log } from './internal/logger.ts'
 import { pyRepr } from './internal/py-repr.ts'
-import { AsyncSchemaError, objectSchema, pathOf, unknownFields, validateNow, type JsonSchema } from './internal/standard-schema.ts'
+import { AsyncSchemaError, objectSchema, pathOf, tooDeepField, unknownFields, validateNow, type JsonSchema } from './internal/standard-schema.ts'
 import type { Schema } from './schema.ts'
 import { RTVIType } from './wire/vocabulary.ts'
 
@@ -97,7 +97,10 @@ export class AppEvents<const Definitions extends readonly EventDefinition[] = re
       if (result.issues !== undefined) return misfit(name, result.issues.map(topField), payload, result.issues)
       return { event: name, payload: result.value } as never
     } catch (error) {
-      const reason = error instanceof AsyncSchemaError ? error.message : 'its schema failed'
+      const deep = tooDeepField(error, payload)
+      const reason = deep !== null
+        ? `${pyRepr(deep)} is nested too deeply`
+        : error instanceof AsyncSchemaError ? error.message : 'its schema failed'
       log.error(`${pyRepr(name)} could not be checked: ${reason}`)
       log.debug(`${pyRepr(name)} could not be checked`, error)
       return null

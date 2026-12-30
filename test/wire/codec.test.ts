@@ -137,8 +137,50 @@ describe('what the wire cannot carry throws', () => {
   ])('%s', (_name, frame) => {
     refused(frame)
   })
+  // The protobuf library refuses these too, but it quotes the value and does not know our names.
+  const whole32 = 'must be a whole number from 0 to 4294967295'
+  const whole64 = 'must be a whole number from 0 to 18446744073709551615, as a bigint'
+  test.each<[string, object]>([
+    [`idleMs ${whole32}`, new UserIdleFrame({ idleMs: 1.5 })],
+    [`idleMs ${whole32}`, new UserIdleFrame({ idleMs: -7 })],
+    [`level ${whole32}`, { ...new UserIdleFrame(), level: true }],
+    [`startMs ${whole32}`, { ...new TurnStepFrame(), startMs: true }],
+    [`durationMs ${whole32}`, { ...new TurnStepFrame(), durationMs: true }],
+    [`firstOutputMs ${whole32}`, { ...new TurnStepFrame(), firstOutputMs: true }],
+    [`stt.patience ${whole32}`, { ...new ConfigureFrame(), config: { stt: { patience: true } } }],
+    [`idle.timeoutMs ${whole32}`, { ...new ConfigureFrame(), config: { idle: { timeoutMs: true } } }],
+    [`late.afterMs ${whole32}`, { ...new ConfigureFrame(), config: { late: { afterMs: true } } }],
+    [`speechId ${whole64}`, { ...new SpeechEndFrame(), speechId: true }],
+    [`turnId ${whole64}`, { ...new TurnStepFrame(), turnId: true }],
+    [`counts['rows'] ${whole64}`, { ...new TurnStepFrame(), counts: { rows: true } }],
+    ['code is not one the wire has', { ...new ErrorFrame(), code: 'toString' }],
+    ['the RTVI type is not one the wire has', { ...new RTVIFrame(), type: 'constructor' }],
+    ['a capability is not one the wire has', new SessionStartFrame({ capabilities: new Set(['valueOf' as never]) })],
+  ])('and the log says: %s', (why, frame) => {
+    expect(refused(frame).message).toBe(`${(frame as Frame).frame} cannot be sent: ${why}`)
+  })
   test('and the message does not repeat what was said', () => {
     expect(refused(new SpeechChunkFrame({ text: 'my secret\ud83d' })).message).not.toContain('secret')
+  })
+})
+
+describe('JSON nested thousands of levels deep', () => {
+  const nested = (levels: number): unknown => {
+    let value: unknown = 1
+    for (let i = 0; i < levels; i++) value = [value]
+    return value
+  }
+  const deep = (levels: number, inside = ''): string => '['.repeat(levels) + inside + ']'.repeat(levels)
+
+  test.each([['the parser', deep(400_000)], ['our own reader of NaN', deep(9_000, 'NaN')]])('is refused on the way in by %s', (_name, text) => {
+    expect(() => start(text)).toThrow(new MalformedFrameError("Decoder for 'session_start' failed: init is nested too deeply"))
+  })
+  test('is refused on the way out', () => {
+    expect(refused(new RTVIFrame({ data: nested(100_000) })).message).toBe('RTVIFrame cannot be sent: data is nested too deeply')
+    expect(refused(new SessionStartFrame({ init: nested(100_000) })).message).toBe('SessionStartFrame cannot be sent: init is nested too deeply')
+  })
+  test('is fine up to a thousand', () => {
+    expect(roundTrip(new RTVIFrame({ data: nested(1_000) }))).toEqual(new RTVIFrame({ data: nested(1_000) }))
   })
 })
 
@@ -149,7 +191,7 @@ describe('a bad payload', () => {
       expect.fail('it was read')
     } catch (error) {
       expect(error).toBeInstanceOf(MalformedFrameError)
-      expect((error as Error).message).toBe("Decoder for 'session_start' failed: not valid JSON")
+      expect((error as Error).message).toBe("Decoder for 'session_start' failed: init is not valid JSON")
       expect((error as Error).cause).toBeUndefined()
     }
   })
