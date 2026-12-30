@@ -28,6 +28,15 @@ runtime dependency. A question that does not block goes under "Open for the owne
 
 Each phase ends with a gate run from a clean clone, separate verifiers, green CI, and a report to the owner.
 
+## The gate of each phase
+
+- **Phase 1.** Layers 2 and 3 same, apart from approved differences. All 17 scenarios pass against Node's reference brain under
+  the Python kit and the Go kit (published module v0.4.0). Timing checks (fast-check), socket checks (a peer that stops reading,
+  half-open, a redial with two sockets on one brain, overlapping turns) and load (100 calls, 99% of interruptions silent within
+  5 ms, memory back at its start) pass. Cases for issues 306 and 307, and for text taken back at an interruption.
+- **Phase 2.** Layers 4, 5 and 6 same, apart from approved differences. Layer 1 has nothing pending but the conformance kit.
+  Cases for issues 308 to 312. Real model keys only if the owner gives them; never commit one.
+
 ## Decisions
 
 - 2026-12-30. A stub's body is `throw notImplemented('Name', phase)`. The lister marks such items `stub: true`, and

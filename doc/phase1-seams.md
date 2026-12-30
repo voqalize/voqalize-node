@@ -122,6 +122,9 @@ Hosting write a fake of this interface; `parity/runners/fake/socket.ts` is a fak
 - `SessionRunner.cancel()` resolves when `onSessionEnd` has finished, also when an `EndFrame` had begun the closing.
   `runSession` returns only then. After an `EndFrame` or a `CancelFrame`, `RunnerHost.closeSession` is called.
 - `SessionRunner.send` drops everything once the session is over.
+- After an `EndFrame` or a `CancelFrame`, `runSession` returns when closing is complete: `onSessionEnd` has finished or used up
+  its 5 s, and what was queued before is with the socket. It does not wait for the peer. Python waits for the next socket
+  event. Settled by the owner; pinned in `teardown_on_end`, `lane_cancel_overtakes_queued` and `…_finalize`.
 
 ### Turn (`internal/turn.ts`)
 
