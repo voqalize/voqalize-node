@@ -4,12 +4,12 @@ The lead agent's memory. Someone new must be able to continue from this file and
 
 ## Now
 
-**Phase 0, bench and skeleton. Step 2: three builders in parallel.** Integration branch in both repos:
+**Phase 0, bench and skeleton. Step 2 is joined; step 3, the skeleton, is running on `p0/skeleton`.** Integration branch in both repos:
 `claude/charming-shannon-l4wqls`.
 
 | Part | Branch | Owns |
 |---|---|---|
-| Judge and data | voqalize/voqalize `claude/charming-shannon-l4wqls`; here `p0/judge` | `sdk/parity/` and its CI there; here `parity/SHARED_PIN`, `parity/fetch-shared.ts`, `parity/differs.yaml`, `parity/pins/`, `parity/judge.ts` |
+| Judge and data (joined) | voqalize/voqalize `claude/charming-shannon-l4wqls`; here `p0/judge` | `sdk/parity/` and its CI there; here `parity/SHARED_PIN`, `parity/fetch-shared.ts`, `parity/differs.yaml`, `parity/pins/`, `parity/judge.ts` |
 | Interface lister (joined) | `p0/surface` | `parity/runners/surface*`, `parity/surface.yaml`, `parity/surface/` |
 | Case runner (joined) | `p0/runner` | `parity/runners/{frames,wire,lossless,settle}*`, `parity/runners/{fake,scripted}/` |
 
@@ -17,12 +17,6 @@ Only the lead edits `package.json`, the lock file, the `tsconfig` files, `.githu
 during step 2.
 
 The shared agreements are in `doc/phase0-seams.md`.
-
-## Open for the owner
-
-- Go offers the neutral tool type and the retry text publicly, so these 9 names stay "not decided" in
-  `parity/surface.yaml`: `voice._RETRY_TEXT`, and in `_portable` the module, `declare`, `Tool` and its 5 members. Proposal:
-  `voqalize/voice.RETRY_TEXT`, `tool()` and `Tool` in `voqalize/voice`.
 
 ## Phases
 
@@ -45,6 +39,7 @@ Each phase ends with a gate run from a clean clone, a pull request, and the owne
   undocumented Python names, the underscore names and `sdk.cli` are left out, each with its reason in the map. A name the
   Go SDK offers publicly is never left out without asking. A developer can connect their own model to `VoiceCore`, so its
   provider hooks are protected methods.
+- 2026-12-30, owner. `Tool`, `tool()` and `RETRY_TEXT` are public in `./voice`. The bench holds `RETRY_TEXT` to Python's text.
 - 2026-12-30. An event's unknown top-level fields are refused, as in Python: the SDK compares them with the schema's
   field list, so a plain `z.object` is enough.
 - 2026-12-30. A wire frame's tag is `frame`, because `RTVIFrame` has a `type` field of its own.
@@ -62,3 +57,9 @@ Node 26.15.1 (checksum verified), Go 1.27.5, uv with Python 3.12, 4 cores, 15 GB
 - 2026-12-30. Joined `p0/runner`. Settled = 3 quiet `setImmediate` rounds with no async resource outstanding: 1,000 of 1,000
   repeats as expected, idle and under load; a 1-round rule is caught. It cannot see `Atomics.waitAsync`,
   `WebAssembly.compile` or native addons. Skeleton started on `p0/skeleton`.
+- 2026-12-30. Joined `p0/judge` (shared bench at voqalize `c6b51c8`). Rerun by the lead: the judge's tests, the self-check (Python
+  as Node all same, 25 spoiled copies refused) and `check-go` (every verdict is the one Go's own judge gives).
+- For phase 1: `turn_step_number_like_keys` needs Python's order of `counts` in the bytes, but a JavaScript object puts
+  number-like keys first. The codec must write that map by hand.
+- For phase 2: check that the rule `spoken_text_at_debug` covers no more than the owner's difference 11 (it also covers the
+  page's hello URL and outcome details). Layer 6 has no rules yet.

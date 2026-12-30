@@ -118,7 +118,7 @@ describe('the runner keeps what the codec did', () => {
     expect(() => toFrame('EndFrame', new JsonObject([['x', 1 as never]]))).toThrow('EndFrame has no field x')
   })
   test('the file is sorted by name', () => {
-    const file = wireResults(throwawayCodec, [one({ name: 'b' }), one({ name: 'a' })], () => {})
-    expect(file).toMatch(/^\{\n {2}"cases": \[\n[^]*"a"[^]*"b"[^]*\}\n$/)
+    const file = wireResults('@voqalize/agent-sdk test', throwawayCodec, [one({ name: 'b' }), one({ name: 'a' })], () => {})
+    expect(file).toMatch(/^\{\n {2}"source": "@voqalize\/agent-sdk test",\n {2}"cases": \[\n[^]*"a"[^]*"b"[^]*\}\n$/)
   })
 })

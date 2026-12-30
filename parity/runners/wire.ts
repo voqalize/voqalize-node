@@ -280,7 +280,7 @@ function errorText(error: unknown): string {
   return error instanceof Error ? `${error.name}: ${error.message}` : `threw ${String(error)}`
 }
 
-export function wireResults(codec: WireCodec, cases: WireCase[], onTrouble: (text: string) => void): string {
+export function wireResults(source: string, codec: WireCodec, cases: WireCase[], onTrouble: (text: string) => void): string {
   const entries = cases
     .toSorted((a, b) => compareCodePoints(a.name, b.name))
     .map((c) => {
@@ -288,7 +288,7 @@ export function wireResults(codec: WireCodec, cases: WireCase[], onTrouble: (tex
       if (trouble !== null) onTrouble(`${c.name}: ${trouble}`)
       return entry
     })
-  return stringifyJson({ cases: entries }, { indent: 2 }) + '\n'
+  return stringifyJson({ source, cases: entries }, { indent: 2 }) + '\n'
 }
 
 // ─── The command ──────────────────────────────────────────────────────────────
@@ -305,10 +305,10 @@ async function main(): Promise<number> {
     (c) => only === undefined || only.includes(c.name),
   )
   if (cases.length === 0) throw new Error('no such case')
-  const { codec } = await loadSdk()
+  const { codec, source } = await loadSdk()
 
   let troubles = 0
-  const text = wireResults(codec, cases, (trouble) => {
+  const text = wireResults(source, codec, cases, (trouble) => {
     troubles++
     process.stderr.write(`${trouble}\n`)
   })
