@@ -1,7 +1,11 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { AsyncLocalStorage } from 'node:async_hooks'
+import { spawnSync } from 'node:child_process'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
-import { readCase, readCases, runCase, troubleIn, writeResults, type CaseResult, type FrameCase } from './frames.ts'
+import { readCase, readCases, runCase, runCases, troubleIn, writeResults, type CaseResult, type FrameCase } from './frames.ts'
+import { FakeClock } from './fake/clock.ts'
 import { JsonObject, parseJson, stringifyJson, toPlain, type Json } from './lossless.ts'
 import { loadSdk, type Sdk } from './scripted/sdk.ts'
 import { BENCH } from './bench.ts'
@@ -156,6 +160,46 @@ describe('trouble in a case is recorded where it happened, and the next case run
       expect((await runCase(sdk, make('{}', ...steps))).ended).toBe('error')
     }
   })
+})
+
+test('an error that a case leaves for a later one fails the run', async () => {
+  let kept: (() => void) | undefined
+  const leaves = withHook(() => {
+    if (kept === undefined) kept = AsyncLocalStorage.bind(() => void Promise.reject(new Error('late')))
+    else kept()
+  })
+  const { results, troubled } = await runCases(leaves, [plain, plain])
+  expect(results.flatMap((r) => r.steps.flatMap(troubleIn))).toEqual([])
+  expect(troubled).toBe(1)
+  expect((await runCases(sdk, [plain, plain])).troubled).toBe(0)
+})
+
+test('the command ends with 1 when a case had trouble', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'frames-'))
+  try {
+    const run = (brain: string): number | null => {
+      writeFileSync(join(folder, 'made.json'), `{"name": "made", "brain": ${brain}, "steps": [${START}, {"close": true}]}`)
+      const { VITEST: _, ...env } = process.env
+      return spawnSync(process.execPath, [join(BENCH, 'runners/frames.ts'), '--cases', folder, '--out', join(folder, 'out.txt')], { env }).status
+    }
+    expect([run('{}'), run('{"greet": {"*": [{"do": "sing"}]}}')]).toEqual([0, 1])
+  } finally {
+    rmSync(folder, { recursive: true, force: true })
+  }
+})
+
+test('a clock that does not fire what is due is an error, and no wait without end', async () => {
+  const stuck: Sdk = {
+    ...sdk,
+    runSession: (_socket, _options, { clock }) => {
+      Object.assign(clock as FakeClock, { fireNext: () => false })
+      clock.setTimer(() => {}, 10)
+      return new Promise(() => {})
+    },
+  }
+  const got = await runCase(stuck, plain)
+  expect(got.ended).toBe('error')
+  expect(got.steps.flatMap((s) => s.log).join()).toContain('a timer of the fake clock is due and does not fire')
 })
 
 test('the results are sorted by name and keep their numbers', () => {

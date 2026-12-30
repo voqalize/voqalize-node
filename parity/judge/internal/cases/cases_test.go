@@ -45,10 +45,11 @@ func TestCompare(t *testing.T) {
 		"order in a stream": func(r *Result) {
 			r.Steps[0].Log = []string{"[message a] start -> 1", "[message a] called", "[rtvi x] called"}
 		},
-		"missing entry": func(r *Result) { r.Steps[0].Log = r.Steps[0].Log[:2] },
-		"returned":      func(r *Result) { r.Steps[1].Returned = false },
-		"ended":         func(r *Result) { r.Ended = "hung" },
-		"extra frame":   func(r *Result) { r.Steps[1].Frames = []any{map[string]any{"end": map[string]any{}}} },
+		"missing entry":  func(r *Result) { r.Steps[0].Log = r.Steps[0].Log[:2] },
+		"returned":       func(r *Result) { r.Steps[1].Returned = false },
+		"returned early": func(r *Result) { r.Steps[0].Returned = true },
+		"ended":          func(r *Result) { r.Ended = "hung" },
+		"extra frame":    func(r *Result) { r.Steps[1].Frames = []any{map[string]any{"end": map[string]any{}}} },
 	} {
 		r := same
 		r.Steps = []StepResult{same.Steps[0], same.Steps[1]}

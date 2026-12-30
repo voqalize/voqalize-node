@@ -1255,7 +1255,7 @@ layers:
 - **`gokit/`** is a Go module that names Go's published kit and its version, and holds no code. It is apart from the judge's
   module, which keeps its one dependency.
 - **`runners/calls.ts`** makes one key pair and the runs, {Python's kit, Go's kit} × {Python's brain, Node's brain} ×
-  {reference, plain}, each with a new brain process and a new relay, and writes `calls.json`. The raw traces and the kit's reports stay in `results-calls/`.
+  {reference, plain}, each with a new brain process and a new relay, and writes `calls.json`. The raw traces and the kit's reports stay in `results-calls/`. So does `state.json`, a checksum of `src/`, of all else that the runs are made from, and of `calls.json`: `judge.ts` refuses a `calls.json` that does not match it.
   With `--node-brain python` it proves itself without the SDK; the judge refuses that file, by its `source`.
 
 ### One connection per scenario

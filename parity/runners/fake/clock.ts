@@ -52,6 +52,18 @@ export class FakeClock implements Clock {
     return true
   }
 
+  /**
+   * Moves to the next timer that is due by `until` and fires it. False when there is none. A clock that
+   * does not fire is an error here: a loop over this would never end.
+   */
+  fireBy(until: number): boolean {
+    const due = this.nextDue()
+    if (due === null || due > until) return false
+    this.moveTo(due)
+    if (!this.fireNext()) throw new Error('a timer of the fake clock is due and does not fire')
+    return true
+  }
+
   #next(): Entry | undefined {
     let first: Entry | undefined
     for (const t of this.#timers) {

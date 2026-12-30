@@ -70,4 +70,5 @@ selfcheck:
 lint:
 	$(RUFF) check python
 	$(RUFF) format --check python
-	test -z "$$(gofmt -l judge)"
+	@# In two steps: a missing gofmt lists nothing, and must not pass for that.
+	@files=$$(gofmt -l judge) || exit 1; test -z "$$files" || { echo "gofmt: $$files"; exit 1; }

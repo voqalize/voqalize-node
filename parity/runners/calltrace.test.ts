@@ -1,6 +1,6 @@
 /** What is taken out of a trace before two runs are compared, and what must stay. */
 import { expect, test } from 'vitest'
-import { compare, readRun, readVerdicts, type Run } from './calls.ts'
+import { compare, readRun, readVerdicts, startServer, type Run } from './calls.ts'
 import { firstDifference, Keys, normalize, readTrace, type Normalized } from './calltrace.ts'
 
 interface Varies {
@@ -168,4 +168,40 @@ test('calls that cannot be matched to the scenarios are errors of the bench', ()
     'reference: python kit + node brain: connection 1 is not the probe',
   ])
   expect(cells(run('node', (t, r) => [t.replaceAll('"conn":3', '"conn":2'), r]))['two']).toBe('same differs same same differs')
+})
+
+test('the counts and the provider of a step stay', () => {
+  const step = (fields: object) => {
+    const changed = events(ONE)
+    Object.assign(changed[5]?.['fields'] as object, fields)
+    return read(changed)
+  }
+  expect(step({ counts: '{"a":1}' })).not.toEqual(step({ counts: '{"a":2}' }))
+  expect(step({ provider: 'x' })).not.toEqual(step({ provider: 'y' }))
+})
+
+test('a token for another session stays', () => {
+  const changed = events(ONE)
+  Object.assign((changed[0] as { auth: { claims: object } }).auth.claims, { sub: 'conf-z' })
+  expect(read(changed)).not.toEqual(read(events(ONE)))
+})
+
+test('the errors of a run are in calls.json', () => {
+  expect(matrix(run('node', (t, r) => [t.replace('say conformance-probe', 'hello'), r])).errors).toContain(
+    'reference: python kit + node brain: connection 1 is not the probe',
+  )
+})
+
+test('calls.json holds the exit code of each kit, and -1 for one that was killed', () => {
+  const { runs } = matrix({ ...run('node'), exit: 7 }, { ...run('python'), exit: null }) as unknown as { runs: { exit: number }[] }
+  expect(runs.map((r) => r.exit).toSorted((a, b) => a - b)).toEqual([-1, 1, 1, 1, 1, 1, 1, 7])
+})
+
+test('a brain that goes on after its input closed is an error, and one that ends is not', async () => {
+  const program = (then: string): Promise<{ url: string; stop: () => Promise<void> }> =>
+    startServer(process.execPath, ['-e', `console.log('ws://x'); process.stdin.resume().on('end', () => { ${then} })`], 1_000)
+  const [ends, hangs] = await Promise.all([program(''), program('setInterval(() => {}, 1000)')])
+  expect([ends.url, hangs.url]).toEqual(['ws://x', 'ws://x'])
+  await ends.stop()
+  await expect(hangs.stop()).rejects.toThrow('did not end when it was told to')
 })

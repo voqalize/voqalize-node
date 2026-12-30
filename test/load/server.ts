@@ -1,4 +1,5 @@
 /** The process under load: one brain per call under `attach`. `run.ts` starts it and asks it what it holds. */
+import { getEventListeners } from 'node:events'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { monitorEventLoopDelay } from 'node:perf_hooks'
@@ -14,6 +15,7 @@ import {
   type Turn,
   type UserMessage,
 } from '../../src/index.ts'
+import { CHUNKS } from './crossed.ts'
 import { record, silences, type Silences } from './tape.ts'
 
 /** What the process holds, once its garbage is gone. */
@@ -21,7 +23,8 @@ export interface Holds {
   readonly heapBytes: number
   /** Sockets, timers and the like, by kind. */
   readonly resources: Record<string, number>
-  readonly listeners: number
+  /** On the process, the server and the signal of `attach`. */
+  readonly listeners: { readonly process: number; readonly server: number; readonly signal: number }
   /** Since the last time it was asked. */
   readonly silences: Silences
   /** How late the timers were, half of them and 99% of them, in ms: how busy the process was. */
@@ -59,7 +62,7 @@ class LoadBrain extends Brain {
       // A generator that never waits holds the whole process, as in Python.
       await new Promise((resolve) => setTimeout(resolve, 2))
     }
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < CHUNKS; i++) {
       yield new SpeechChunk(`${this.#caller} ${msg.text} `)
       await turn.race(i % 2 === 0 ? nextRound() : new Promise((resolve) => setTimeout(resolve, 5)))
     }
@@ -80,10 +83,14 @@ const count = (names: readonly string[]): Record<string, number> => {
   return counts
 }
 
+const listenersOf = (emitter: NodeJS.EventEmitter): number =>
+  emitter.eventNames().reduce((sum, name) => sum + emitter.listenerCount(name), 0)
+
 record()
 const loop = monitorEventLoopDelay({ resolution: 1 })
 loop.enable()
 const server = createServer()
+const stop = new AbortController()
 const send = (message: ToRunner): void => void process.send?.(message)
 
 process.on('message', (ask: 'measure' | 'stop') => {
@@ -105,7 +112,7 @@ process.on('message', (ask: 'measure' | 'stop') => {
     send({
       heapBytes: process.memoryUsage().heapUsed,
       resources: count(process.getActiveResourcesInfo()),
-      listeners: [process, server].flatMap((e) => e.eventNames().map((name) => e.listenerCount(name))).reduce((a, b) => a + b, 0),
+      listeners: { process: listenersOf(process), server: listenersOf(server), signal: getEventListeners(stop.signal, 'abort').length },
       silences: cuts,
       loopDelayMs,
       brains: { ...brains },
@@ -116,5 +123,5 @@ process.on('message', (ask: 'measure' | 'stop') => {
 // The runner is gone: this process must not outlive it.
 process.on('disconnect', () => process.exit())
 
-attach(server, { path: '/brain', brain: () => new LoadBrain(), allowUnverified: true })
+attach(server, { path: '/brain', brain: () => new LoadBrain(), allowUnverified: true, signal: stop.signal })
 server.listen(0, '127.0.0.1', () => send({ port: (server.address() as AddressInfo).port }))

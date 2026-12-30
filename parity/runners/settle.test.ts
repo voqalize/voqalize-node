@@ -180,6 +180,14 @@ describe('stability', () => {
     expect(stdout).toContain('1 different result(s), 1000 as expected')
   })
 
+  test('CI tells a weak rule that was caught from a script that broke', { timeout: 60_000 }, async () => {
+    const { VITEST: _, ...env } = process.env
+    const script = new URL('settle-proof.ts', import.meta.url).pathname
+    const exit = (...args: string[]): Promise<unknown> =>
+      promisify(execFile)(process.execPath, [script, ...args], { env }).then(() => 0, (error: { code: unknown }) => error.code)
+    expect(await Promise.all([exit('3', '--rounds', '1'), exit('3', '--round', '1'), exit('3', '--rounds', 'x'), exit('3')])).toEqual([3, 1, 1, 0])
+  })
+
   // The checks above can fail: a rule that only counts rounds without visible activity does not pass.
   test.each([1, 3, 5, 10])('a rule of %i quiet rounds that does not follow the work is caught', async (n) => {
     expect((await outcomes(20, weakRule(n))).get(JSON.stringify(WANT)) ?? 0).toBe(0)
@@ -197,6 +205,14 @@ test('work with no owner counts, unless the process is shared with vitest', asyn
     expect(over).toBe(waits)
     watch.stop()
   }
+})
+
+test('the fake clock says so when it does not fire what is due', () => {
+  const clock = new FakeClock()
+  clock.setTimer(() => {}, 10)
+  expect(clock.fireBy(9)).toBe(false)
+  Object.assign(clock, { fireNext: () => false })
+  expect(() => clock.fireBy(10)).toThrow('does not fire')
 })
 
 test('the fake clock: time and firing', () => {

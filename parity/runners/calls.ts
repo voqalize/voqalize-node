@@ -21,6 +21,7 @@ import { parseArgs } from 'node:util'
 import { BENCH, RESULTS_DIR } from './bench.ts'
 import { firstDifference, Keys, normalize, readTrace, type Normalized } from './calltrace.ts'
 import { loadSdk } from './scripted/sdk.ts'
+import { inputsHash, recordState } from './state.ts'
 
 const PYTHON = join(BENCH, '.venv', 'bin', 'python')
 const TRACES = join(BENCH, 'results-calls')
@@ -40,8 +41,8 @@ const GROUPS: readonly Group[] = ['reference', 'plain']
 
 // ─── Processes ────────────────────────────────────────────────────────────────
 
-/** A program that prints its URL and runs until its input closes. */
-async function startServer(command: string, args: string[]): Promise<{ url: string; stop: () => Promise<void> }> {
+/** A program that prints its URL and runs until its input closes. `stop` rejects when it goes on for `limitMs` after that. */
+export async function startServer(command: string, args: string[], limitMs = 10_000): Promise<{ url: string; stop: () => Promise<void> }> {
   const child = spawn(command, args, { stdio: ['pipe', 'pipe', 'pipe'] })
   let errors = ''
   child.stderr.setEncoding('utf8').on('data', (text: string) => (errors += text))
@@ -61,7 +62,7 @@ async function startServer(command: string, args: string[]): Promise<{ url: stri
     const limit = setTimeout(() => {
       hung = true
       child.kill('SIGKILL')
-    }, 10_000)
+    }, limitMs)
     await ended
     clearTimeout(limit)
     // A brain that does not end when its calls are over holds on to something.
@@ -249,6 +250,7 @@ async function main(): Promise<void> {
   mkdirSync(TRACES, { recursive: true })
   mkdirSync(dirname(values.out), { recursive: true })
   const source = values['node-brain'] === 'node' ? (await loadSdk()).source : 'a proof, with no brain of Node'
+  const state = inputsHash() // before the runs: an edit while they run makes the file old
   const folder = mkdtempSync(join(tmpdir(), 'parity-calls-'))
   try {
     const { privateKey, publicKey } = generateKeyPairSync('rsa', {
@@ -275,6 +277,7 @@ async function main(): Promise<void> {
     const runs = await Promise.all(matrix.map((which) =>
       runKit(which, command(which.brain === 'node' ? values['node-brain'] : which.brain, which.group), kits[which.kit])))
     writeFileSync(values.out, JSON.stringify(compare(source, runs), null, 2) + '\n')
+    if (values.out === join(RESULTS_DIR, 'calls.json')) recordState(state)
   } finally {
     rmSync(folder, { recursive: true, force: true })
   }
