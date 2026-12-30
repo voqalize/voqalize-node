@@ -4,7 +4,7 @@ The lead agent's memory. Someone new must be able to continue from this file and
 
 ## Now
 
-**Phase 0, bench and skeleton. Step 2 is joined; step 3, the skeleton, is running on `p0/skeleton`.** Integration branch in both repos:
+**Phase 0, bench and skeleton. Steps 2 and 3 are joined. Now: separate verifiers, then the gate from a clean clone.** Integration branch in both repos:
 `claude/charming-shannon-l4wqls`.
 
 | Part | Branch | Owns |
@@ -17,6 +17,11 @@ Only the lead edits `package.json`, the lock file, the `tsconfig` files, `.githu
 during step 2.
 
 The shared agreements are in `doc/phase0-seams.md`.
+
+## Open for the owner
+
+- `attach` cannot be told to stop, so a server that shuts down cannot end its calls. Proposal: an optional `signal`, as
+  `serve` has. The other open questions, each with a proposal, are at the end of `doc/phase1-seams.md`.
 
 ## Phases
 
@@ -63,3 +68,5 @@ Node 26.15.1 (checksum verified), Go 1.27.5, uv with Python 3.12, 4 cores, 15 GB
   number-like keys first. The codec must write that map by hand.
 - For phase 2: check that the rule `spoken_text_at_debug` covers no more than the owner's difference 11 (it also covers the
   page's hello URL and outcome details). Layer 6 has no rules yet.
+- 2026-12-30. Joined `p0/skeleton`: 1,005 Node items, 243 stubs. Map: 551 same, 99 differs, 248 pending, 265 left out. "Same" was
+  settled by reading, and says nothing about behaviour. One character changed in `RETRY_TEXT` fails the map check and the judge.
