@@ -35,6 +35,9 @@ Each phase ends with a gate run from a clean clone, separate verifiers, green CI
   UTF-32; a public key marked for RSA-PSS only; `true` for a whole number in a wire frame. And JSON nested deeper than about
   2,500 levels, where Python stops at 9,993. Asked on 2026-12-30: accept all? Blocks the gate of phase 1, not the work.
 
+- Numbers in an app event, beside Python's real parser: with zod, a whole number past 2^53 (`z.int()`) and `NaN` or an infinity
+  (`z.number()`) refuse the event, where Python takes it; `-0` stays `-0`, where Python gives 0. Pinned by count in
+  `test/app-events-table.test.ts`. Asked on 2026-12-30: accept? Blocks the gate of phase 1, not the work.
 - `stt.patience: 5.5`: the check accepts it, but the wire holds whole numbers, so `configure` fails only after 10 s, as in Python.
   Refuse it at once with a `ConfigError`? Not blocking; Node does as Python for now.
 - One shape used by an action and an event, with a field that may be left out but not be null: `voqalize types` stops with an
