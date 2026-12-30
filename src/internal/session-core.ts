@@ -63,7 +63,6 @@ export class SessionCore implements Session {
   readonly #emitter: Emitter
   readonly #clock: Clock
   #ended = false
-  #closed = false
   #speechSeq = 0
   #requestSeq = 0
   /** Speech that began and has no Finalize yet. */
@@ -256,7 +255,6 @@ export class SessionCore implements Session {
 
   /** `work`, or the error of `onTimeout` after the time limit, or an `AbortError` once `signal` aborts. */
   async #within<T>(work: Promise<T>, signal: AbortSignal | undefined, onTimeout: () => Error): Promise<T> {
-    if (this.#closed) throw closedError()
     const late = deferred<never>()
     const timer = this.#clock.setTimer(() => late.reject(onTimeout()), REQUEST_TIMEOUT_MS)
     const either = Promise.race([work, late.promise])
@@ -326,9 +324,11 @@ export class SessionCore implements Session {
     answer.resolve(frame)
   }
 
-  /** The session closes: every wait rejects with an `AbortError`, also one that begins later. */
+  /**
+   * The session closes: every wait rejects with an `AbortError`. One that begins later, in `onSessionEnd`, has its
+   * own time limit, as in Python.
+   */
   discardPending(): void {
-    this.#closed = true
     for (const wait of [...this.#answers.values(), ...this.#finals.values()]) wait.reject(closedError())
     this.#answers.clear()
     this.#finals.clear()
