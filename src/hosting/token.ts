@@ -1,5 +1,6 @@
 import { createHash, verify } from 'node:crypto'
 import type { Clock } from '../internal/clock.ts'
+import { idForLog } from '../internal/log-text.ts'
 import { log } from '../internal/logger.ts'
 import { pyStrip } from '../internal/py-space.ts'
 import { systemClock } from '../internal/system-clock.ts'
@@ -43,7 +44,7 @@ export function verifyTokenAt(
     // Whatever is wrong with it, it is not a good token. What it holds is not for the log. Python
     // says nothing either, but it would have taken these two.
     if (error instanceof OddToken || error instanceof TooDeepError) {
-      log.warning(`session: refused the token for ${sessionId}: ${error.message}`)
+      log.warning(`session: refused the token for ${idForLog(sessionId)}: ${error.message}`)
     }
     return null
   }
@@ -95,7 +96,7 @@ function check(token: string, sessionId: string, publicKeys: readonly string[], 
   const claims = readObject(payload, 'its payload')
   checkClaims(claims, payload, clock.wall() / 1000)
   if (own(claims, 'sub') === sessionId) return claims
-  log.warning(`session: token sub != session id for ${sessionId}`)
+  log.warning(`session: token sub != session id for ${idForLog(sessionId)}`)
   return null
 }
 
