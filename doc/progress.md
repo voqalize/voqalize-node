@@ -17,7 +17,8 @@ runtime dependency. A question that does not block goes under "Open for the owne
 - `configure` or `cancelSpeech` called inside `onSessionEnd`: the call is over, so no answer can come. Python waits until its limit
   runs out; Node does the same for now. Should it fail at once instead, so that the rest of `onSessionEnd` runs? Not blocking.
 - `2.0` in the app's JSON is `2` in JavaScript; Python keeps `2.0`. Equal in value, and it cannot be told apart. Found in
-  `app_events_lax_numbers`. Asked on 2026-12-30: approve as part of difference 4 (numbers)? Blocks the gate of phase 1, not the work.
+  `app_events_lax_numbers`. Asked on 2026-12-30: approve as part of difference 4 (numbers)? The same in `voqalize types`: a literal
+  `1.0` is written `1`, the same type in TypeScript. Blocks the gate of phase 1, not the work.
 
 ## Phases
 
@@ -33,6 +34,11 @@ Each phase ends with a gate run from a clean clone, separate verifiers, green CI
 - Inputs that Python takes and Node refuses (all run on 0.18.0; none is sent by Voqalize): a token whose JSON is UTF-16 or
   UTF-32; a public key marked for RSA-PSS only; `true` for a whole number in a wire frame. And JSON nested deeper than about
   2,500 levels, where Python stops at 9,993. Asked on 2026-12-30: accept all? Blocks the gate of phase 1, not the work.
+
+- `stt.patience: 5.5`: the check accepts it, but the wire holds whole numbers, so `configure` fails only after 10 s, as in Python.
+  Refuse it at once with a `ConfigError`? Not blocking; Node does as Python for now.
+- One shape used by an action and an event, with a field that may be left out but not be null: `voqalize types` stops with an
+  error that says how to fix the schema. Python has no such case. Keep the error? Not blocking.
 
 ## The gate of each phase
 
