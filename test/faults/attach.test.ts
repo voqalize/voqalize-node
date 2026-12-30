@@ -19,7 +19,7 @@ import { FakeClock } from '../../parity/runners/fake/clock.ts'
 import { attachWith } from '../../src/hosting/attach.ts'
 import { Caller } from '../support/caller.ts'
 import { FaultProxy } from '../support/fault-proxy.ts'
-import { advance } from '../support/net.ts'
+import { advance, quiet } from '../support/net.ts'
 
 /** How many chunks a session keeps for its socket. */
 const QUEUE = 256
@@ -213,7 +213,11 @@ test('an idle call whose peer is gone without a word ends by itself', async () =
   await dial(faulty.replace('/brain', '/timed'), 'gone')
   const other = await dial(direct.replace('/brain', '/timed'), 'there')
   proxy.leaveHalfOpen()
-  await advance(clock, 39_999)
+  const pinged = once(other.ws, 'ping')
+  await advance(clock, 20_000)
+  await pinged
+  await quiet() // for the answer to arrive
+  await advance(clock, 19_999)
   expect(brain('gone').ended).toBe(0)
   await advance(clock, 1)
   await brain('gone').over
