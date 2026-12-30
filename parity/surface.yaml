@@ -1038,7 +1038,7 @@ items:
   "cli:voqalize types": {status: differs, node: cli:voqalize types, reason: "reads defineAction and defineEvent values from a JavaScript or TypeScript module"}
   "cli:voqalize types --event-union-name": {status: same, node: cli:voqalize types --event-union-name}
   "cli:voqalize types --out": {status: same, node: cli:voqalize types --out}
-  "cli:voqalize types --scene": {status: differs, node: cli:voqalize types --scene, reason: "writes the spec as a Node brain's module, like stage gen --brain; Python writes Python"}
+  "cli:voqalize types --scene": {status: pending, phase: 2, node: cli:voqalize types --scene, reason: "writes the spec as a Node brain's module, like stage gen --brain; Python writes Python"}
   "cli:voqalize types --union-name": {status: same, node: cli:voqalize types --union-name}
   "cli:voqalize types <module>": {status: differs, node: "cli:voqalize types <module>", reason: "reads defineAction and defineEvent values from a JavaScript or TypeScript module"}
 

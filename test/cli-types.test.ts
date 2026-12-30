@@ -204,7 +204,7 @@ describe('the command', () => {
 
   test('needs a module, and has no --scene before Stage is there', async () => {
     expect(await voqalize('types')).toMatchObject({ code: 1, stderr: 'voqalize types: name the module that declares your actions\n' })
-    expect(await voqalize('types', '--scene', 's.json', '-o', 'x')).toMatchObject({ code: 1, stderr: expect.stringContaining('--scene') })
+    expect(await voqalize('types', '--scene', 's.json', '-o', 'x')).toMatchObject({ code: 1, stderr: 'voqalize types: voqalize types --scene is not implemented yet: it comes in phase 2\n' })
   })
 
   test('says why a module could not be loaded', async () => {

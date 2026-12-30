@@ -13,6 +13,8 @@ export interface CliFlag {
   /** Its value when it is not given. Left out: false for a boolean, unset for the others. */
   readonly default?: boolean | string | number | undefined
   readonly help: string
+  /** The phase that brings it, while the option is refused. */
+  readonly pending?: 2 | 3 | undefined
 }
 
 /** One argument of a command that has no dashes. */
@@ -79,6 +81,7 @@ export const COMMANDS: readonly CliCommand[] = [
         names: ['--scene'],
         type: 'string',
         help: 'a Stage Spec (JSON): write its moves as a TypeScript module instead, like stage gen --brain',
+        pending: 2,
       },
       OUT,
       {

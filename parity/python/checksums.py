@@ -23,8 +23,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]  # parity/
 # What the generators and runners write. Nothing else belongs in generated/.
 FILES = (
-    "brainjwt.json",
     "app_events/strict.json",
+    "brainjwt.json",
     "golden/frames.json",
     "pyjson.json",
     "results/contract.json",
