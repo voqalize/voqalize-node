@@ -1,9 +1,8 @@
 import { create, getOption, toBinary, type MessageInitShape } from '@bufbuild/protobuf'
 import { BinaryWriter, WireType } from '@bufbuild/protobuf/wire'
-import { ConfigError } from '../errors.ts'
+import { checkConfig } from '../internal/config-rules.ts'
 import { log } from '../internal/logger.ts'
-import { pyStrip } from '../internal/py-space.ts'
-import { PATIENCE_MAX, PATIENCE_MIN, type Config } from './config.ts'
+import type { Config } from './config.ts'
 import { readEnvelope } from './envelope.ts'
 import { MalformedFrameError, UnsupportedFrameError } from './errors.ts'
 import {
@@ -352,21 +351,9 @@ function configFromPb(m: pb.Config): Config {
       ? { enabled: m.late.enabled ?? null, afterMs: m.late.afterMs ?? null, text: m.late.text ?? null }
       : null,
   }
-  checkReceived(config)
+  // Python's config classes check themselves, so a config that breaks a rule does not decode there either.
+  checkConfig(config)
   return config
-}
-
-/** Python's config classes check themselves, so a config that breaks their rules does not decode there either. */
-function checkReceived({ tts, stt }: Config): void {
-  const languages = stt?.languages ?? []
-  for (const name of [tts?.voice, tts?.language, stt?.model, ...languages]) {
-    if (typeof name === 'string' && pyStrip(name) === '') throw new ConfigError('a name is empty')
-  }
-  const patience = stt?.patience ?? PATIENCE_MIN
-  if (patience < PATIENCE_MIN || patience > PATIENCE_MAX) throw new ConfigError('stt.patience is out of range')
-  if (typeof tts?.language === 'string' !== languages.length > 0) {
-    throw new ConfigError('a language is set for one of tts and stt, and not for the other')
-  }
 }
 
 // ─── The serializer ───────────────────────────────────────────────────────────

@@ -23,8 +23,15 @@ function onlyTyped(message: DescMessage, data: Uint8Array): Uint8Array {
     const field = message.fields.find((each) => each.number === number)
     if (field === undefined || !fits(field, wireType)) return null
     if (field.fieldKind === 'message') return (value) => onlyTyped(field.message, value)
-    return field.fieldKind === 'map' ? onlyEntry : asItIs
+    if (field.fieldKind === 'map') return onlyEntry
+    return field.fieldKind === 'list' && field.scalar !== ScalarType.STRING ? wholeNumbers : asItIs
   })
+}
+
+/** Many numbers in one field: the last one must end where the field does. */
+function wholeNumbers(value: Uint8Array): Uint8Array {
+  if ((value.at(-1) ?? 0) & 0x80) throw new RangeError('premature EOF')
+  return value
 }
 
 /**
@@ -52,6 +59,7 @@ function keepTyped(data: Uint8Array, cleaner: (number: number, wireType: WireTyp
     if (clean === null || wireType !== WireType.LengthDelimited) {
       input.skip(wireType, number)
       if (input.pos > input.len) throw new RangeError('premature EOF')
+      if (wireType === WireType.Varint && input.pos - afterTag > 10) throw new RangeError('a number is too long')
       if (clean === null) changed = true
       else kept.push(data.subarray(start, input.pos))
       continue
