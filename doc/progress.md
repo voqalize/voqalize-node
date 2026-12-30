@@ -26,6 +26,11 @@ runtime dependency. A question that does not block goes under "Open for the owne
   Keep it, or leave the id out, as for the refused inputs? Not blocking.
 - A refused `init`: the brain never starts and the socket stays open and silent until Voqalize closes it, as in Python. Close it at
   once instead? Not blocking.
+- **Holds the merge of phase 1.** What waits when a call ends: app events and user messages that wait for a slow `onSessionStart`
+  or `greet` (or arrive in the same instant as the end). Node drops them all, with a DEBUG line. Python drops the first and
+  delivers the later ones until their first real wait, an accident of asyncio's order. Recommended: accept.
+- **Holds the merge of phase 1.** Order inside one instant: two turns woken by the same event may take turns in another order, and
+  an interruption in the same burst as an answer cuts it a moment sooner. 40 of 9,000 random sessions. Recommended: accept.
 - For information, a fault that Node shares with Python: a brain takes back a piece of speech, then begins another without ending
   the first. When Voqalize never answers the cancel, the first never gets its end. Found by the timing checks. Not blocking.
 
@@ -124,3 +129,5 @@ Node 26.15.1 (checksum verified), Go 1.27.5, uv with Python 3.12, 4 cores, 15 GB
   findings, each one customer mistake that ends the process: an async factory or token provider that rejects (hosting), a
   throwing abort listener on `turn.signal` (turns), a thrown value that cannot be printed (session). With their builders. Must be
   fixed before phase 1 is merged.
+- 2026-12-30. All three crashes fixed and checked by the lead with the verifier's scripts. All five parts joined again on `phase-1`.
+  Verifier `broken` still runs.
