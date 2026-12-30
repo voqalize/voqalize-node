@@ -53,6 +53,7 @@ test('every line of a session has its id and its agent, also from code that the 
       session.end('done')
       return 'hi there'
     }
+    override async onUserMessage() {}
   }
   const wire = new WireSerializer()
   const { promise: heard, resolve: hear } = Promise.withResolvers<void>()

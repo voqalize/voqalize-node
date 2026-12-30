@@ -26,7 +26,7 @@ class MultilingualBrain extends Brain {
   }
   override async *onUserMessage(_session: Session, msg: UserMessage) {
     yield new SpeechStart()
-    yield new SpeechChunk(`heard=${msg.language ?? '-'}`)
+    yield new SpeechChunk(`heard=${msg.language || '-'}`)
     yield new SpeechEnd()
   }
 }
