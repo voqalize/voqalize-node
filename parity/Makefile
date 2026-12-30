@@ -32,6 +32,7 @@ $(PARTS): .venv/.installed
 python-tests:
 	$(PY) -I python/test_runners.py
 	$(PY) -I python/test_checksums.py
+	$(PY) -I python/test_relay.py
 surface:
 	$(PY) python/surface.py
 golden:

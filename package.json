@@ -62,6 +62,7 @@
     "test": "vitest run",
     "parity:generate": "make -C parity -j4 generate && make -C parity check",
     "parity:surface": "node parity/runners/surface.ts && node parity/runners/surface-map.ts",
+    "parity:calls": "make -C parity .venv/.installed && node parity/runners/calls.ts",
     "parity:judge": "node parity/judge.ts",
     "parity": "npm run parity:surface && npm run parity:judge",
     "check:package": "npm run build && publint && scripts/check-package.sh"

@@ -7,7 +7,7 @@ layer you touch.
 |---|---|
 | `PIN`, `python/requirements.txt` | the Python release everything runs against, from PyPI |
 | `cases/`, `stage/cases/`, `contract/` | the cases, written by people; `expect` is filled by Python |
-| `python/` | Python's side: `surface.py`, `golden.py`, the three runners, their tests, `checksums.py` |
+| `python/` | Python's side: `surface.py`, `golden.py`, the three runners, their tests, `checksums.py`; for layer 7 `relay.py` and `brain.py` |
 | `generated/` | what `make generate` writes. Never committed; `generated.sha256` has a checksum of each file |
 | `judge/` | the judge, a Go module of its own, and its tests |
 

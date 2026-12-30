@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -133,6 +134,88 @@ func TestCallsThatDidNotRun(t *testing.T) {
 				t.Fatalf("want %d problems and %q, got %d:\n%s", tc.n, tc.want, len(r.Problems), problemsText(r))
 			}
 		})
+	}
+}
+
+// ownKitPending makes in what a language has whose own kit is not written: the
+// mark, and only the runs and the aspects of Python's kit.
+func ownKitPending(in *Inputs) {
+	in.Overlay.Layers = map[string]PendingLayer{"calls": {Phase: 3, Part: partOwnKit, Reason: "the kit arrives in phase 3"}}
+	in.Calls.Aspects = in.Calls.Aspects[:2]
+	in.Calls.Runs = slices.DeleteFunc(in.Calls.Runs, func(r calltrace.RunSummary) bool { return r.Kit != "python" })
+	for _, g := range in.Calls.Groups {
+		for _, s := range g.Scenarios {
+			for a := range s.Cells {
+				if !slices.Contains(in.Calls.Aspects, a) {
+					delete(s.Cells, a)
+				}
+			}
+		}
+	}
+}
+
+// Half of layer 7 may be pending: the runs with the language's own kit. The
+// other half is held to everything, and the report names what is missing.
+func TestCallsWithoutTheOwnKit(t *testing.T) {
+	in := loadClean(t)
+	ownKitPending(in)
+	r := analyze(in)
+	if !r.OK() {
+		t.Fatalf("problems:\n%s", problemsText(r))
+	}
+	var md strings.Builder
+	writeMarkdown(&md, r)
+	for _, want := range []string{
+		"| 7 calls, only own_kit | 3 | the kit arrives in phase 3 |",
+		"Only with Python's kit. The runs with Go's own kit (own_kit) are not made yet: pending, phase 3",
+		"| Scenario (plain brains) | verdict | brain frames, Python kit |",
+	} {
+		if !strings.Contains(md.String(), want) {
+			t.Errorf("report lacks %q:\n%s", want, md.String())
+		}
+	}
+
+	for name, tc := range map[string]struct {
+		edit func(in *Inputs)
+		n    int
+		want string
+	}{
+		"the file absent":   {func(in *Inputs) { in.Calls = nil }, 1, "calls.json is absent"},
+		"a brain not run":   {func(in *Inputs) { in.Calls.Runs = in.Calls.Runs[1:] }, 1, "no run of it"},
+		"a run that failed": {func(in *Inputs) { in.Calls.Runs[1].Passed = 16 }, 1, "16 passed"},
+		"a cell that differs": {func(in *Inputs) {
+			in.Calls.Groups[0].Scenarios[3].Cells["verdict"] = calltrace.Cell{Status: calltrace.Differs}
+		}, 1, ClassCallDiffers},
+		"a cell not compared": {func(in *Inputs) {
+			in.Calls.Groups[0].Scenarios[3].Cells["verdict"] = calltrace.Cell{Status: calltrace.NA}
+		}, 1, "nothing was compared"},
+		"a run of the pending kit": {func(in *Inputs) {
+			in.Calls.Runs = append(in.Calls.Runs, calltrace.RunSummary{Group: "plain", Kit: "go", Brain: "go"})
+		}, 1, "no such run is made while the overlay marks own_kit pending"},
+		"all aspects": {func(in *Inputs) { in.Calls.Aspects = append(in.Calls.Aspects, "brain frames, Go kit") }, 37, "calls.json compares"},
+		"another part": {func(in *Inputs) {
+			in.Overlay.Layers["calls"] = PendingLayer{Phase: 3, Part: "other", Reason: "no such part here"}
+		}, 6, `calls has no part "other"`},
+		"a part of another layer": {func(in *Inputs) {
+			in.Overlay.Layers["wire"] = PendingLayer{Phase: 3, Part: partOwnKit, Reason: "no such part here"}
+		}, 1, `wire has no part "own_kit"`},
+	} {
+		t.Run(name, func(t *testing.T) {
+			in := loadClean(t)
+			ownKitPending(in)
+			tc.edit(in)
+			r := analyze(in)
+			if len(r.Problems) != tc.n || !strings.Contains(problemsText(r), tc.want) {
+				t.Fatalf("want %d problems and %q, got %d:\n%s", tc.n, tc.want, len(r.Problems), problemsText(r))
+			}
+		})
+	}
+
+	// The mark alone changes nothing for a language that has run its kit.
+	in = loadClean(t)
+	in.Overlay.Layers = map[string]PendingLayer{"calls": {Phase: 3, Part: partOwnKit, Reason: "the kit arrives in phase 3"}}
+	if r := analyze(in); r.OK() || !strings.Contains(problemsText(r), "no such run is made while") {
+		t.Fatalf("a stale mark is no error:\n%s", problemsText(r))
 	}
 }
 
