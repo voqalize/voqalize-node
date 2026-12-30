@@ -40,6 +40,9 @@ Each phase ends with a gate run from a clean clone, separate verifiers, green CI
 - One shape used by an action and an event, with a field that may be left out but not be null: `voqalize types` stops with an
   error that says how to fix the schema. Python has no such case. Keep the error? Not blocking.
 
+- For information, a fault that Node shares with Python: a brain takes back a piece of speech, then begins another without ending
+  the first. When Voqalize never answers the cancel, the first never gets its end. Found by the timing checks. Not blocking.
+
 ## The gate of each phase
 
 - **Phase 1.** Layers 2 and 3 same, apart from approved differences. All 17 scenarios pass against Node's reference brain under
