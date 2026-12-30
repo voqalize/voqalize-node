@@ -24,7 +24,7 @@ export PYTHONDONTWRITEBYTECODE = 1
 
 # Its parts do not depend on each other: make -j4 generate. A case runner runs twice, because it fails on a
 # case that Python does not pass only without --write.
-PARTS = python-tests surface golden frames stage contract types app-events pyjson brainjwt
+PARTS = python-tests surface golden frames stage contract types app-events reference pyjson brainjwt
 .PHONY: $(PARTS)
 generate: $(PARTS)
 $(PARTS): .venv/.installed
@@ -32,6 +32,7 @@ $(PARTS): .venv/.installed
 python-tests:
 	$(PY) -I python/test_runners.py
 	$(PY) -I python/test_checksums.py
+	$(PY) -I python/test_relay.py
 surface:
 	$(PY) python/surface.py
 golden:
@@ -49,11 +50,13 @@ types:
 	$(PY) python/types_gen.py
 app-events:
 	$(PY) python/app_events_gen.py
-# For unit tests: what Python's JSON does, and which tokens it takes.
+# For unit tests: what Python's reference brain does, what Python's JSON does, and which tokens it takes.
 pyjson:
 	$(PY) -I python/pyjson.py
 brainjwt:
 	$(PY) -I python/brainjwt.py
+reference:
+	$(PY) -I python/reference.py
 
 check:
 	python3 python/checksums.py

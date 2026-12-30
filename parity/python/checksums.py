@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]  # parity/
 FILES = (
     "app_events/parse.json",
     "brainjwt.json",
+    "conformance/reference.json",
     "golden/frames.json",
     "pyjson.json",
     "results/contract.json",

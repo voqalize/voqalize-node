@@ -15,20 +15,22 @@ definition is `proto/voqalize/frames/frames.proto`. The bench comes from the Go 
 | 4 Stage | `stage` | `stage/cases/*.json`; the code generator's specs come in phase 2 | `python/stage_runner.py` | `stage.json` |
 | 5 Ready-made brains | `contract` | `contract/*.json` | `python/contract_runner.py` | `contract.json` |
 | 6 Tool schemas | `schemas` | none yet: phase 2 | none yet | none yet |
-| 7 Whole calls | `calls` | the test brain and the relay come in phase 1 | the conformance kit | `calls.json` |
+| 7 Whole calls | `calls` | the conformance suite of Python's kit | the kit, `python/brain.py`, `python/relay.py` | `calls.json` |
 
 A runner records what happened and never judges. A frame or Stage case holds what Python did as its `expect`; a contract
 script holds only claims.
 
 **What Python can produce is not committed.** `make generate` runs the pinned package and writes `generated/`: the
-interface, the golden frames, and Python's own results for layers 3, 4 and 5. `generated.sha256` holds one checksum per
+interface, the golden frames, Python's own results for layers 3, 4 and 5, and data for unit tests
+(`conformance/reference.json`: what the reference brain does with every command). `generated.sha256` holds one checksum per
 file, and the Python version they are of. `make check` fails when a file is not the recorded one, so a change in what
 Python does, in a generator, in a case or in a library is never silent. `python/checksums.py --record` writes new
 checksums. While `PIN` is the same it refuses to, unless the changed file is named.
 
 More data that Python makes, for the unit tests of a phase, comes when that phase starts. Until then its generators are
-in voqalize/voqalize-go: `internal/callguard`, `internal/pyunicode`, `internal/tsgen`, `testdata`, `voice/testdata`, `stage/testdata`, `gemini/testdata`, `openai/testdata` and
-`conformance/testdata`.
+in voqalize/voqalize-go: `internal/callguard`, `internal/pyunicode`, `internal/tsgen`, `testdata`, `voice/testdata`,
+`stage/testdata`, `gemini/testdata`, `openai/testdata` and `conformance/testdata` (what the kit's report and checks print:
+phase 3).
 
 ## Commands
 
@@ -110,7 +112,8 @@ contract:                              # per script: an engine, or left_out
 
 - Unknown keys, repeated keys and a second YAML document make the file unreadable. A name that is not in the bench is an
   error. Every reason has at least 8 visible characters.
-- **`layers`**: `pending` is the phase, 1 to 4. The report lists the layer by name with its phase. Results for a pending
+- **`layers`**: `pending` is the phase, 1 to 4. A `part` marks only one part of the layer (layer 7 has one, `own_kit`): the
+  rest must have results. The report lists the layer by name with its phase. Results for a pending
   layer are an error: remove the mark. The interface cannot be pending as a whole. Entries for a pending layer's cases are
   allowed.
 - **An accepted difference is pinned.** `pins/<layer name>/<case>.json` is the language's own result of that case, as it
@@ -1214,60 +1217,54 @@ error, so that nobody takes an unread file for a checked one.
 
 ## Layer 7: whole calls
 
-**The relay and the test brain are not here yet: they come in phase 1**, from voqalize-go `parity/cmd/relay` and
-`parity/brains/python`. Only the judge's reading of `calls.json` is.
+Two published conformance kits, Python's (the pinned package) and Go's (`voqalize-go`, pinned in `gokit/go.mod`), run
+their suite against Python's brains and against the other language's, every call through a recording relay. The runs must
+agree on the verdict of each scenario and on what crossed the wire. A language with a kit of its own runs that one too.
 
-Layer 7 runs the conformance suite with two kits against two SDKs' brains,
-every call through a recording relay, and checks that the four runs agree:
-on the verdict of each scenario, and on what crossed the wire.
+**Node's own kit comes in phase 3.** Until then its overlay says so, and the runs, aspects and cells of that kit must not
+be in `calls.json`; the runs of the two published kits are judged in full:
+
+```yaml
+layers:
+  calls: {pending: 3, part: own_kit, reason: "the conformance kit arrives in phase 3"}
+```
+
+`own_kit` is the only part of a layer that can be pending by itself. The report lists it with the pending layers.
 
 ### The pieces
 
-- `cmd/relay` (`internal/relay`): a WebSocket relay between a
-  conformance driver and a brain. Per accepted connection it dials the
-  brain first, with the same path, query and `Authorization` header (the
-  only header either kit sends), so a refused upgrade reaches the driver
-  as the same HTTP status; then it forwards every message both ways byte
-  for byte, keeping its type (binary or text), and forwards the first
-  close frame with its code and reason. Codes a close frame cannot carry
-  (1005, 1006, 1015) go on as 1000, with a note in the trace; a connection
-  that ends without a close frame ends the other side the same way. Each
-  message is recorded after it is forwarded (one JSON object per line,
-  `internal/calltrace.Event`): the connection number (accept order,
-  from 1), a per-connection sequence number, milliseconds since the
-  connection opened, the kind (`open`, `rejected`, `frame`, `text`,
-  `close`, `drop`), the direction (`d2b` driver to brain, `b2d` brain to
-  driver), and for a frame its type and fields as decoded by the Go SDK's wire
-  codec (`wire.WireSerializer.DeserializeMessage`, forward-compatible as the
-  read loops are: `(unknown)` for a body this build does not know,
-  `(undecodable)` with the codec's error for bytes that do not parse, both
-  with the bytes in hex). Field names are those of `frames.proto`,
-  durations in milliseconds, JSON values (`init`, RTVI `data`) as their
-  exact text. `open` records the path, the query and the bearer token's
-  JOSE header and claims (decoded, not verified; never the signature).
-  Only the first side to close is recorded; the other side's close is its
-  echo.
-- `brains/python/brain.py`: `{reference|plain} <public-key.pem>` serves one
-  brain on an ephemeral localhost port, verifying tokens against the key, prints
-  the URL as one line and runs until stdin closes. `reference` is the kit's
-  reference brain (`ConformanceBrain`); `plain` implements only
-  `on_user_message`, answering every turn with one unit, "Happy to help with
-  that." (no greeting, no other hook). Another language has the same two.
-- **The runner is not here.** `cmd/calls` of the Go repo builds the Go kit and
-  brain, mints one keypair and makes 8 kit runs: {Python kit, Go kit} × {Python
-  brain, Go brain} × {reference, plain}, each against a fresh brain process and
-  a fresh relay, then writes `calls.json`. Which program does that for another
-  language is not decided. What follows is written with Go as the second
-  language; read the other language's name in its place.
+- **`python/relay.py`** stands between a kit and a brain. For each connection it dials the brain first, with the same path,
+  query and `Authorization` header, so a refused upgrade reaches the driver as the same HTTP status. Then it forwards every
+  message both ways byte for byte, with its type, and the first close frame with its code and reason. Codes that a close
+  frame cannot carry (1005, 1006, 1015) go on as 1000, with a note; a connection that ends without a close frame ends the
+  other side the same way.
+- **Its trace** has one JSON object per message, written after it was forwarded: `conn` (from 1, in the order of the dials),
+  `seq`, `t_ms` since the connection opened, `kind` (`open`, `rejected`, `frame`, `text`, `close`, `drop`) and `dir` (`d2b`
+  driver to brain, `b2d` brain to driver). `open` has the `path`, the `query` and `auth`: the token's header and claims, read
+  but not verified, never its signature. A `frame` has its type and `fields`, or `(unknown)` for a body this release does not
+  know, or `(undecodable)` with the codec's error; the last two have the bytes in `hex`. Fields have the names of Python's
+  frames; one that the wire did not carry is left out; `init` and RTVI `data` are their exact text. Only the first side to
+  close is recorded: the other side's close is its echo.
+- **The pinned Python codec decodes the trace**, never the codec under test. That is why the relay is in Python. (Go's relay is
+  a Go program that uses the Go SDK's codec.)
+- **`python/brain.py`** and **`runners/brain.ts`**: `{reference|plain} <public-key.pem>` serves one brain on a free local port,
+  checks tokens with the key, prints the URL as one line and runs until its input closes. `reference` is the kit's
+  reference brain (`ConformanceBrain`). `plain` has only `on_user_message` and answers every turn with one unit, "Happy to
+  help with that.". Node's runs under `attach` on a `node:http` server, as an app would, and must end by itself after the
+  last call: one that has to be killed is a failure of the run.
+- **`gokit/`** is a Go module that names Go's published kit and its version, and holds no code. It is apart from the judge's
+  module, which keeps its one dependency.
+- **`runners/calls.ts`** makes one key pair and the runs, {Python's kit, Go's kit} × {Python's brain, Node's brain} ×
+  {reference, plain}, each with a new brain process and a new relay, and writes `calls.json`. The raw traces and the kit's reports stay in `results-calls/`.
+  With `--node-brain python` it proves itself without the SDK; the judge refuses that file, by its `source`.
 
 ### One connection per scenario
 
 Each scenario opens exactly one connection, after the previous one closed,
-and the grammar probe opens one before them (both kits: `run_suite` /
-`RunSuite` probe when no `--reference`/`--no-reference` is given;
-`ScenarioContext.connect` / `Connect` is called once per scenario,
-`reject_bad_token` included, whose connection the brain closes with 4000; a
-skipped scenario opens none). So connection 1 is the probe and connection
+and the grammar probe opens one before them (`run_suite` probes when no
+`--reference`/`--no-reference` is given; `ScenarioContext.connect` is called
+once per scenario, `reject_bad_token` included, whose connection the brain
+closes with 4000; a skipped scenario opens none). So connection 1 is the probe and connection
 k+1 is the k-th scenario that ran, in catalog order. The runner checks this
 on every run: the number of connections must be 1 + the scenarios that ran,
 and connection 1 must carry the probe's `UserMessage` `say
@@ -1305,17 +1302,17 @@ the reason the dropped value may vary between runs:
 6. **TurnStep timings** (measured): `start_ms` and `duration_ms` go;
    `first_output_ms` becomes `<present>` when present. The reference
    brains send no TurnStep today.
-7. **Codec error wording**: in an `(undecodable)` event's error,
-   `proto:` followed by U+00A0 becomes `proto: `. protobuf-go picks one of
-   the two per binary on purpose (its `internal/detrand`), so the same bytes
-   decoded by two builds of the relay word the error differently.
+7. **Spelling of JSON** (an approved difference, the rule
+   `json_text_by_value`): `init` and RTVI `data` are written again without
+   spaces and without escapes that are not needed. Values, the text of
+   numbers and the order of keys stay.
 8. **Relay details**: a `drop` keeps only its kind (the error text is the
    OS's); notes go (they are listed in `calls.json` `notes` instead).
 
 Kept as they are: frame types, frame order per direction, turn ids, texts
 (speech, heard, user), languages, capabilities and wire version, error
-codes, messages and the fatal flag, RTVI types, ids and payload text (key
-order and spacing included), request ids, close codes and reasons, refused
+codes, messages and the fatal flag, RTVI types, ids and payload (key
+order included), request ids, close codes and reasons, refused
 upgrade statuses, the path and every other query parameter.
 
 A normalized event is one line, the kind or frame type then its fields as
@@ -1324,23 +1321,23 @@ JSON with sorted keys, e.g. `SpeechChunk {"speech_id":1,"text":"hello"}`.
 ### Comparison (`calls.json`)
 
 Groups: `reference` (the reference brains) and `plain` (the plain brains),
-each with four runs: Python kit + Python brain (PP), Python kit + Go brain
-(PG), Go kit + Python brain (GP), Go kit + Go brain (GG). Rows: `(probe)`,
-then every catalog scenario in order. Aspects (cells):
+each with a run of every kit against both brains. Rows: `(probe)`, then every
+catalog scenario in order. Aspects (cells):
 
 | Aspect | Compares | Why this pair |
 |---|---|---|
-| `verdict` | the mark (PASS / FAIL / SKIP) and failure message of PP, PG, GP, GG | all four must agree |
-| `brain frames, Python kit` | brain → driver events, PP vs PG | same driver, so the brains must answer alike |
-| `brain frames, Go kit` | brain → driver events, GP vs GG | same |
-| `driver frames, Python brain` | driver → brain events, PP vs GP | same brain, so the kits must drive alike |
-| `driver frames, Go brain` | driver → brain events, PG vs GG | same |
+| `verdict` | the mark (PASS / FAIL / SKIP) and failure message of every run | all must agree |
+| `brain frames, Python kit` | brain → driver events with that kit, Python's brain vs Node's | same driver, so the brains must answer alike |
+| `brain frames, Go kit` | the same with Go's kit | same |
+| `brain frames, Node kit` (`own_kit`) | the same with Node's kit | same |
+| `driver frames, Python brain` | driver → brain events with that brain, one kit vs the other | same brain, so the kits must drive alike |
+| `driver frames, Node brain` | the same with Node's brain | same |
 | `same across repeats` (only with `-repeat` > 1) | each run's verdict and both directions, repeat 1 vs every later repeat | a value that varies run to run without being timing is a finding |
 
 A cell is `same`, `differs` (with the first differing event of each side,
 or the differing verdicts), or `n/a` (no call in either run: a skipped
-scenario; the probe has no verdict). Together the four trace cells make the
-four runs' normalized traces of a scenario equal.
+scenario; the probe has no verdict). Together the trace cells make all the
+runs' normalized traces of a scenario equal.
 
 `calls.json`:
 
@@ -1366,24 +1363,24 @@ four runs' normalized traces of a scenario equal.
   are conformant by definition);
 - a plain run that did not run 4 scenarios (greeting, single_turn,
   multi_turn, reject_bad_token) and skip 13;
-- the two kits' printed reports for the same brain differing (durations
+- the kits' printed reports for the same brain differing (durations
   masked as `(N ms)`), first differing line.
 
-Expected for Go: 0 differences, 0 bench errors; reference runs 17 passed;
-plain runs 3 passed, 1 failed (`greeting`: the plain brain does not greet,
-which both kits fail the same way), 13 skipped.
+Expected: 0 differences, 0 bench errors; reference runs 17 passed; plain runs
+3 passed, 1 failed (`greeting`: the plain brain does not greet), 13 skipped.
 
 The judge holds the file to all of this, so that a file in which little ran
 cannot pass:
 
 - both groups, each with `(probe)` and every scenario of Python's catalog, in
   order (the names come from `voqalize.conformance.CATALOG` in
-  `generated/surface/python.json`), and exactly the aspects above, the language's name in
-  place of Go's;
+  `generated/surface/python.json`), and exactly the aspects above, for Go with its name
+  in place of Node's, and without those of a pending `own_kit`;
 - a cell for every aspect. `n/a` is right only for the probe's verdict and for
   the traces of a scenario the plain brains skip; anywhere else nothing was
   compared, which is an error (**missing call result**);
-- eight runs, each kit against each brain in each group, once. A reference run
+- each kit against each brain in each group, once: eight runs, and twelve when
+  Node's own kit is there. A reference run
   passes the whole catalog and exits 0. A plain run passes 3, fails 1
   (`greeting`), skips 13 and exits 1, as Python's own kit does with Python's
   own plain brain. Any other count or exit code is an error

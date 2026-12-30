@@ -286,10 +286,10 @@ func writeCalls(path string, surface object) error {
 			}
 		}
 	}
-	aspects := []string{"verdict", "brain frames, Python kit", "brain frames, Node kit", "driver frames, Python brain", "driver frames, Node brain"}
+	aspects := []string{"verdict", "brain frames, Python kit", "brain frames, Go kit", "brain frames, Node kit", "driver frames, Python brain", "driver frames, Node brain"}
 	var runs, groups []any
 	for _, group := range []string{"reference", "plain"} {
-		for _, kit := range []string{"python", "node"} {
+		for _, kit := range []string{"python", "go", "node"} {
 			for _, brain := range []string{"python", "node"} {
 				run := object{"group": group, "kit": kit, "brain": brain, "exit": 0, "passed": len(suite), "failed": 0, "skipped": 0}
 				if group == "plain" { // it does not greet, and knows no commands
@@ -460,8 +460,8 @@ func mutations() []mutation {
 			for _, c := range first(first(m, "groups"), "scenarios")["cells"].(object) {
 				c.(object)["status"] = "n/a"
 			}
-		}), "nothing was compared", 4},
-		{"calls: no run", calls, edit(func(m object) { m["runs"] = []any{} }), "conformance run", 8},
+		}), "nothing was compared", 5},
+		{"calls: no run", calls, edit(func(m object) { m["runs"] = []any{} }), "conformance run", 12},
 		{"calls: a run that failed", calls, edit(func(m object) { first(m, "runs")["exit"] = 1 }), "conformance run", 1},
 		{"calls: the file gone", calls, os.Remove, "calls.json is absent", 1},
 

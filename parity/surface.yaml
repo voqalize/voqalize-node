@@ -827,11 +827,11 @@ items:
   voqalize.conformance.ConformanceBrain.messages: {status: same, node: voqalize/conformance.ConformanceBrain.messages}
   voqalize.conformance.ConformanceBrain.on_error: {status: same, node: voqalize/conformance.ConformanceBrain.onError}
   voqalize.conformance.ConformanceBrain.on_finalize: {status: same, node: voqalize/conformance.ConformanceBrain.onFinalize}
-  voqalize.conformance.ConformanceBrain.on_rtvi: {status: pending, phase: 3, node: voqalize/conformance.ConformanceBrain.onRtvi}
+  voqalize.conformance.ConformanceBrain.on_rtvi: {status: same, node: voqalize/conformance.ConformanceBrain.onRtvi}
   voqalize.conformance.ConformanceBrain.on_session_end: {status: same, node: voqalize/conformance.ConformanceBrain.onSessionEnd}
   voqalize.conformance.ConformanceBrain.on_session_start: {status: same, node: voqalize/conformance.ConformanceBrain.onSessionStart}
-  voqalize.conformance.ConformanceBrain.on_user_idle: {status: pending, phase: 3, node: voqalize/conformance.ConformanceBrain.onUserIdle, reason: "takes a third argument, turn: its signal aborts on an interruption, because JavaScript cannot stop code that waits"}
-  voqalize.conformance.ConformanceBrain.on_user_message: {status: pending, phase: 3, node: voqalize/conformance.ConformanceBrain.onUserMessage, reason: "takes a third argument, turn: its signal aborts on an interruption, because JavaScript cannot stop code that waits"}
+  voqalize.conformance.ConformanceBrain.on_user_idle: {status: differs, node: voqalize/conformance.ConformanceBrain.onUserIdle, reason: "takes a third argument, turn: its signal aborts on an interruption, because JavaScript cannot stop code that waits"}
+  voqalize.conformance.ConformanceBrain.on_user_message: {status: differs, node: voqalize/conformance.ConformanceBrain.onUserMessage, reason: "takes a third argument, turn: its signal aborts on an interruption, because JavaScript cannot stop code that waits"}
   voqalize.conformance.ConformanceBrain.session: {status: differs, node: voqalize/conformance.ConformanceBrain.session, reason: "read before the call started, its error says constructor where Python's says __init__"}
   voqalize.conformance.ConformanceError: {status: same, node: voqalize/conformance.ConformanceError}
   voqalize.conformance.DirectConnection: {status: pending, phase: 3, node: voqalize/conformance.DirectConnection}
@@ -962,17 +962,17 @@ items:
   voqalize.conformance.reference.CANCEL_OPENING: {status: same, node: voqalize/conformance.CANCEL_OPENING}
   voqalize.conformance.reference.CANCEL_PREFIX: {status: same, node: voqalize/conformance.CANCEL_PREFIX}
   voqalize.conformance.reference.COUNT_SLOWLY: {status: same, node: voqalize/conformance.COUNT_SLOWLY}
-  voqalize.conformance.reference.ConformanceState: {status: pending, phase: 3, node: voqalize/conformance.ConformanceState, kind_ok: "the type, and the function of its name that makes one"}
-  voqalize.conformance.reference.ConformanceState.app_messages: {status: pending, phase: 3, node: voqalize/conformance.ConformanceState.appMessages}
-  voqalize.conformance.reference.ConformanceState.cancelled: {status: pending, phase: 3, node: voqalize/conformance.ConformanceState.cancelled}
-  voqalize.conformance.reference.ConformanceState.messages: {status: pending, phase: 3, node: voqalize/conformance.ConformanceState.messages}
-  voqalize.conformance.reference.ConformanceState.to_payload: {status: pending, phase: 3, node: voqalize/conformance.ConformanceState.payload, reason: "the fields as a property: an action is already the plain value the app receives", kind_ok: "a value has no methods: its payload is a property"}
+  voqalize.conformance.reference.ConformanceState: {status: same, node: voqalize/conformance.ConformanceState, kind_ok: "the type, and the function of its name that makes one"}
+  voqalize.conformance.reference.ConformanceState.app_messages: {status: same, node: voqalize/conformance.ConformanceState.appMessages}
+  voqalize.conformance.reference.ConformanceState.cancelled: {status: same, node: voqalize/conformance.ConformanceState.cancelled}
+  voqalize.conformance.reference.ConformanceState.messages: {status: same, node: voqalize/conformance.ConformanceState.messages}
+  voqalize.conformance.reference.ConformanceState.to_payload: {status: differs, node: voqalize/conformance.ConformanceState.payload, reason: "the fields as a property: an action is already the plain value the app receives", kind_ok: "a value has no methods: its payload is a property"}
   voqalize.conformance.reference.DO_PREFIX: {status: same, node: voqalize/conformance.DO_PREFIX}
   voqalize.conformance.reference.GREETING_TEXT: {status: same, node: voqalize/conformance.GREETING_TEXT}
   voqalize.conformance.reference.IDLE_NUDGE: {status: same, node: voqalize/conformance.IDLE_NUDGE}
-  voqalize.conformance.reference.OpenPanel: {status: pending, phase: 3, node: voqalize/conformance.OpenPanel, kind_ok: "the type, and the function of its name that makes one"}
-  voqalize.conformance.reference.OpenPanel.foo: {status: pending, phase: 3, node: voqalize/conformance.OpenPanel.foo}
-  voqalize.conformance.reference.OpenPanel.to_payload: {status: pending, phase: 3, node: voqalize/conformance.OpenPanel.payload, reason: "the fields as a property: an action is already the plain value the app receives", kind_ok: "a value has no methods: its payload is a property"}
+  voqalize.conformance.reference.OpenPanel: {status: same, node: voqalize/conformance.OpenPanel, kind_ok: "the type, and the function of its name that makes one"}
+  voqalize.conformance.reference.OpenPanel.foo: {status: same, node: voqalize/conformance.OpenPanel.foo}
+  voqalize.conformance.reference.OpenPanel.to_payload: {status: differs, node: voqalize/conformance.OpenPanel.payload, reason: "the fields as a property: an action is already the plain value the app receives", kind_ok: "a value has no methods: its payload is a property"}
   voqalize.conformance.reference.RAISE: {status: same, node: voqalize/conformance.RAISE}
   voqalize.conformance.reference.ReferenceBrainFault: {status: same, node: voqalize/conformance.ReferenceBrainFault}
   voqalize.conformance.reference.SAY_PREFIX: {status: same, node: voqalize/conformance.SAY_PREFIX}
@@ -1116,7 +1116,7 @@ node_only:
   voqalize/stage.StageCue.command: {phase: 2, reason: "the name on the wire, written out: Python takes it from the class name"}
   voqalize/stage.StageMove.type: {phase: 2, reason: "says that this is an action: Node tells objects apart by a tag"}
   voqalize/stage.StageMove.command: {phase: 2, reason: "the name on the wire, written out: Python takes it from the class name"}
-  voqalize/conformance.ConformanceState.type: {phase: 3, reason: "says that this is an action: Node tells objects apart by a tag"}
-  voqalize/conformance.ConformanceState.command: {phase: 3, reason: "the name on the wire, written out: Python takes it from the class name"}
-  voqalize/conformance.OpenPanel.type: {phase: 3, reason: "says that this is an action: Node tells objects apart by a tag"}
-  voqalize/conformance.OpenPanel.command: {phase: 3, reason: "the name on the wire, written out: Python takes it from the class name"}
+  voqalize/conformance.ConformanceState.type: {reason: "says that this is an action: Node tells objects apart by a tag"}
+  voqalize/conformance.ConformanceState.command: {reason: "the name on the wire, written out: Python takes it from the class name"}
+  voqalize/conformance.OpenPanel.type: {reason: "says that this is an action: Node tells objects apart by a tag"}
+  voqalize/conformance.OpenPanel.command: {reason: "the name on the wire, written out: Python takes it from the class name"}
