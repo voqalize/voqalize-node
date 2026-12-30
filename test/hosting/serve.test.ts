@@ -1,0 +1,293 @@
+/** `serve`: signing in, stopping, and what one session may not do to the others. */
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { WebSocket } from 'ws'
+import { FakeClock } from '../../parity/runners/fake/clock.ts'
+import { Brain, SpeechChunk, SpeechEnd, SpeechStart, type Session, type Speaking, type UserMessage } from '../../src/index.ts'
+import type { ServeOptions } from '../../src/hosting/options.ts'
+import { serve, serveWith } from '../../src/hosting/serve.ts'
+import type { Emitter } from '../../src/internal/runner.ts'
+import { DEFAULT_PRIORITY_MAX } from '../../src/internal/lanes.ts'
+import {
+  EndFrame, FinalizeFrame, InterruptionFrame, SessionStartFrame, SpeechChunkFrame, UserMessageFrame, type Frame,
+} from '../../src/wire/frames.ts'
+import { WireSerializer } from '../../src/wire/serializer.ts'
+import { openCall, startAgent, startCortex, TestAdapter, untilTime } from '../support/agent.ts'
+import { advance, quiet, round, silentServer, socketServer, until, watch } from '../support/net.ts'
+import { captureLogs } from '../support/session.ts'
+
+class Echo extends Brain {
+  ended = 0
+  override async *onUserMessage(_session: Session, msg: UserMessage): Speaking {
+    yield new SpeechStart()
+    yield new SpeechChunk(`echo:${msg.text}`)
+    yield new SpeechEnd()
+  }
+  override onSessionEnd(_session: Session): void | Promise<void> {
+    this.ended++
+  }
+}
+
+const internals = () => ({ clock: new FakeClock(), random: () => 0.5 })
+let logs: ReturnType<typeof captureLogs>
+beforeEach(() => void (logs = captureLogs()))
+afterEach(() => logs.stop())
+const logged = (text: string) => logs.lines.some((line) => line.message.includes(text))
+
+test('signs in with the key and says its version', async () => {
+  const cortex = await startCortex()
+  startAgent(cortex, { brain: () => new Echo() })
+  await until(() => cortex.agentRequests.length === 1)
+  expect(cortex.agentRequests[0]).toMatchObject({ authorization: 'Bearer welcome', 'x-agent-version': '1.0.0' })
+})
+
+test('asks the provider for a new header at every connection', async () => {
+  const seen: unknown[] = []
+  const { url } = await socketServer((ws, headers) => {
+    seen.push(headers.authorization)
+    ws.close(1001)
+  })
+  const stopping = new AbortController()
+  let n = 0
+  const inner = internals()
+  const over = serveWith(
+    () => new Echo(),
+    { version: '1', cortexUrl: url, authorizationProvider: () => `Bearer t${++n}`, signal: stopping.signal },
+    inner,
+  )
+  await untilTime(inner.clock, () => seen.length >= 3)
+  stopping.abort()
+  await over
+  expect(seen.slice(0, 3)).toEqual(['Bearer t1', 'Bearer t2', 'Bearer t3'])
+})
+
+test('a provider that throws, or gives no text, ends serve with an error', async () => {
+  const { url } = await socketServer(() => {})
+  const bad: [() => string, RegExp][] = [
+    [() => { throw new Error('no token') }, /no token/],
+    [(async () => 'Bearer t') as unknown as () => string, /must return the header at once/],
+  ]
+  for (const [authorizationProvider, message] of bad) {
+    const over = serveWith(() => new Echo(), { version: '1', cortexUrl: url, authorizationProvider }, internals())
+    await expect(over).rejects.toThrow(message)
+  }
+})
+
+test('wrong options are a rejection at once', async () => {
+  const both = { version: '1', cortexUrl: 'ws://x', apiKey: 'k', authorizationProvider: () => 'x' }
+  const bad = [both, { version: '1', cortexUrl: 'ws://x' }, { apiKey: 'k', cortexUrl: 'ws://x' }, { apiKey: 'k', version: '1' }]
+  for (const options of bad) {
+    void serve(() => new Echo(), options as unknown as ServeOptions) // nobody waits: it must stay quiet
+    await expect(serve(() => new Echo(), options as unknown as ServeOptions)).rejects.toThrow(/^serve: /)
+  }
+  await quiet(3)
+})
+
+test('a key that is refused ends serve', async () => {
+  const { url } = await socketServer((ws) => ws.close(4000, 'no such agent'))
+  const inner = internals()
+  await expect(serveWith(() => new Echo(), { version: '1', cortexUrl: url, apiKey: 'k' }, inner)).rejects.toThrow(/4000/)
+  expect(inner.clock.nextDue()).toBeNull()
+})
+
+test('a signal that has aborted already connects nowhere', async () => {
+  const { url, count } = await socketServer(() => {})
+  await serveWith(() => new Echo(), { version: '1', cortexUrl: url, apiKey: 'k', signal: AbortSignal.abort() }, internals())
+  await quiet()
+  expect(count()).toBe(0)
+})
+
+test('an abort ends serve while it connects, and while it waits to connect again', async () => {
+  const { url: silent } = await silentServer()
+  const refusing = 'ws://127.0.0.1:1'
+  for (const [cortexUrl, ready] of [[silent, () => true], [refusing, (clock: FakeClock) => clock.nextDue() !== null]] as const) {
+    const stopping = new AbortController()
+    const inner = internals()
+    const over = watch(serveWith(() => new Echo(), { version: '1', cortexUrl, apiKey: 'k', signal: stopping.signal }, inner))
+    await until(() => ready(inner.clock))
+    await quiet(10)
+    stopping.abort()
+    await untilTime(inner.clock, () => over.state !== 'pending')
+    expect([over.state, inner.clock.nextDue()]).toEqual(['resolved', null])
+  }
+})
+
+test('an abort ends every call, onSessionEnd first, and then the connection', async () => {
+  const cortex = await startCortex()
+  const brains: Echo[] = []
+  const gate = Promise.withResolvers<void>()
+  class Slow extends Echo {
+    override async onSessionEnd(session: Session): Promise<void> {
+      await super.onSessionEnd(session)
+      await gate.promise
+    }
+  }
+  const { over, stop, clock } = startAgent(cortex, { brain: () => (brains.push(new Slow()), brains.at(-1)!) })
+  for (const id of ['s1', 's2', 's3']) await openCall(cortex, id)
+  await until(() => brains.length === 3)
+  await quiet()
+  stop()
+  await quiet()
+  expect([over.state, cortex.agentConnected('welcome'), brains.map((b) => b.ended)]).toEqual(['pending', true, [1, 1, 1]])
+  gate.resolve()
+  await until(() => over.state === 'resolved')
+  await until(() => !cortex.agentConnected('welcome'))
+  expect(clock.nextDue()).toBeNull()
+})
+
+test('an onSessionEnd that hangs holds up the end of serve for 5 s', async () => {
+  const cortex = await startCortex()
+  class Hanging extends Echo {
+    override onSessionEnd(): Promise<void> {
+      this.ended++
+      return new Promise(() => {})
+    }
+  }
+  const brain = new Hanging()
+  const { over, stop, clock } = startAgent(cortex, { brain: () => brain })
+  const { voice } = await openCall(cortex, 's1')
+  await voice.send(new UserMessageFrame({ turnId: 2n, text: 'hi' }))
+  await voice.textContaining('echo')
+  stop()
+  await quiet()
+  await advance(clock, 4_999)
+  await quiet()
+  expect([brain.ended, over.state]).toEqual([1, 'pending'])
+  await advance(clock, 1)
+  await until(() => over.state === 'resolved')
+})
+
+test('after the connection drops, the next call is served on the new one', async () => {
+  const cortex = await startCortex()
+  const brains: Echo[] = []
+  const { clock } = startAgent(cortex, { brain: () => (brains.push(new Echo()), brains.at(-1)!) })
+  await openCall(cortex, 's1')
+  await until(() => brains.length === 1)
+  await quiet()
+  await cortex.killAgentLeg('welcome', 1011)
+  await untilTime(clock, () => brains[0]!.ended === 1 && cortex.agentConnected('welcome'))
+  const { voice } = await openCall(cortex, 's2')
+  await voice.send(new UserMessageFrame({ turnId: 2n, text: 'again' }))
+  expect(await voice.textContaining('')).toBe('echo:again')
+})
+
+test('what a dropped connection leaves unsent does not go out on the new one', async () => {
+  const cortex = await startCortex()
+  let emitter!: Emitter
+  class Holder extends TestAdapter {
+    async handleFrame(_frame: Frame): Promise<void> {}
+    override async close(): Promise<void> {
+      emitter.send(new SpeechChunkFrame({ speechId: 1n, text: 'of the old call' }))
+    }
+  }
+  const { clock } = startAgent(cortex, { factory: (given) => ((emitter = given), new Holder()) })
+  const { wire } = await openCall(cortex, 's1')
+  await until(() => emitter !== undefined)
+  const heard = watch(wire.recv())
+  await cortex.killAgentLeg('welcome', 1011)
+  await untilTime(clock, () => cortex.agentConnected('welcome'))
+  await quiet()
+  expect(heard.state).toBe('pending')
+})
+
+test('a session flooded with control frames ends alone', async () => {
+  const cortex = await startCortex()
+  class Busy extends Echo {
+    override onFinalize(): Promise<void> {
+      return new Promise(() => {})
+    }
+  }
+  const brains: Busy[] = []
+  const { clock, over } = startAgent(cortex, { brain: () => (brains.push(new Busy()), brains.at(-1)!) })
+  const bad = await openCall(cortex, 'bad')
+  await until(() => brains.length === 1)
+  const good = await openCall(cortex, 'good')
+  await bad.voice.send(new FinalizeFrame({ speechId: 1n, heardText: '' }))
+  await quiet()
+  for (let i = 0; i <= DEFAULT_PRIORITY_MAX; i++) await bad.voice.send(new InterruptionFrame({ throughTurn: 1n }))
+  await until(() => logged('the session failed; closing it'))
+  await good.voice.send(new UserMessageFrame({ turnId: 2n, text: 'fine' }))
+  expect(await good.voice.textContaining('')).toBe('echo:fine')
+  await untilTime(clock, () => brains[0]!.ended === 1)
+  expect([over.state, brains[1]!.ended]).toEqual(['pending', 0])
+})
+
+test('sessions take turns on the connection', async () => {
+  const got: string[] = []
+  const serializer = new WireSerializer()
+  let peer!: WebSocket
+  const { url } = await socketServer((ws) => {
+    peer = ws
+    ws.on('message', (data: Buffer) => {
+      const frame = serializer.deserializeMessage(data.subarray(16))
+      if (frame?.frame === 'SpeechChunkFrame') got.push(frame.text)
+    })
+  })
+  const cortex = await startCortex()
+  class Chatty extends TestAdapter {
+    readonly #emitter: Emitter
+    constructor(emitter: Emitter) {
+      super()
+      this.#emitter = emitter
+    }
+    async handleFrame(frame: Frame): Promise<void> {
+      if (!(frame instanceof UserMessageFrame)) return
+      for (let i = 0; i < 20; i++) this.#emitter.send(new SpeechChunkFrame({ speechId: 1n, text: frame.text }))
+    }
+  }
+  startAgent(cortex, { factory: (emitter) => new Chatty(emitter) }, { cortexUrl: url })
+  await until(() => peer !== undefined)
+  const messages = ['a', 'b'].flatMap((name, i) => {
+    const id = Buffer.alloc(16, i + 1)
+    return [new SessionStartFrame({ turnId: 1n, sessionId: name }), new UserMessageFrame({ turnId: 2n, text: name })].map(
+      (frame) => Buffer.concat([id, serializer.serialize(frame)]),
+    )
+  })
+  for (const message of messages) peer.send(message)
+  await until(() => got.length === 40)
+  // Before the first is done, the second has had its share.
+  const share = got.slice(0, got.lastIndexOf('a')).filter((name) => name === 'b').length
+  expect(share).toBeGreaterThan(10)
+})
+
+test('a broken message, and one for nobody, do no harm', async () => {
+  const serializer = new WireSerializer()
+  let peer!: WebSocket
+  let answers = 0
+  const { url } = await socketServer((ws) => {
+    peer = ws
+    ws.on('message', () => answers++)
+  })
+  const cortex = await startCortex()
+  const { over } = startAgent(cortex, { brain: () => new Echo() }, { cortexUrl: url })
+  await until(() => peer !== undefined)
+  const id = Buffer.alloc(16, 7)
+  const send = (frame: Frame) => peer.send(Buffer.concat([id, serializer.serialize(frame)]))
+  peer.send(Buffer.concat([id, Buffer.from([0xff, 0xff])]))
+  send(new EndFrame())
+  send(new SessionStartFrame({ turnId: 1n, sessionId: 's' }))
+  send(new UserMessageFrame({ turnId: 2n, text: 'x' }))
+  await until(() => answers === 3)
+  expect([over.state, logged('malformed payload, skipping'), logged('dropping EndFrame for unknown session')]).toEqual(['pending', true, true])
+})
+
+test('a message that is text, or names no session, ends serve with a logged error, as in Python', async () => {
+  for (const message of ['text', Buffer.alloc(3)]) {
+    const cortex = await startCortex()
+    const { url } = await socketServer((ws) => ws.send(message))
+    const { over } = startAgent(cortex, { brain: () => new Echo() }, { cortexUrl: url })
+    await until(() => over.state !== 'pending')
+    expect(over.state).toBe('resolved')
+    expect(logs.lines.at(-1)).toMatchObject({ level: 'ERROR', message: 'cortex: wire.recv failed; stopping' })
+  }
+})
+
+test('no listener stays on a signal that is used again', async () => {
+  const { signal } = new AbortController()
+  const added = vi.spyOn(signal, 'addEventListener')
+  const removed = vi.spyOn(signal, 'removeEventListener')
+  const { url } = await socketServer((ws) => ws.close(4000))
+  await serveWith(() => new Echo(), { version: '1', cortexUrl: url, apiKey: 'k', signal }, internals()).catch(() => {})
+  await round()
+  expect(removed.mock.calls.length).toBe(added.mock.calls.length)
+  expect(added.mock.calls.length).toBeGreaterThan(0)
+})
