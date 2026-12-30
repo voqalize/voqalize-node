@@ -36,8 +36,9 @@ export interface EventDefinition<Name extends string = string, Payload = unknown
  * is refused.
  *
  * Send long ids as text, not as numbers. JavaScript holds whole numbers exactly only up to 2^53, so a
- * longer one would arrive as the id of something else: an event with such a number in a field for
- * whole numbers is dropped. So is one with NaN or an infinity in a number field.
+ * longer one would arrive as the id of something else. An event with one is dropped, also where the
+ * schema takes anything (`z.unknown()`) or text as well (`string | number`). Only a field for decimals
+ * (`z.number()`) takes one, and rounds it. NaN and the infinities are dropped wherever the field has a type.
  */
 export function defineEvent<const Name extends string, Input, Output>(
   name: Name,
@@ -64,7 +65,7 @@ const knownTo = (events: object): Known => KNOWN.get(events)!
  *
  * An event that does not fit its schema is dropped and the call goes on. The log says which field and
  * why, and never what was in it. Send long ids as text: a whole number above 2^53 is not exact in
- * JavaScript, and such an event is dropped.
+ * JavaScript, and an event with one is dropped, see `defineEvent`.
  */
 export class AppEvents<const Definitions extends readonly EventDefinition[] = readonly EventDefinition[]> {
   /** Throws when two of them have the same name. */
@@ -108,6 +109,8 @@ export class AppEvents<const Definitions extends readonly EventDefinition[] = re
       if (result.issues !== undefined) {
         return refused(name, result.issues.map((issue) => reasonAt(partsOf(issue), payload, known.input)))
       }
+      const kept = badNumber(payload, known.input, result.value)
+      if (kept !== null) return refused(name, [kept])
       return { event: name, payload: result.value } as never
     } catch (error) {
       const deep = tooDeepField(error, payload)

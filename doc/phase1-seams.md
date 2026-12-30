@@ -196,8 +196,9 @@ the first connection `serve` rejects with it; on a later one Python logs `wire.r
   numbers that are not finite.
 - `AppEvents.parse` refuses an event with unknown top-level fields itself, by the same field list, as Python does: a plain
   `z.object` is enough. Deeper unknown fields are the schema's business. It never throws. It logs the field's path and
-  the SDK's own reason, and at no level a value, nor what the schema library says, which may quote one. Whole numbers beyond
-  2^53 in a field for whole numbers, and NaN and the infinities in a number field, are refused before the library sees them.
+  the SDK's own reason, and at no level a value, nor what the schema library says, which may quote one. A whole number
+  beyond 2^53 is refused at every depth, also in a field that takes anything or text as well; only a field for decimals and
+  nothing else takes one, and rounds it as Python does. `NaN` and the infinities are refused in a field that has a type.
 - A schema whose `validate` returns a promise is refused with a `TypeError`, by `defineAction` when called and by `parse`
   with a logged line.
 

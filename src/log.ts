@@ -24,6 +24,7 @@ export function configureLogging(
   if (!Object.hasOwn(LEVELS, level)) throw new RangeError(`Level ${pyRepr(String(level))} does not exist`)
   const least = LEVELS[level]
   const format = jsonLogs ? asJson : asText
+  if (!jsonLogs) outside = '-'
   setLogSink((record) => {
     if (LEVELS[record.level] >= least) process.stderr.write(`${format(record, new Date(systemClock.wall()))}\n`)
   })
@@ -36,6 +37,12 @@ function asText({ level, message, error, call }: LogRecord, time: Date): string 
   return `${clock} ${level.padEnd(8)} ${call?.sessionId ?? '-'} ${message}${more}`
 }
 
+/**
+ * The id in a JSON line outside any call. There is none, as in Python, where one appears once
+ * `configureLogging` was called for text before: loguru keeps what that call gave it.
+ */
+let outside: string | undefined
+
 /** The names are those of Voqalize's own logs, so that one search finds the lines of a call in both. */
 function asJson({ level, message, error, call }: LogRecord, time: Date): string {
   return JSON.stringify({
@@ -44,7 +51,7 @@ function asJson({ level, message, error, call }: LogRecord, time: Date): string 
     message,
     logger: 'voqalize',
     service: 'brain',
-    session_id: call?.sessionId ?? '-',
+    session_id: call === null ? outside : call.sessionId || undefined,
     agent_id: call?.agentId || undefined,
     exception: error instanceof Error ? errorText(error) : undefined,
     fields: error === undefined || error instanceof Error ? undefined : { detail: errorText(error) },

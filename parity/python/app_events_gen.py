@@ -59,6 +59,10 @@ def events(strict: bool) -> AppEvents:
         "e_nestedl": (list[Inner], ...),
         "e_pair": (Annotated[tuple[int, int], Strict(False)], ...),
         "e_listf": (list[float], ...),
+        # Fields that say little of their value. They are in FIXED only.
+        "e_any": (Any, ...),
+        "e_id": (str | int | float, ...),
+        "e_free": (dict[str, Any], ...),
     }
     models: list[type[AppEvent]] = []
     for name, (kind, default) in fields.items():
@@ -71,7 +75,8 @@ def events(strict: bool) -> AppEvents:
 
 
 LAX, STRICT = events(strict=False), events(strict=True)
-NAMES = [event.__voqal_event__ for event in LAX]
+LOOSE = ("e_any", "e_id", "e_free")
+NAMES = [event.__voqal_event__ for event in LAX if event.__voqal_event__ not in LOOSE]
 ROWS: list[dict[str, Any]] = []
 
 
@@ -125,6 +130,17 @@ FIXED = [
     '{"event":"e_float","payload":{"v":-Infinity}}',
     '{"event":"e_float","payload":{"v":1e400}}',
 ]
+
+# The same numbers wherever the field does not say that it is for numbers.
+NUMBERS = ["9007199254740991", "9007199254740992", "-9007199254740993", "1" + "0" * 30, "2.5", "NaN"]
+for number in [*NUMBERS, "-Infinity"]:
+    FIXED += [
+        f'{{"event":"e_any","payload":{{"v":{number}}}}}',
+        f'{{"event":"e_any","payload":{{"v":[{{"id":{number}}}]}}}}',
+        f'{{"event":"e_id","payload":{{"v":{number}}}}}',
+        f'{{"event":"e_free","payload":{{"v":{{"id":{number}}}}}}}',
+        f'{{"event":"e_nested","payload":{{"v":{{"x":1,"zz":{number}}}}}}}',
+    ]
 
 # What fits each field, so that enough of the random messages are events.
 FITTING = {

@@ -27,6 +27,9 @@ const EVENTS = new AppEvents(
   event('e_nestedl', z.array(Inner)),
   event('e_pair', z.tuple([z.int(), z.int()])),
   event('e_listf', z.array(z.number())),
+  event('e_any', z.unknown()),
+  event('e_id', z.union([z.string(), z.number()])),
+  event('e_free', z.record(z.string(), z.unknown())),
   defineEvent('e_two', z.object({ item_id: z.string(), quantity: z.int() })),
 )
 const parse = (text: string) => EVENTS.parse({ type: RTVIType.UI_EVENT, data: readJson(text), id: null })
@@ -89,12 +92,12 @@ test('every message gives what Python gives, except for the causes that are know
   }
   // The first message of each cause is shown when a count is not the one here.
   expect(causes, JSON.stringify(samples, null, 2)).toEqual({
-    'none': 2817,
+    'none': 2838,
     // Approved: "5" is not 5 (`AppEvents.parse` in parity/surface.yaml).
     'the schema is followed strictly': 93,
     // Approved by the owner on 2026-12-30: doc/progress.md, "Numbers and odd inputs".
-    'a whole number past 2^53 is refused': 12,
-    'NaN and the infinities are refused': 12,
+    'a whole number past 2^53 is refused': 24,
+    'NaN and the infinities are refused': 14,
     'a whole -0 stays -0': 105,
   })
   // Written 2.0 for a whole number. Python's parser takes it as Node does; only a strict one would not.

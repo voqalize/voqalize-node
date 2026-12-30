@@ -1,5 +1,5 @@
 # voqalize-agent-sdk==0.18.0
-3ea831c3594af58a8f5ed8f6a38bfa848e4ff909e501b7b0a0e14a79d330c49f  app_events/parse.json
+634b8cd720cad4edd76ff6c8c140a937329fe4d0948954e98e442180bfa8f8a7  app_events/parse.json
 a36d1480622e9f4c988682581426e300a557a0a93fc1dc3f91983ddde467cd12  brainjwt.json
 ce2e4a37931912a6b99789c13c4293cfb8197a4c541ec677861f30b9e50aea79  conformance/reference.json
 1c65cf4617abd11b864bdbd1fc6fe973ad8037c097dcbcd2a9210b86c1ff60c8  golden/frames.json
