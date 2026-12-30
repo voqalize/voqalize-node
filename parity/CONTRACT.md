@@ -27,8 +27,7 @@ Python does, in a generator, in a case or in a library is never silent. `python/
 checksums. While `PIN` is the same it refuses to, unless the changed file is named.
 
 More data that Python makes, for the unit tests of a phase, comes when that phase starts. Until then its generators are
-in voqalize/voqalize-go: `internal/pyjson`, `internal/brainjwt`, `internal/callguard`, `internal/pyunicode`,
-`internal/tsgen`, `testdata`, `voice/testdata`, `stage/testdata`, `gemini/testdata`, `openai/testdata` and
+in voqalize/voqalize-go: `internal/callguard`, `internal/pyunicode`, `internal/tsgen`, `testdata`, `voice/testdata`, `stage/testdata`, `gemini/testdata`, `openai/testdata` and
 `conformance/testdata`.
 
 ## Commands
@@ -569,7 +568,7 @@ in an `advance_ms` step, or at the very end.
 | `open` | opens a gate a hook may be waiting on (`{"do": "gate"}`) |
 | `advance_ms` | moves the clock that far, firing each timer due on the way at its own time and settling after each |
 | `hold_writes` | `true`: the channel's `send` blocks (the socket takes no writes); `false`: it takes them again |
-| `close` | the channel's `recv` fails from now on (the socket closed). Required, and only as the last step |
+| `close` | the channel's `recv` fails from now on (the socket closed). Required, once. After it only `open` and `advance_ms` may follow, to see what is still going on when `run_session` returns |
 
 Exactly one of these per step; `note` (optional) is a comment. After the last
 step the runner waits for `run_session` / `RunSession` to return, moving the

@@ -219,11 +219,18 @@ const ENCODERS: { readonly [T in Frame['frame']]: (frame: Extract<Frame, { frame
   }),
 }
 
-/** The entries of the `counts` map, each with its length in front, sorted by the bytes of the key. */
+/**
+ * The entries of the `counts` map, each with its length in front, in the order of Python's protobuf
+ * library: by the bytes of the name, but a name comes after the longer ones that start with it. An end
+ * of 0xff, which no UTF-8 text holds, sorts them that way.
+ */
 function countEntries(counts: Readonly<Record<string, bigint>>): Uint8Array[] {
   return Object.entries(counts)
-    .map(([name, count]) => ({ name: Buffer.from(text(name, 'a name in counts')), count: uint64(count, 'a count') }))
-    .sort((a, b) => Buffer.compare(a.name, b.name))
+    .map(([key, value]) => {
+      const name = Buffer.from(text(key, 'a name in counts'))
+      return { name, sortBy: Buffer.concat([name, Buffer.of(0xff)]), count: uint64(value, 'a count') }
+    })
+    .sort((a, b) => Buffer.compare(a.sortBy, b.sortBy))
     .map(({ name, count }) => {
       const entry = new BinaryWriter()
       entry.tag(1, WireType.LengthDelimited).bytes(name)

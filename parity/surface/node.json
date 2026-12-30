@@ -7,8 +7,7 @@
       "kind": "cli_command",
       "parent": null,
       "signature": "",
-      "value": "Tools for writing a Voqalize brain.",
-      "stub": true
+      "value": "Tools for writing a Voqalize brain."
     },
     {
       "id": "cli:voqalize conformance",
@@ -199,48 +198,42 @@
       "kind": "cli_command",
       "parent": "cli:voqalize",
       "signature": "",
-      "value": "write TypeScript types for your app from a brain's actions and events",
-      "stub": true
+      "value": "write TypeScript types for your app from a brain's actions and events"
     },
     {
       "id": "cli:voqalize types --event-union-name",
       "kind": "cli_flag",
       "parent": "cli:voqalize types",
       "signature": "names=--event-union-name type=string default=\"AppEvent\"",
-      "value": "name of the union of all app events",
-      "stub": true
+      "value": "name of the union of all app events"
     },
     {
       "id": "cli:voqalize types --out",
       "kind": "cli_flag",
       "parent": "cli:voqalize types",
       "signature": "names=-o,--out type=string default=\"\"",
-      "value": "file to write; standard output when left out",
-      "stub": true
+      "value": "file to write; standard output when left out"
     },
     {
       "id": "cli:voqalize types --scene",
       "kind": "cli_flag",
       "parent": "cli:voqalize types",
       "signature": "names=--scene type=string default=\"\"",
-      "value": "a Stage Spec (JSON): write its moves as a TypeScript module instead, like stage gen --brain",
-      "stub": true
+      "value": "a Stage Spec (JSON): write its moves as a TypeScript module instead, like stage gen --brain"
     },
     {
       "id": "cli:voqalize types --union-name",
       "kind": "cli_flag",
       "parent": "cli:voqalize types",
       "signature": "names=--union-name type=string default=\"UiAction\"",
-      "value": "name of the union of all actions",
-      "stub": true
+      "value": "name of the union of all actions"
     },
     {
       "id": "cli:voqalize types <module>",
       "kind": "cli_flag",
       "parent": "cli:voqalize types",
       "signature": "nargs=?",
-      "value": "path of the module that exports your defineAction and defineEvent values",
-      "stub": true
+      "value": "path of the module that exports your defineAction and defineEvent values"
     },
     {
       "id": "voqalize",
@@ -1357,15 +1350,13 @@
       "id": "voqalize.attach",
       "kind": "function",
       "parent": "voqalize",
-      "signature": "(_server: { on(event: 'upgrade', listener: (request: IncomingMessage, socket: Duplex, head: Buffer<ArrayBufferLike>) => void): unknown; }, _options: AttachOptions) => void",
-      "stub": true
+      "signature": "(server: { on(event: 'upgrade', listener: (request: IncomingMessage, socket: Duplex, head: Buffer<ArrayBufferLike>) => void): unknown; }, options: AttachOptions) => void"
     },
     {
       "id": "voqalize.configureLogging",
       "kind": "function",
       "parent": "voqalize",
-      "signature": "(_options?: { readonly level?: 'CRITICAL' | 'DEBUG' | 'ERROR' | 'INFO' | 'SUCCESS' | 'TRACE' | 'WARNING' | undefined; readonly jsonLogs?: boolean | undefined; }) => void {_options = {}}",
-      "stub": true
+      "signature": "(options?: { readonly level?: 'CRITICAL' | 'DEBUG' | 'ERROR' | 'INFO' | 'SUCCESS' | 'TRACE' | 'WARNING' | undefined; readonly jsonLogs?: boolean | undefined; }) => void {options = {}}"
     },
     {
       "id": "voqalize.defineAction",
@@ -1383,22 +1374,19 @@
       "id": "voqalize.runSession",
       "kind": "function",
       "parent": "voqalize",
-      "signature": "(_socket: Channel | SessionSocket, _options: RunSessionOptions) => Promise<void>",
-      "stub": true
+      "signature": "(socket: Channel | SessionSocket, options: RunSessionOptions) => Promise<void>"
     },
     {
       "id": "voqalize.serve",
       "kind": "function",
       "parent": "voqalize",
-      "signature": "(_brain: BrainFactory, _options: ServeOptions) => Promise<void>",
-      "stub": true
+      "signature": "(brain: BrainFactory, options: ServeOptions) => Promise<void>"
     },
     {
       "id": "voqalize.sessionContext",
       "kind": "function",
       "parent": "voqalize",
-      "signature": "<T>(_sessionId: string, _fn: () => T, _options?: { readonly agentId?: string | undefined; }) => T {_options = {}}",
-      "stub": true
+      "signature": "<T>(sessionId: string, fn: () => T, options?: { readonly agentId?: string | undefined; }) => T {options = {}}"
     },
     {
       "id": "voqalize.verifyToken",
@@ -6067,36 +6055,31 @@
       "id": "voqalize/wire.MultiplexedWire",
       "kind": "class",
       "parent": "voqalize/wire",
-      "signature": "class (_config: WireConfig, _onReconnect?: OnReconnect | null | undefined)",
-      "stub": true
+      "signature": "class (config: WireConfig, onReconnect?: OnReconnect | null | undefined)"
     },
     {
       "id": "voqalize/wire.MultiplexedWire.close",
       "kind": "method",
       "parent": "voqalize/wire.MultiplexedWire",
-      "signature": "(_code?: number) => Promise<void> {_code = 1000}",
-      "stub": true
+      "signature": "(code?: number) => Promise<void> {code = 1000}"
     },
     {
       "id": "voqalize/wire.MultiplexedWire.recv",
       "kind": "method",
       "parent": "voqalize/wire.MultiplexedWire",
-      "signature": "() => Promise<[sessionId: Uint8Array<ArrayBufferLike>, payload: Uint8Array<ArrayBufferLike>]>",
-      "stub": true
+      "signature": "() => Promise<[sessionId: Uint8Array<ArrayBufferLike>, payload: Uint8Array<ArrayBufferLike>]>"
     },
     {
       "id": "voqalize/wire.MultiplexedWire.send",
       "kind": "method",
       "parent": "voqalize/wire.MultiplexedWire",
-      "signature": "(_sessionId: Uint8Array<ArrayBufferLike>, _payload: Uint8Array<ArrayBufferLike>) => Promise<void>",
-      "stub": true
+      "signature": "(sessionId: Uint8Array<ArrayBufferLike>, payload: Uint8Array<ArrayBufferLike>) => Promise<void>"
     },
     {
       "id": "voqalize/wire.MultiplexedWire.start",
       "kind": "method",
       "parent": "voqalize/wire.MultiplexedWire",
-      "signature": "() => Promise<void>",
-      "stub": true
+      "signature": "() => Promise<void>"
     },
     {
       "id": "voqalize/wire.OnReconnect",
@@ -6478,36 +6461,31 @@
       "id": "voqalize/wire.Wire",
       "kind": "class",
       "parent": "voqalize/wire",
-      "signature": "class (_config: WireConfig, _onReconnect?: OnReconnect | null | undefined)",
-      "stub": true
+      "signature": "class (config: WireConfig, onReconnect?: OnReconnect | null | undefined)"
     },
     {
       "id": "voqalize/wire.Wire.close",
       "kind": "method",
       "parent": "voqalize/wire.Wire",
-      "signature": "(_code?: number) => Promise<void> {_code = 1000}",
-      "stub": true
+      "signature": "(code?: number) => Promise<void> {code = 1000}"
     },
     {
       "id": "voqalize/wire.Wire.recv",
       "kind": "method",
       "parent": "voqalize/wire.Wire",
-      "signature": "() => Promise<Uint8Array<ArrayBufferLike>>",
-      "stub": true
+      "signature": "() => Promise<Uint8Array<ArrayBufferLike>>"
     },
     {
       "id": "voqalize/wire.Wire.send",
       "kind": "method",
       "parent": "voqalize/wire.Wire",
-      "signature": "(_payload: Uint8Array<ArrayBufferLike>) => Promise<void>",
-      "stub": true
+      "signature": "(payload: Uint8Array<ArrayBufferLike>) => Promise<void>"
     },
     {
       "id": "voqalize/wire.Wire.start",
       "kind": "method",
       "parent": "voqalize/wire.Wire",
-      "signature": "() => Promise<void>",
-      "stub": true
+      "signature": "() => Promise<void>"
     },
     {
       "id": "voqalize/wire.WireClosed",
