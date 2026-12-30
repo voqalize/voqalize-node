@@ -6594,22 +6594,19 @@
       "id": "voqalize/wire.WireSerializer.deserialize",
       "kind": "method",
       "parent": "voqalize/wire.WireSerializer",
-      "signature": "(_data: Uint8Array<ArrayBufferLike>) => Frame",
-      "stub": true
+      "signature": "(data: Uint8Array<ArrayBufferLike>) => Frame"
     },
     {
       "id": "voqalize/wire.WireSerializer.deserializeMessage",
       "kind": "method",
       "parent": "voqalize/wire.WireSerializer",
-      "signature": "(_data: Uint8Array<ArrayBufferLike>) => Frame | null",
-      "stub": true
+      "signature": "(data: Uint8Array<ArrayBufferLike>) => Frame | null"
     },
     {
       "id": "voqalize/wire.WireSerializer.serialize",
       "kind": "method",
       "parent": "voqalize/wire.WireSerializer",
-      "signature": "(_frame: Frame) => Uint8Array<ArrayBufferLike>",
-      "stub": true
+      "signature": "(frame: Frame) => Uint8Array<ArrayBufferLike>"
     }
   ]
 }
