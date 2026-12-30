@@ -1551,8 +1551,7 @@
       "id": "voqalize/conformance.ConformanceBrain.onRtvi",
       "kind": "method",
       "parent": "voqalize/conformance.ConformanceBrain",
-      "signature": "(_session: Session, _msg: RTVIMessage) => void",
-      "stub": true
+      "signature": "(session: Session, msg: RTVIMessage) => void"
     },
     {
       "id": "voqalize/conformance.ConformanceBrain.onSessionEnd",
@@ -1570,15 +1569,13 @@
       "id": "voqalize/conformance.ConformanceBrain.onUserIdle",
       "kind": "method",
       "parent": "voqalize/conformance.ConformanceBrain",
-      "signature": "(_session: Session, _idle: UserIdle, _turn: Turn) => AsyncGenerator<Speech, void, void>",
-      "stub": true
+      "signature": "(_session: Session, idle: UserIdle, _turn: Turn) => AsyncGenerator<Speech, void, void>"
     },
     {
       "id": "voqalize/conformance.ConformanceBrain.onUserMessage",
       "kind": "method",
       "parent": "voqalize/conformance.ConformanceBrain",
-      "signature": "(_session: Session, _msg: UserMessage, _turn: Turn) => AsyncGenerator<Speech, void, void>",
-      "stub": true
+      "signature": "(session: Session, msg: UserMessage, turn: Turn) => AsyncGenerator<Speech, void, void>"
     },
     {
       "id": "voqalize/conformance.ConformanceBrain.session",
@@ -1597,50 +1594,43 @@
       "id": "voqalize/conformance.ConformanceState",
       "kind": "function",
       "parent": "voqalize/conformance",
-      "signature": "(_fields: { readonly messages: readonly RecordedMessage[]; readonly appMessages: readonly RecordedAppMessage[]; readonly cancelled: readonly RecordedCancel[]; }) => ConformanceState; type: interface extends ActionValue",
-      "stub": true
+      "signature": "(fields: { readonly messages: readonly RecordedMessage[]; readonly appMessages: readonly RecordedAppMessage[]; readonly cancelled: readonly RecordedCancel[]; }) => ConformanceState; type: interface extends ActionValue"
     },
     {
       "id": "voqalize/conformance.ConformanceState.appMessages",
       "kind": "field",
       "parent": "voqalize/conformance.ConformanceState",
-      "signature": "readonly RecordedAppMessage[] [readonly]",
-      "stub": true
+      "signature": "readonly RecordedAppMessage[] [readonly]"
     },
     {
       "id": "voqalize/conformance.ConformanceState.cancelled",
       "kind": "field",
       "parent": "voqalize/conformance.ConformanceState",
-      "signature": "readonly RecordedCancel[] [readonly]",
-      "stub": true
+      "signature": "readonly RecordedCancel[] [readonly]"
     },
     {
       "id": "voqalize/conformance.ConformanceState.command",
       "kind": "field",
       "parent": "voqalize/conformance.ConformanceState",
-      "signature": "string [readonly]",
-      "stub": true
+      "signature": "string [readonly]"
     },
     {
       "id": "voqalize/conformance.ConformanceState.messages",
       "kind": "field",
       "parent": "voqalize/conformance.ConformanceState",
-      "signature": "readonly RecordedMessage[] [readonly]",
-      "stub": true
+      "signature": "readonly RecordedMessage[] [readonly]"
     },
     {
       "id": "voqalize/conformance.ConformanceState.payload",
       "kind": "field",
       "parent": "voqalize/conformance.ConformanceState",
-      "signature": "Readonly<Record<string, unknown>> [readonly]",
-      "stub": true
+      "signature": "Readonly<Record<string, unknown>> [readonly]"
     },
     {
       "id": "voqalize/conformance.ConformanceState.type",
       "kind": "field",
       "parent": "voqalize/conformance.ConformanceState",
-      "signature": "'action' [readonly]",
-      "stub": true
+      "signature": "'action' [readonly]"
     },
     {
       "id": "voqalize/conformance.ConformanceStatePayload",
@@ -1765,36 +1755,31 @@
       "id": "voqalize/conformance.OpenPanel",
       "kind": "function",
       "parent": "voqalize/conformance",
-      "signature": "(_fields?: { readonly foo?: string | undefined; }) => OpenPanel {_fields = {}}; type: interface extends ActionValue",
-      "stub": true
+      "signature": "(fields?: { readonly foo?: string | undefined; }) => OpenPanel {fields = {}}; type: interface extends ActionValue"
     },
     {
       "id": "voqalize/conformance.OpenPanel.command",
       "kind": "field",
       "parent": "voqalize/conformance.OpenPanel",
-      "signature": "string [readonly]",
-      "stub": true
+      "signature": "string [readonly]"
     },
     {
       "id": "voqalize/conformance.OpenPanel.foo",
       "kind": "field",
       "parent": "voqalize/conformance.OpenPanel",
-      "signature": "string [readonly]",
-      "stub": true
+      "signature": "string [readonly]"
     },
     {
       "id": "voqalize/conformance.OpenPanel.payload",
       "kind": "field",
       "parent": "voqalize/conformance.OpenPanel",
-      "signature": "Readonly<Record<string, unknown>> [readonly]",
-      "stub": true
+      "signature": "Readonly<Record<string, unknown>> [readonly]"
     },
     {
       "id": "voqalize/conformance.OpenPanel.type",
       "kind": "field",
       "parent": "voqalize/conformance.OpenPanel",
-      "signature": "'action' [readonly]",
-      "stub": true
+      "signature": "'action' [readonly]"
     },
     {
       "id": "voqalize/conformance.RAISE",

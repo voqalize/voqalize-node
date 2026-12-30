@@ -60,10 +60,13 @@
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
+    "test:load": "node test/load/run.ts",
     "parity:generate": "make -C parity -j4 generate && make -C parity check",
     "parity:surface": "node parity/runners/surface.ts && node parity/runners/surface-map.ts",
+    "parity:calls": "make -C parity .venv/.installed && node parity/runners/calls.ts",
     "parity:judge": "node parity/runners/wire.ts && node parity/runners/frames.ts && node parity/judge.ts",
-    "parity": "npm run parity:surface && npm run parity:judge",
+    "parity": "npm run parity:surface && npm run parity:calls && npm run parity:judge",
+    "mutation": "stryker run scripts/mutation/stryker.config.json",
     "check:package": "npm run build && publint && scripts/check-package.sh"
   },
   "dependencies": {

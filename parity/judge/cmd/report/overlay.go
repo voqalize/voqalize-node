@@ -63,9 +63,14 @@ type Overlay struct {
 	Contract map[string]map[string]Accepted `yaml:"contract"`
 }
 
-// PendingLayer marks a whole layer as not run yet.
+// partOwnKit is the one part of a layer that may be pending by itself: the runs
+// of layer 7 with the language's own conformance kit.
+const partOwnKit = "own_kit"
+
+// PendingLayer marks a layer as not run yet: all of it, or one Part.
 type PendingLayer struct {
 	Phase  int    `yaml:"pending"`
+	Part   string `yaml:"part"`
 	Reason string `yaml:"reason"`
 }
 
@@ -98,11 +103,17 @@ func parseOverlay(name string, b []byte) (*Overlay, error) {
 	return &o, nil
 }
 
-// pending returns a layer's pending mark. A mark with a schema error is
-// still a mark: the error is reported once, not once per missing result.
+// pending returns the mark of a layer that is pending as a whole. A mark with
+// a schema error is still a mark: the error is reported once, not once per
+// missing result.
 func (o *Overlay) pending(layer int) (PendingLayer, bool) {
 	p, ok := o.Layers[layerKeys[layer]]
-	return p, ok
+	return p, ok && p.Part == ""
+}
+
+// ownKitPending says whether layer 7 has only the runs of Python's kit yet.
+func (o *Overlay) ownKitPending() bool {
+	return o.Layers[layerKeys[LayerCalls]].Part == partOwnKit
 }
 
 // rule says whether the overlay turns a rule on.
@@ -140,6 +151,9 @@ func analyzeOverlay(in *Inputs, r *Result, add addFunc) {
 			continue
 		}
 		r.Pending[l] = p
+		if p.Part != "" && (l != LayerCalls || p.Part != partOwnKit) {
+			add(LayerOverlay, ClassOverlay, k, "layers: %s has no part %q (only %s has one, %s)", k, p.Part, layerKeys[LayerCalls], partOwnKit)
+		}
 		if p.Phase < 1 || p.Phase > maxPhase {
 			add(LayerOverlay, ClassOverlay, k, "layers: pending %d is not a phase (1-%d)", p.Phase, maxPhase)
 		}
@@ -258,7 +272,11 @@ func overlaySection(r *Result) section {
 	t := &table{head: []string{"Pending layer", "Phase", "Why"}}
 	for l := LayerWire; l <= LayerCalls; l++ {
 		if p, ok := r.Pending[l]; ok {
-			t.add(fmt.Sprintf("%d %s", l, layerKeys[l]), fmt.Sprint(p.Phase), p.Reason)
+			name := fmt.Sprintf("%d %s", l, layerKeys[l])
+			if p.Part != "" {
+				name += ", only " + p.Part
+			}
+			t.add(name, fmt.Sprint(p.Phase), p.Reason)
 		}
 	}
 	sec.tables = []*table{t}

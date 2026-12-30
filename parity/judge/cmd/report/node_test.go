@@ -2,6 +2,7 @@ package main
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -16,19 +17,18 @@ func nodeInputs(t *testing.T) *Inputs {
 	const source = "@voqalize/agent-sdk@dev"
 	in.WireResults.Source, in.CasesTarget.Source, in.StageTarget.Source = source, source, source
 	in.ContractTarget.Source, in.Calls.Source = source, source
-	for i, a := range in.Calls.Aspects {
-		in.Calls.Aspects[i] = strings.Replace(a, "Go", "Node", 1)
-	}
+	// Python's kit and Go's drive Node's brain; Node's own kit is pending.
+	in.Overlay.Layers = map[string]PendingLayer{"calls": {Phase: 3, Part: partOwnKit, Reason: "the kit arrives in phase 3"}}
+	const goBrain, nodeBrain = "driver frames, Go brain", "driver frames, Node brain"
+	in.Calls.Aspects[slices.Index(in.Calls.Aspects, goBrain)] = nodeBrain
 	for i := range in.Calls.Runs {
 		run := &in.Calls.Runs[i]
-		run.Kit, run.Brain = strings.Replace(run.Kit, "go", "node", 1), strings.Replace(run.Brain, "go", "node", 1)
+		run.Brain = strings.Replace(run.Brain, "go", "node", 1)
 	}
 	for _, g := range in.Calls.Groups {
 		for _, s := range g.Scenarios {
-			for a, c := range s.Cells {
-				delete(s.Cells, a)
-				s.Cells[strings.Replace(a, "Go", "Node", 1)] = c
-			}
+			s.Cells[nodeBrain] = s.Cells[goBrain]
+			delete(s.Cells, goBrain)
 		}
 	}
 	in.Target = &Surface{Language: "node", Source: source, Items: []SurfaceItem{
