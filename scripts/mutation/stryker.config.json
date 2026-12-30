@@ -6,6 +6,7 @@
   "vitest": { "configFile": "scripts/mutation/vitest.config.ts" },
   "coverageAnalysis": "perTest",
   "ignoreStatic": true,
+  "disableTypeChecks": false,
   "ignorePatterns": ["/parity/.venv", "/parity/judge/build", "/dist"],
   "reporters": ["clear-text", "json", "html"],
   "clearTextReporter": { "allowColor": false, "logTests": false, "allowEmojis": false },
