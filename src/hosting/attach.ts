@@ -24,7 +24,8 @@ const CLOSE_REJECTED = 4000
  * attach(app.listen(8080), { path: '/brain', brain: () => new Concierge(), expectAgent })
  * ```
  *
- * It checks the token of every connection. Nothing to wait for: calls run until they end.
+ * It checks the token of every connection, and pings it every 20 seconds: a caller that does not answer
+ * within 20 more is gone, and its call ends. Nothing to wait for: calls run until they end.
  */
 export function attach(
   server: {
