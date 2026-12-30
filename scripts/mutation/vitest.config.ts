@@ -4,6 +4,7 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   test: {
     include: ['test/{internal,unit,direct,wire,hosting}/**/*.test.ts', 'test/{actions-and-events,app-events-table,core,refused-events,schema,session-core}.test.ts'],
-    exclude: ['test/unit/cli.test.ts'],
+    // odd-inputs: its deepest input takes longer than a test may, once every line is instrumented.
+    exclude: ['test/unit/cli.test.ts', 'test/hosting/odd-inputs.test.ts'],
   },
 })
