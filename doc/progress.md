@@ -12,6 +12,9 @@ stop**. No phase 3, no npm, no tag, no release.
 Still ask first about: a new difference from Python, weakening or removing a test or marking a new exception, and a new
 runtime dependency. A question that does not block goes under "Open for the owner" and is asked at the end of the phase.
 
+**State:** built, joined, verified; the gate passed from a clean clone of 8c1f433. The merge waits for the owner's answer to the two
+questions marked "Holds the merge". Then: record the answers under Decisions, send the phase 1 report, start phase 2.
+
 ## Open for the owner
 
 - `configure` or `cancelSpeech` called inside `onSessionEnd` when the socket is already closed: no answer can come. Python waits until
@@ -91,6 +94,20 @@ runtime dependency. A question that does not block goes under "Open for the owne
   5 s to send the last messages. In `serve`, too many control frames end that session only; in Python they end the agent.
   `attach` refuses the same path twice, and answers 404 on another path when nobody else listens for upgrades.
 
+## Known limits of phase 1
+
+- `1e20` in an app event's field that takes anything, or text or a number, is refused like a long id: JavaScript cannot tell it from
+  a whole number. A whole number of more than 308 digits arrives there as `Infinity`.
+- A schema that names itself (`z.json()`) uses up the stack inside zod at about 1,250 levels. The event is dropped or the action
+  throws, with the reason; the call goes on.
+- An abort signal that a customer derives from `turn.signal` (`AbortSignal.any`) is not guarded: its listener that throws ends the
+  process, as Node has it. The doc comment says so.
+- As in Python: one text message, or one shorter than 16 bytes, from the relay ends `serve` for all its calls; a wrong
+  `cortexUrl`, or a token with a line break, is retried for ever with a WARNING.
+- A brain that yields for ever without waiting blocks the process. On Node 22 calls start but turns fail (`Promise.try`).
+- Not tried: a token from the real signer, the real Voqalize service, TLS, real proxies, Express, Fastify, Hono, schema libraries
+  other than zod, Windows, macOS, load through `serve`.
+
 ## Environment check (2026-12-30)
 
 Node 26.15.1 (checksum verified), Go 1.27.5, uv with Python 3.12, 4 cores, 15 GB. Pushing works to both repos.
@@ -139,3 +156,7 @@ Node 26.15.1 (checksum verified), Go 1.27.5, uv with Python 3.12, 4 cores, 15 GB
 - 2026-12-30. Hosting's missing tests are joined. A test of the 2,000-level limit failed at random: vitest's own `toEqual` used up
   the stack, not the SDK. Deep trees are now compared with `test/support/flat.ts`. Waiting for: bench and CI gaps (reference), and
   the owner's answer to the two questions that hold the merge.
+- 2026-12-30. Gaps in the bench and CI closed (reference). **Gate run by the lead from a clean clone of 8c1f433, all passed:** generated
+  data matches its checksums, wire types, typecheck, 1,777 tests in 93 files, package check, 1,000 settle repeats and the weak rule
+  caught, interface list, whole calls with Python's kit and Go's, judge PASS with 0 errors, 3 x 100 calls with memory back at the start,
+  bench lint, tests and self-check. One pull request for the phase: the five parts do not build without each other.
