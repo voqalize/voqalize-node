@@ -315,6 +315,67 @@ describe('other paths', () => {
     }
   })
 
+  /** What a request that asks for another protocol is answered: curl sends this for `--http2`. */
+  async function askForH2c(port: number, path: string): Promise<string> {
+    const socket = tcp(port, '127.0.0.1')
+    onTestFinished(() => void socket.destroy())
+    let answer = ''
+    let over = false
+    socket.on('error', () => {})
+    socket.on('data', (data) => (answer += data.toString()))
+    socket.on('close', () => (over = true))
+    socket.write(
+      `GET ${path} HTTP/1.1\r\nHost: x\r\nConnection: Upgrade, HTTP2-Settings\r\nUpgrade: h2c\r\nHTTP2-Settings: AAMAAABk\r\n\r\n`,
+    )
+    await until(() => over || answer.includes('the app') || answer.includes('404') || answer.includes('theirs'))
+    return answer
+  }
+
+  test('a request that asks for another protocol reaches the app, on every path', async () => {
+    const { port } = await host()
+    for (const path of ['/', '/brain']) {
+      const answer = await askForH2c(port, path)
+      expect(answer).toMatch(/^HTTP\/1\.1 200 /)
+      expect(answer).toContain('the app')
+    }
+    await new Call(port).begin()
+  })
+
+  test('the app’s own upgrade listener still gets every upgrade, as without attach', async () => {
+    const { server, port } = await host()
+    server.on('upgrade', (request, socket) => {
+      if (request.headers.upgrade === 'h2c') socket.end('HTTP/1.1 418 theirs\r\nConnection: close\r\n\r\n')
+    })
+    expect(await askForH2c(port, '/')).toContain('418 theirs')
+    await new Call(port).begin()
+  })
+
+  test('the app’s own rule for upgrades is kept, and is back after an abort', async () => {
+    const asked: string[] = []
+    const rule = (request: { url?: string | undefined }) => (asked.push(request.url!), request.url !== '/plain')
+    const { server: plainServer, port } = await httpServer(createServer((_request, response) => void response.end('the app')))
+    // The types of Node know it as an option of `createServer` only.
+    const server = plainServer as Server & { shouldUpgradeCallback: unknown }
+    server.shouldUpgradeCallback = rule
+    const stopping = new AbortController()
+    const options = { brain: () => new Echo(), allowUnverified: true, signal: stopping.signal } as const
+    attach(server, { ...options, path: '/brain' })
+    attach(server, { ...options, path: '/second' })
+    await new Call(port).begin()
+    const plain = new Call(port, '/plain')
+    await until(() => plain.refused !== undefined)
+    expect([plain.refused, asked]).toEqual([200, ['/brain?session_id=s', '/plain']])
+    stopping.abort()
+    expect(server.shouldUpgradeCallback).toBe(rule)
+
+    const again = new AbortController()
+    attach(server, { ...options, path: '/brain', signal: again.signal })
+    const later = () => true
+    server.shouldUpgradeCallback = later
+    again.abort()
+    expect(server.shouldUpgradeCallback).toBe(later)
+  })
+
   test('an upgrade that nobody answers gets 404', async () => {
     const { server, port, brains } = await host()
     for (const path of ['/', '/brain/', '/brain/x?session_id=s', '/other?/brain']) {

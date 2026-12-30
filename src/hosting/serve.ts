@@ -83,7 +83,7 @@ interface Entry {
   readonly id: Uint8Array
   readonly runner: SessionRunner
   readonly context: CallContext
-  /** Nothing more of it goes out: the connection that it was on is gone, or it failed. */
+  /** Nothing more of it goes out: it has ended, or its connection is gone. */
   dropped: boolean
 }
 
@@ -94,10 +94,14 @@ class CortexAgent {
   readonly #queueSize: number | undefined
   readonly #wire: MultiplexedWire
   readonly #serializer = new WireSerializer()
-  /** By the name of the session. One that has ended is taken out; what it still had to say goes out. */
+  /** By the name of the session. One that has ended is taken out. */
   readonly #sessions = new Map<string, Entry>()
   /** The sessions with something to send, the next one first. */
   readonly #ready = new Set<Entry>()
+  /** Sessions that have ended, and still have something to send. */
+  readonly #ending = new Set<Entry>()
+  /** How many messages the connection has taken. */
+  #written = 0
   /** Sessions that this side ended while the others go on. */
   readonly #leaving = new Set<Promise<void>>()
   #stopped = false
@@ -190,6 +194,7 @@ class CortexAgent {
       signalReady: () => this.#markReady(entry),
       closeSession: () => {
         if (this.#sessions.get(name) === entry) this.#sessions.delete(name)
+        void this.#sendLast(entry)
         log.info(`cortex: closed session ${name}`)
       },
     }
@@ -200,6 +205,35 @@ class CortexAgent {
     runner.start()
     runInCall(context, () => log.info(`cortex: opened session ${name}`))
     return entry
+  }
+
+  /**
+   * A session has ended, `onSessionEnd` included. As in Python, what it still had to say goes out while
+   * the connection takes it, and the rest is dropped: a connection that stands still holds nothing.
+   */
+  async #sendLast(entry: Entry): Promise<void> {
+    this.#ending.add(entry)
+    let written = -1
+    while (!entry.dropped && !this.#stopped && !entry.runner.outEmpty && written !== this.#written) {
+      written = this.#written
+      for (let i = 0; i < 2; i++) await new Promise((resolve) => setImmediate(resolve))
+    }
+    // Python's socket would still take some of it, and send that when the connection moves again.
+    for (let frame; !entry.dropped && !this.#stopped && (frame = entry.runner.popOut()) !== null; ) {
+      const payload = this.#encode(entry, frame)
+      if (payload !== null && !this.#wire.offer(entry.id, payload)) break
+    }
+    entry.dropped = true
+    this.#ending.delete(entry)
+  }
+
+  #encode({ context }: Entry, frame: Frame): Uint8Array | null {
+    try {
+      return this.#serializer.serialize(frame)
+    } catch (error) {
+      runInCall(context, () => log.error('cortex: serialize failed', error))
+      return null
+    }
   }
 
   #markReady(entry: Entry): void {
@@ -221,14 +255,10 @@ class CortexAgent {
       if (entry.dropped) continue
       const frame = runner.popOut()
       if (frame === null) continue
-      let payload: Uint8Array | null = null
-      try {
-        payload = this.#serializer.serialize(frame)
-      } catch (error) {
-        runInCall(context, () => log.error('cortex: serialize failed', error))
-      }
+      const payload = this.#encode(entry, frame)
       try {
         if (payload !== null) await this.#wire.send(id, payload)
+        this.#written++
       } catch (error) {
         if (error instanceof WireClosed || error instanceof PermanentClose) return
         runInCall(context, () => log.error('cortex: wire.send failed', error))
@@ -239,6 +269,7 @@ class CortexAgent {
 
   /** Voqalize ended the calls of the old connection when it dropped. They are never taken up again. */
   async #afterReconnect(): Promise<void> {
+    for (const entry of this.#ending) entry.dropped = true
     if (this.#sessions.size === 0) return
     log.info(`cortex: reconnected, tearing down ${this.#sessions.size} sessions`)
     await Promise.all(this.#endAll())

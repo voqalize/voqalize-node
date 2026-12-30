@@ -58,6 +58,8 @@ const SESSION_ID_LENGTH = 16
 /** With this many messages unread, the socket is paused, and at the second number read again. */
 const PAUSE_AT = 16
 const RESUME_AT = 4
+/** With more than this waiting in the socket, it takes nothing more. The limit of Python's client. */
+const WRITE_LIMIT = 32 * 1024
 
 /** The other side answered the upgrade with an HTTP status. */
 class RefusedUpgrade extends Error {
@@ -128,6 +130,16 @@ class Link {
     })
   }
 
+  /** Sends, and waits for nothing. */
+  push(payload: Uint8Array): void {
+    this.#ws.send(payload, { binary: true }, () => {})
+  }
+
+  /** How many bytes the socket has not taken yet. */
+  get waiting(): number {
+    return this.#ws.bufferedAmount
+  }
+
   /** Closes the socket, politely at first. */
   async close(code: number): Promise<void> {
     this.#sending?.(false)
@@ -178,6 +190,8 @@ class Connector {
   #changed = Promise.withResolvers<void>()
   /** The last message to send. The next one goes after it. */
   #last: Promise<void> = Promise.resolve()
+  /** The bytes that `offer` has taken and not yet given to the socket. */
+  #offered = 0
 
   constructor(config: WireConfig, onReconnect: OnReconnect | null | undefined, internals: WireInternals = {}) {
     this.#config = config
@@ -198,6 +212,18 @@ class Connector {
     const sent = this.#last.then(() => this.#send(payload))
     this.#last = sent.catch(() => {})
     return sent
+  }
+
+  offer(payload: Uint8Array): boolean {
+    const link = this.#link
+    const usable = (): boolean => this.#link === link && link?.closed === null && this.#closing === null
+    if (link === null || !usable() || link.waiting + this.#offered > WRITE_LIMIT) return false
+    this.#offered += payload.length
+    this.#last = this.#last.then(() => {
+      this.#offered -= payload.length
+      if (usable()) link.push(payload)
+    })
+    return true
   }
 
   async recv(): Promise<Uint8Array> {
@@ -421,6 +447,13 @@ export class Wire {
   }
 }
 
+function messageOf(sessionId: Uint8Array, payload: Uint8Array): Uint8Array {
+  const message = new Uint8Array(SESSION_ID_LENGTH + payload.length)
+  message.set(sessionId)
+  message.set(payload, SESSION_ID_LENGTH)
+  return message
+}
+
 /**
  * A connection that carries every session of one agent, and connects again when it drops. Each
  * message starts with the 16 bytes that name its session. `serve` uses one.
@@ -454,10 +487,15 @@ export class MultiplexedWire {
       const problem = `session_id must be exactly ${SESSION_ID_LENGTH} bytes, got ${sessionId.length}`
       return handled(Promise.reject(new RangeError(problem)))
     }
-    const message = new Uint8Array(SESSION_ID_LENGTH + payload.length)
-    message.set(sessionId)
-    message.set(payload, SESSION_ID_LENGTH)
-    return this.#connector.send(message)
+    return this.#connector.send(messageOf(sessionId, payload))
+  }
+
+  /**
+   * Sends one message if the socket has room for it now, behind what was sent before. It never goes out
+   * on a later connection. False: there is no room, or no connection. @internal
+   */
+  offer(sessionId: Uint8Array, payload: Uint8Array): boolean {
+    return this.#connector.offer(messageOf(sessionId, payload))
   }
 
   /** The next message: the 16 bytes that name its session, then its content. */
