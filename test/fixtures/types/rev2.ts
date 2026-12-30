@@ -4,7 +4,7 @@ import { defineAction, defineEvent } from '../../../src/index.ts'
 
 const Color = z.enum(['red', 'back\\slash', "it's", 'café']).meta({ id: 'Color', description: 'Colour to paint.' })
 const Priority = z.literal([-1, 0, 5]).meta({ id: 'Priority' })
-const Ratio = z.literal([0.5, 0.25]).meta({ id: 'Ratio' })
+const Ratio = z.literal([0.5, 1.0, 0.25]).meta({ id: 'Ratio' })
 const Mode = z.enum(['a', 'b']).meta({ id: 'Mode', description: 'Only an event reaches this.' })
 
 export const SetTheme = defineAction('set_theme', z.object({

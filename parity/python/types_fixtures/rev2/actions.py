@@ -1,6 +1,4 @@
-"""Enums of both kinds, and time.
-
-No 1.0 among the numbers: Python writes it so, and JavaScript cannot tell it from 1."""
+"""Enums of both kinds, and time."""
 
 from __future__ import annotations
 
@@ -27,6 +25,7 @@ class Priority(IntEnum):
 
 class Ratio(float, Enum):
     HALF = 0.5
+    ONE = 1.0
     QUARTER = 0.25
 
 
