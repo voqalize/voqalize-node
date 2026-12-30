@@ -1393,8 +1393,7 @@
       "id": "voqalize.verifyToken",
       "kind": "function",
       "parent": "voqalize",
-      "signature": "(_token: string | null | undefined, _sessionId: string, _options: { readonly publicKeys: readonly string[]; readonly allowUnverified: boolean; }) => Record<string, unknown> | null",
-      "stub": true
+      "signature": "(token: string | null | undefined, sessionId: string, options: { readonly publicKeys: readonly string[]; readonly allowUnverified: boolean; }) => Record<string, unknown> | null"
     },
     {
       "id": "voqalize/conformance",

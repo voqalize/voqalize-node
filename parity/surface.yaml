@@ -31,10 +31,10 @@ items:
   voqalize.sdk.Action: {status: differs, node: voqalize.ActionValue, reason: "a value made by a function from defineAction, not a subclass: TypeScript's types are gone at run time"}
   voqalize.sdk.Action.to_payload: {status: differs, node: voqalize.ActionValue.payload, reason: "the fields as a property: an action is already the plain value the app receives", kind_ok: "a value has no methods: its payload is a property"}
   voqalize.sdk.AppEvent: {status: differs, node: voqalize.AppEvent, reason: "what AppEvents.parse returns: the event's name and its payload. A brain declares one with defineEvent, not with a subclass"}
-  voqalize.sdk.AppEvents: {status: pending, phase: 1, node: voqalize.AppEvents, reason: "made from the values defineEvent returns, not from classes"}
-  voqalize.sdk.AppEvents.__iter__: {status: pending, phase: 1, node: "voqalize.AppEvents.[Symbol.iterator]", reason: "gives the values defineEvent returned; Python gives the classes"}
-  voqalize.sdk.AppEvents.__len__: {status: pending, phase: 1, node: voqalize.AppEvents.size, kind_ok: "size is a property, as on Map and Set"}
-  voqalize.sdk.AppEvents.parse: {status: pending, phase: 1, node: voqalize.AppEvents.parse, reason: "returns {event, payload} or null, and follows the schema strictly: \"5\" is not 5. It does not read the deprecated client-message form"}
+  voqalize.sdk.AppEvents: {status: differs, node: voqalize.AppEvents, reason: "made from the values defineEvent returns, not from classes"}
+  voqalize.sdk.AppEvents.__iter__: {status: differs, node: "voqalize.AppEvents.[Symbol.iterator]", reason: "gives the values defineEvent returned; Python gives the classes"}
+  voqalize.sdk.AppEvents.__len__: {status: same, node: voqalize.AppEvents.size, kind_ok: "size is a property, as on Map and Set"}
+  voqalize.sdk.AppEvents.parse: {status: differs, node: voqalize.AppEvents.parse, reason: "returns {event, payload} or null, and follows the schema strictly: \"5\" is not 5. It does not read the deprecated client-message form"}
   voqalize.sdk.Brain: {status: same, node: voqalize.Brain}
   voqalize.sdk.Brain.greet: {status: same, node: voqalize.Brain.greet}
   voqalize.sdk.Brain.on_error: {status: same, node: voqalize.Brain.onError}
@@ -96,15 +96,15 @@ items:
   voqalize.sdk.Session.can_late: {status: same, node: voqalize.Session.canLate}
   voqalize.sdk.Session.can_redial: {status: same, node: voqalize.Session.canRedial}
   voqalize.sdk.Session.can_report_steps: {status: same, node: voqalize.Session.canReportSteps}
-  voqalize.sdk.Session.cancel_speech: {status: pending, phase: 1, node: voqalize.Session.cancelSpeech}
+  voqalize.sdk.Session.cancel_speech: {status: same, node: voqalize.Session.cancelSpeech}
   voqalize.sdk.Session.capabilities: {status: same, node: voqalize.Session.capabilities}
-  voqalize.sdk.Session.configure: {status: pending, phase: 1, node: voqalize.Session.configure}
-  voqalize.sdk.Session.dispatch: {status: pending, phase: 1, node: voqalize.Session.dispatch}
-  voqalize.sdk.Session.end: {status: pending, phase: 1, node: voqalize.Session.end}
+  voqalize.sdk.Session.configure: {status: same, node: voqalize.Session.configure}
+  voqalize.sdk.Session.dispatch: {status: same, node: voqalize.Session.dispatch}
+  voqalize.sdk.Session.end: {status: same, node: voqalize.Session.end}
   voqalize.sdk.Session.id: {status: same, node: voqalize.Session.id}
   voqalize.sdk.Session.init: {status: differs, node: voqalize.Session.init, reason: "every list is refused as init; Python's dict() takes an empty list and a list of pairs"}
-  voqalize.sdk.Session.report_step: {status: pending, phase: 1, node: voqalize.Session.reportStep}
-  voqalize.sdk.Session.send_rtvi: {status: pending, phase: 1, node: voqalize.Session.sendRtvi}
+  voqalize.sdk.Session.report_step: {status: same, node: voqalize.Session.reportStep}
+  voqalize.sdk.Session.send_rtvi: {status: same, node: voqalize.Session.sendRtvi}
   voqalize.sdk.SessionRejected: {status: same, node: voqalize.SessionRejected}
   voqalize.sdk.Speech: {status: same, node: voqalize.Speech}
   voqalize.sdk.SpeechChunk: {status: same, node: voqalize.SpeechChunk}
@@ -187,7 +187,7 @@ items:
   voqalize.sdk.session.normalize_keys: {status: left_out, reason: "undocumented in Python, a helper of the token check"}
   voqalize.sdk.session.serve_channel: {status: left_out, reason: "undocumented in Python, runs a session with no token check, for the test host"}
   voqalize.sdk.session.session_id_bytes: {status: left_out, reason: "undocumented in Python, a helper of the outbound connection"}
-  voqalize.sdk.session.verify_token: {status: pending, phase: 1, node: voqalize.verifyToken}
+  voqalize.sdk.session.verify_token: {status: same, node: voqalize.verifyToken}
   voqalize.sdk.session_context: {status: pending, phase: 1, node: voqalize.sessionContext, reason: "runs a function inside the context; Python has a with block"}
 
   # --- voqalize.sdk.wire ---
@@ -1051,16 +1051,16 @@ node_only:
   voqalize.Speaking: {reason: "what a speaking callback may return: speech to step through, or a promise when it never speaks"}
   voqalize.Identity: {reason: "the verified agent of a call, which the brain function gets"}
   voqalize.BrainFactory: {reason: "the type of the brain function: a fresh brain for each session"}
-  voqalize.defineAction: {phase: 1, reason: "declares an action from a written name and a schema: bundlers rename classes"}
+  voqalize.defineAction: {reason: "declares an action from a written name and a schema: bundlers rename classes"}
   voqalize.ActionDefinition: {reason: "the type of what defineAction returns"}
-  voqalize.defineEvent: {phase: 1, reason: "declares an event of the page from a written name and a schema"}
+  voqalize.defineEvent: {reason: "declares an event of the page from a written name and a schema"}
   voqalize.EventDefinition: {reason: "the type of what defineEvent returns"}
   voqalize.Schema: {reason: "a schema of any library with Standard Schema and Standard JSON Schema: our own type, so that the package needs no third dependency"}
   voqalize.SessionSocket: {reason: "what runSession needs of a WebSocket, so that the types of ws are no part of ours"}
   voqalize.TimeoutError: {reason: "Python raises the built-in TimeoutError; JavaScript has none"}
   voqalize.Session.initJson: {reason: "the raw text of init, for whole numbers above 2^53"}
   voqalize/wire.SessionStartFrame.initJson: {reason: "the raw text of init, for whole numbers above 2^53"}
-  voqalize.Session.background: {phase: 1, reason: "takes a promise nobody waits for: an error in it is logged, and never ends the process"}
+  voqalize.Session.background: {reason: "takes a promise nobody waits for: an error in it is logged, and never ends the process"}
   voqalize.ActionValue.command: {reason: "the name the app receives; Python keeps it on the class"}
   voqalize.AppEvent.event: {reason: "the parts of a parsed event: its name, to switch on, and its payload"}
   voqalize.AppEvent.payload: {reason: "the parts of a parsed event: its name, to switch on, and its payload"}
