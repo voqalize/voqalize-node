@@ -1,0 +1,5 @@
+.venv/
+__pycache__/
+# What make generate writes. Only its checksums are committed, in generated.sha256.
+/generated/
+/judge/build/

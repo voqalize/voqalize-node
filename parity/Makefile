@@ -1,0 +1,61 @@
+# The bench without a line of the SDK: Python's side and the judge. Run these in parity/. See AGENTS.md.
+#
+#   make -j4 generate
+#                    run the pinned Python SDK: writes generated/, which is never committed
+#   make check       generated/ is what generated.sha256 says
+#   make test        the judge's own tests (needs generated/)
+#   make selfcheck   the judge finds Python the same as itself, and finds every spoiled copy (needs generated/)
+#   make lint        ruff and gofmt
+
+UV     ?= uv
+PYTHON ?= 3.12
+PY     := .venv/bin/python
+RUFF   := $(UV) tool run ruff@0.15.22
+
+export PYTHONDONTWRITEBYTECODE = 1
+
+.PHONY: generate check test selfcheck lint
+
+# Rebuilt when the pinned requirements change.
+.venv/.installed: python/requirements.txt PIN
+	$(UV) venv --allow-existing --python $(PYTHON) .venv
+	$(UV) pip install --python $(PY) --require-hashes -r python/requirements.txt
+	touch $@
+
+# Its parts do not depend on each other: make -j4 generate. A case runner runs twice, because it fails on a
+# case that Python does not pass only without --write.
+PARTS = python-tests surface golden frames stage contract
+.PHONY: $(PARTS)
+generate: $(PARTS)
+$(PARTS): .venv/.installed
+
+python-tests:
+	$(PY) -I python/test_runners.py
+	$(PY) -I python/test_checksums.py
+surface:
+	$(PY) python/surface.py
+golden:
+	$(PY) python/golden.py
+frames:
+	$(PY) python/cases_runner.py > /dev/null
+	$(PY) python/cases_runner.py --write > /dev/null
+# Not the folder of that name.
+stage:
+	$(PY) -I python/stage_runner.py > /dev/null
+	$(PY) -I python/stage_runner.py --write > /dev/null
+contract:
+	$(PY) -I python/contract_runner.py --write > /dev/null
+
+check:
+	python3 python/checksums.py
+
+test:
+	cd judge && go vet ./... && go test ./...
+
+selfcheck:
+	cd judge && go run ./cmd/selfcheck
+
+lint:
+	$(RUFF) check python
+	$(RUFF) format --check python
+	test -z "$$(gofmt -l judge)"
