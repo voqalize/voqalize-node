@@ -1,0 +1,89 @@
+# Progress
+
+The lead agent's memory. Someone new must be able to continue from this file and `AGENTS.md` alone.
+
+## Now
+
+**Phase 1, the core.** Phase 0 is merged. The owner has given leave to merge to `main` in this repo without asking, when the
+phase's gate passes from a clean clone (run by the lead), separate verifiers have checked it and their serious findings are
+fixed, and CI is green. Phase 1 is merged before phase 2 starts. After phase 1 go straight on to phase 2; **after phase 2,
+stop**. No phase 3, no npm, no tag, no release.
+
+Still ask first about: a new difference from Python, weakening or removing a test or marking a new exception, and a new
+runtime dependency. A question that does not block goes under "Open for the owner" and is asked at the end of the phase.
+
+## Open for the owner
+
+Nothing.
+
+## Phases
+
+| Phase | What | State |
+|---|---|---|
+| 0 | Bench and skeleton | merged (#2, #1) |
+| 1 | Core: wire, token, turns, session, hosting, reference brain | in progress |
+| 2 | Stage, voice core, Gemini, OpenAI | not started |
+| 3 | Conformance kit, docs, trial ports, publishing | not started |
+
+Each phase ends with a gate run from a clean clone, separate verifiers, green CI, and a report to the owner.
+
+## Decisions
+
+- 2026-12-30. A stub's body is `throw notImplemented('Name', phase)`. The lister marks such items `stub: true`, and
+  the judge accepts only `pending` for them. So "same" can never hide a body nobody wrote.
+- 2026-12-30. `package.json` has `"private": true` until the release phase, so nothing can be published by accident.
+
+- 2026-12-30, owner. Public means: in a package's `__all__`, named in the docs, or reachable from those. The 81
+  undocumented Python names, the underscore names and `sdk.cli` are left out, each with its reason in the map. A name the
+  Go SDK offers publicly is never left out without asking. A developer can connect their own model to `VoiceCore`, so its
+  provider hooks are protected methods.
+- 2026-12-30, owner. `Tool`, `tool()` and `RETRY_TEXT` are public in `./voice`. The bench holds `RETRY_TEXT` to Python's text.
+- 2026-12-30. An event's unknown top-level fields are refused, as in Python: the SDK compares them with the schema's
+  field list, so a plain `z.object` is enough.
+- 2026-12-30. A wire frame's tag is `frame`, because `RTVIFrame` has a `type` field of its own.
+
+- 2026-12-30, owner. **Five decisions, all as recommended.** They are approved differences from Python:
+  1. `attach` takes an optional `signal`. On abort it accepts no new call and closes the running ones after `onSessionEnd`.
+  2. On an interruption, queued speech that was not sent is thrown away. Only the text of turns up to the interruption: never a
+     newer turn's text, nor a start, an end or any other frame. It still counts as `generated`; text dropped because the queue
+     was full does not (issue 307). A bench case for each.
+  3. Every list is refused as `init`, also `[]` and a list of pairs, which Python's `dict()` takes.
+  4. Small ones: config is checked in `configure()`; a lookup of something unknown gives `undefined` (`StageSpec.get`, `slice`,
+     `event`, `Mirror.version`); `WireSerializer` is synchronous; `aclose` is `close`, `seconds` is `elapsedMs`, test keys are
+     PEM text.
+  5. From the brief's section 4: `AppEvents` infers its types; `modelStream` and `run` take a signal; `BrainServer` takes a
+     factory and requires `expectAgent`; the actions example has a default case; `SessionSocket` is a public name.
+
+## Environment check (2026-12-30)
+
+Node 26.15.1 (checksum verified), Go 1.27.5, uv with Python 3.12, 4 cores, 15 GB. Pushing works to both repos.
+`make parity-cases parity-stage parity-contract` passes in an unchanged clone of voqalize-go `ba604ab`, in 49 s.
+
+## Log
+
+- 2026-12-30. Base committed: package, compiler settings, `Clock`, CI, the exact proto of `python-sdk-v0.18.0`.
+- 2026-12-30. Joined `p0/surface`: 1,163 Python items listed (1 same, 5 differs, 964 pending, 193 left out), 62 names only in
+  Node. 72 tests pass. `surface-map.ts --settle` marks what landed without checking behaviour: read its diff.
+- 2026-12-30. Joined `p0/runner`. Settled = 3 quiet `setImmediate` rounds with no async resource outstanding: 1,000 of 1,000
+  repeats as expected, idle and under load; a 1-round rule is caught. It cannot see `Atomics.waitAsync`,
+  `WebAssembly.compile` or native addons. Skeleton started on `p0/skeleton`.
+- 2026-12-30. Joined `p0/judge` (shared bench at voqalize `c6b51c8`). Rerun by the lead: the judge's tests, the self-check (Python
+  as Node all same, 25 spoiled copies refused) and `check-go` (every verdict is the one Go's own judge gives).
+- For phase 1: `turn_step_number_like_keys` needs Python's order of `counts` in the bytes, but a JavaScript object puts
+  number-like keys first. The codec must write that map by hand.
+- For phase 2: check that the rule `spoken_text_at_debug` covers no more than the owner's difference 11 (it also covers the
+  page's hello URL and outcome details). Layer 6 has no rules yet.
+- 2026-12-30. Joined `p0/skeleton`: 1,005 Node items, 243 stubs. Map: 551 same, 99 differs, 248 pending, 265 left out. "Same" was
+  settled by reading, and says nothing about behaviour. One character changed in `RETRY_TEXT` fails the map check and the judge.
+- 2026-12-30. Two verifiers. Skeleton, clause by clause: 13 findings, all fixed or in the seams (the worst: `serve` had lost
+  `authorizationProvider`). Judge, broken on purpose: 8 holes and 19 unnoticed changes, all closed (the worst: large numbers
+  were compared as floats, which hides JavaScript's own rounding). No verdict on Go's results changed.
+- 2026-12-30, owner. **The bench lives here, and nowhere else.** voqalize/voqalize#317 was closed without merging. Data Python can
+  produce is generated from the PyPI package and held to checksums. Judged at the move: the generated files are byte for byte
+  those that were committed, and Go's results get the same verdicts, item by item.
+- Left out of the bench for now. Phase 1: the relay, the test brain and the data of `pyjson`, `brainjwt`, `app_events`,
+  `conformance`, `types`. Phase 2: the Stage specs with `stage_gen.py`, and `callguard`, `pyunicode`, `field_tags`, `tool_args`,
+  `tool_output`, `gemini_requests`, `openai_requests`, `stage`. `parity/CONTRACT.md` says where they are.
+- For phase 1: the token cases of `brainjwt` use new keys each time, so they cannot have a checksum as they are. Give the
+  generator fixed test keys.
+- For phase 2: many Stage specs are named after demos of made-up or real companies. Rename them before they come here.

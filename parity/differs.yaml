@@ -1,0 +1,55 @@
+# Where Node differs from Python on purpose, for the judge ("The overlay" in CONTRACT.md).
+# The interface has its own file, surface.yaml. An entry needs the owner's yes, a reason and a pinned result in pins/.
+language: node
+source: "@voqalize/agent-sdk"
+
+# Layers with no results yet, and the phase that brings them. Remove a line when its runner runs.
+layers:
+  wire: {pending: 1, reason: "the codec arrives in phase 1"}
+  frames: {pending: 1, reason: "the session arrives in phase 1"}
+  stage: {pending: 2, reason: "Stage arrives in phase 2"}
+  contract: {pending: 2, reason: "the Gemini and OpenAI brains arrive in phase 2"}
+  schemas: {pending: 2, reason: "its cases and format are decided in phase 2"}
+  calls: {pending: 1, reason: "whole calls need a session, which arrives in phase 1"}
+
+# Differences that touch many cases.
+rules:
+  json_text_by_value: {reason: "init and data are written with JSON.stringify: the same values, other spaces and escapes"}
+  spoken_text_at_debug: {reason: "what was said, a move's arguments and values from the page can hold names and phone numbers"}
+
+wire:
+  session_start_init_numbers: {part: both, status: differs, reason: "a JavaScript number rounds whole numbers beyond 2^53 and writes -0.0 as 0; initJson keeps the exact text"}
+
+  # No Language enum: a spoken language is its tag, sent as tts.language_tag. These cases name it by the enum's number.
+  configure_all: {part: encode, status: left_out, reason: "there is no Language enum; Node sends tts.language_tag"}
+  configure_every_section: {part: encode, status: left_out, reason: "there is no Language enum; Node sends tts.language_tag"}
+  configure_language_enum_both_legs: {part: encode, status: left_out, reason: "there is no Language enum; Node sends tts.language_tag"}
+  configure_language_every_enum: {part: encode, status: left_out, reason: "there is no Language enum; Node sends tts.language_tag"}
+  configure_tts_language_as: {part: encode, status: left_out, reason: "there is no Language enum; Node sends tts.language_tag"}
+  configure_tts_language_bn: {part: encode, status: left_out, reason: "there is no Language enum; Node sends tts.language_tag"}
+  configure_tts_language_brx: {part: encode, status: left_out, reason: "there is no Language enum; Node sends tts.language_tag"}
+  configure_tts_language_doi: {part: encode, status: left_out, reason: "there is no Language enum; Node sends tts.language_tag"}
+  configure_tts_language_en: {part: encode, status: left_out, reason: "there is no Language enum; Node sends tts.language_tag"}
+  configure_tts_language_gu: {part: encode, status: left_out, reason: "there is no Language enum; Node sends tts.language_tag"}
+  configure_tts_language_hi: {part: encode, status: left_out, reason: "there is no Language enum; Node sends tts.language_tag"}
+  configure_tts_language_kn: {part: encode, status: left_out, reason: "there is no Language enum; Node sends tts.language_tag"}
+  configure_tts_language_kok: {part: encode, status: left_out, reason: "there is no Language enum; Node sends tts.language_tag"}
+  configure_tts_language_ks: {part: encode, status: left_out, reason: "there is no Language enum; Node sends tts.language_tag"}
+  configure_tts_language_mai: {part: encode, status: left_out, reason: "there is no Language enum; Node sends tts.language_tag"}
+  configure_tts_language_ml: {part: encode, status: left_out, reason: "there is no Language enum; Node sends tts.language_tag"}
+  configure_tts_language_mni: {part: encode, status: left_out, reason: "there is no Language enum; Node sends tts.language_tag"}
+  configure_tts_language_mr: {part: encode, status: left_out, reason: "there is no Language enum; Node sends tts.language_tag"}
+  configure_tts_language_ne: {part: encode, status: left_out, reason: "there is no Language enum; Node sends tts.language_tag"}
+  configure_tts_language_or: {part: encode, status: left_out, reason: "there is no Language enum; Node sends tts.language_tag"}
+  configure_tts_language_pa: {part: encode, status: left_out, reason: "there is no Language enum; Node sends tts.language_tag"}
+  configure_tts_language_sa: {part: encode, status: left_out, reason: "there is no Language enum; Node sends tts.language_tag"}
+  configure_tts_language_sat: {part: encode, status: left_out, reason: "there is no Language enum; Node sends tts.language_tag"}
+  configure_tts_language_sd: {part: encode, status: left_out, reason: "there is no Language enum; Node sends tts.language_tag"}
+  configure_tts_language_ta: {part: encode, status: left_out, reason: "there is no Language enum; Node sends tts.language_tag"}
+  configure_tts_language_te: {part: encode, status: left_out, reason: "there is no Language enum; Node sends tts.language_tag"}
+  configure_tts_language_ur: {part: encode, status: left_out, reason: "there is no Language enum; Node sends tts.language_tag"}
+
+# Per case, pinned in pins/<layer>/. None is accepted yet.
+frames: {}
+stage: {}
+contract: {}

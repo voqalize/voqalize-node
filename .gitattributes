@@ -4,3 +4,5 @@ parity/contract/** linguist-generated
 parity/stage/cases/** linguist-generated
 parity/python/requirements.txt linguist-generated
 parity/judge/**/testdata/** linguist-generated
+parity/surface/node.json linguist-generated
+src/wire/gen/** linguist-generated
