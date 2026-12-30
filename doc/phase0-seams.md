@@ -67,6 +67,8 @@ method or property whose body calls `notImplemented(...)`. Rules that follow fro
   `cli_flag`;
 - a `node_only` entry may carry `phase`: its target is missing, or it or something under it is a stub. Without
   `phase` the target must exist and hold no stub. A `phase` on a finished target is an error.
+- a `same` constant or enum value must have the `value` Python has. One that cannot carry a value says why in `value_ok`,
+  and a test of its own compares it.
 
 Command-line flags use the Go lister's signature format: `names=-o,--out type=string default=""`.
 
