@@ -43,7 +43,12 @@ test.each([[[1]], [null], [5], ['x'], [true]])('a session cannot start on %j as 
   expect(() => session(init)).toThrow(TypeError)
 })
 
-test.each([[{ a: 1 }, { a: 1 }], [{}, {}], [[], {}], ['', {}]])('init %j is read as %j', (init, expected) => {
+// Python's dict() takes these by accident. The owner approved refusing every list.
+test.each([[[]], [[['a', 1]]]])('a session cannot start on the list %j as its init, unlike in Python', (init) => {
+  expect(() => session(init)).toThrow(TypeError)
+})
+
+test.each([[{ a: 1 }, { a: 1 }], [{}, {}], ['', {}]])('init %j is read as %j', (init, expected) => {
   expect(session(init).init).toEqual(expected)
 })
 

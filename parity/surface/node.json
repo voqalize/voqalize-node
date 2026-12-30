@@ -355,7 +355,7 @@
       "id": "voqalize.AttachOptions",
       "kind": "type",
       "parent": "voqalize",
-      "signature": "= { readonly brain: BrainFactory; readonly path: string; readonly publicKeys?: string | readonly string[] | undefined; readonly queueSize?: number | undefined; } & ({ readonly expectAgent: string | readonly string[]; readonly allowUnverified?: false | undefined; } | { readonly allowUnverified: true; readonly expectAgent?: string | readonly string[] | undefined; })"
+      "signature": "= { readonly brain: BrainFactory; readonly path: string; readonly signal?: AbortSignal | undefined; readonly publicKeys?: string | readonly string[] | undefined; readonly queueSize?: number | undefined; } & ({ readonly expectAgent: string | readonly string[]; readonly allowUnverified?: false | undefined; } | { readonly allowUnverified: true; readonly expectAgent?: string | readonly string[] | undefined; })"
     },
     {
       "id": "voqalize.BRAIN_AUDIENCE",

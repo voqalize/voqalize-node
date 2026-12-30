@@ -19,10 +19,11 @@ export const TURNS_REMEMBERED = 32
 
 /**
  * What the app passed, as an object of the session's own. Python throws for the same values, so a
- * session never starts on them. An empty list and an empty text are an empty object there too.
+ * session never starts on them. An empty text is an empty object there too. A list is refused here,
+ * also an empty one or a list of pairs, which Python's `dict()` takes by accident.
  */
 function initOf(init: unknown): Record<string, unknown> {
-  if (init === '' || (Array.isArray(init) && init.length === 0)) return {}
+  if (init === '') return {}
   if (typeof init !== 'object' || init === null || Array.isArray(init)) {
     throw new TypeError(`a session's init must be a JSON object, not ${init === null ? 'null' : Array.isArray(init) ? 'an array' : `a ${typeof init}`}`)
   }

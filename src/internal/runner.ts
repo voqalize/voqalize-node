@@ -16,7 +16,7 @@ export interface Emitter {
   send(frame: Frame): boolean
   /**
    * Takes back the chunks of these pieces of speech that are still in our own queue, in order. Their
-   * starts and ends stay. Nobody calls it yet: Python does not do this, and the owner decides.
+   * starts and ends stay. For an interruption: Python sends them, and Node throws them away.
    */
   removeChunks(speechIds: ReadonlySet<bigint>): readonly SpeechChunkFrame[]
 }

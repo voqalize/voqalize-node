@@ -98,9 +98,10 @@ Hosting write a fake of this interface; `parity/runners/fake/socket.ts` is a fak
   session is over. The adapter adds a chunk to `generated` only on true (issue 307).
 - `removeChunks(speechIds)` takes the chunks of these pieces of speech out of the ordinary lane and returns them in order;
   starts, ends and every other frame stay. A chunk does not name its turn, so the adapter, which mints the speech ids,
-  collects the ids of the turns through the watermark. It takes the text of what came back off the end of `generated`. The
-  runner checks afterwards whether the congestion episode is over, as after `popOut`. **Write and test it, and do not call
-  it:** Python leaves queued speech where it is, so whether an interruption uses it is the owner's decision (open question).
+  collects the ids of the turns through the watermark, and calls it when an `InterruptionFrame` comes (the owner's decision 2).
+  **What it takes out still counts as `generated`**: the user cut the speech off, so `interrupted` must be true. Only a chunk
+  that was dropped because the queue was full does not count (issue 307). A newer turn's chunks are never touched. The runner
+  checks afterwards whether the congestion episode is over, as after `popOut`. One bench case for each of the two.
 - The outbound queue goes from empty to not empty: `RunnerHost.signalReady`, synchronously. The host calls
   `SocketWriter.ready()`, which pops with `popOut()` while `bufferedAmount` is under 64 KiB.
 - `SessionRunner.cancel()` resolves when `onSessionEnd` has finished, also when an `EndFrame` had begun the closing.
@@ -146,8 +147,9 @@ the ids, and in phase 2 `VoiceCore` the turn's signal. The adapter sets it, neve
 adapter, the runner logs `adapter.handle_frame failed` at ERROR and goes on. There is no session: no callback of the brain
 ever runs, `onSessionEnd` neither, and every later frame but a closing one is ignored. The peer is sent nothing, no error
 and no end; the socket stays open until the peer closes it, and `run_session` then returns without an error. Node does the
-same: `new SessionCore()` throws, `BrainAdapter.handleFrame` rejects, `SessionRunner` logs it and goes on. `[]` and `""` are
-an empty object, as in Python. Turns adds a frames case for it.
+same: `new SessionCore()` throws, `BrainAdapter.handleFrame` rejects, `SessionRunner` logs it and goes on. `""` is an empty
+object, as in Python. **Every list is refused**, also `[]` and `[["a", 1]]`, which Python's `dict()` takes by accident (the
+owner's decision 3). Turns adds frames cases: one that both refuse, and one for the lists, pinned.
 
 `bindSession(brain, session)` puts the session on the brain before `onSessionStart`. The adapter calls it.
 
@@ -272,6 +274,9 @@ map order by UTF-8 bytes; the deprecated enum fields of voice and language must 
 - A peer that stops reading must not hold a session open: `terminate()`.
 - `expectAgent` is required by the types; plain JavaScript callers get a `TypeError`. Behind `serve` there is no token and
   `agentId` is null.
+- `attach` with `signal` (the owner's decision 1): on abort it takes no new call, and closes every running one as `serve` does,
+  with `onSessionEnd` finished before the socket closes. Remove the upgrade listener. An aborted signal at the start attaches
+  nothing.
 - `attach` leaves an upgrade on another path alone. A path nobody answers must not hold its socket open: decide it with a
   test on `node:http`, where an upgrade with a listener is no longer closed for you.
 
@@ -289,10 +294,7 @@ map gives the kit phase 3.
 
 | Question | Proposal |
 |---|---|
-| `attach` cannot be told to stop: a server that shuts down cannot end its calls | an optional `signal`, as `serve` has. Needs the owner's yes, as a name Python does not have |
 | A tool or an action from a plain JSON Schema, without a schema library | not now. A small helper `jsonSchema()` can come later without a change to anything |
-| On an interruption, up to 256 chunks of the cut turn may wait in our queue. Python sends them | take them back with `removeChunks`: they are words of a dead turn, and the next turn's words go out sooner. It changes what is on the wire, so it needs the owner's yes. Until then nobody calls it |
-| `init` as a list of pairs, `[["a", 1]]`: Python's `dict()` makes `{"a": 1}` of it by accident | refuse it like any other list, as the skeleton does. A difference, so it needs the owner's yes |
 | Two copies of the package in one process: each has an `AsyncLocalStorage` of its own, so a `VoiceCore` from one copy sees no turn when the other copy runs the call | keep the one storage on `globalThis`, under `Symbol.for('voqalize.call-context.1')`, made by whichever copy loads first; the number changes with the shape of `CallContext`. `brain-session.ts` does the same for the session. Small, and only `internal/context.ts` changes: do it at the start of phase 1 |
 | The message of `Unsupported` names `session.can_*`, which Node writes `session.canCancelSpeech` | keep Python's words: the bench compares them, and the class comment gives the Node names |
 | `@google/genai` uses two names of the browser's types that Node's types lack | `src/gemini/dom-globals.d.ts` declares them for our compiler only. A customer without the `DOM` library needs `skipLibCheck`, as with that package alone: say so in the docs |

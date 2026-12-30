@@ -20,10 +20,10 @@ export function onYourOwnSocketServer() {
   })
 }
 
-export function onYourHttpServer() {
+export function onYourHttpServer(signal: AbortSignal) {
   const httpServer = createServer()
   attach(httpServer, { path: '/brain', brain, expectAgent })     // node:http, Express, Fastify, Hono
-  attach(httpServer, { path: '/two-agents', brain, expectAgent: ['one', 'two'] })
+  attach(httpServer, { path: '/two-agents', brain, expectAgent: ['one', 'two'], signal })
   httpServer.listen(8080)
 }
 

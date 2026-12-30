@@ -4,36 +4,28 @@ The lead agent's memory. Someone new must be able to continue from this file and
 
 ## Now
 
-**Phase 0, bench and skeleton. Waiting for the owner.** Everything is in this repo, by the owner's decision of 2026-12-30.
+**Phase 1, the core.** Phase 0 is merged. The owner has given leave to merge to `main` in this repo without asking, when the
+phase's gate passes from a clean clone (run by the lead), separate verifiers have checked it and their serious findings are
+fixed, and CI is green. Phase 1 is merged before phase 2 starts. After phase 1 go straight on to phase 2; **after phase 2,
+stop**. No phase 3, no npm, no tag, no release.
 
-| Part | Branch | Owns |
-|---|---|---|
-| Bench | `p0/bench`, a pull request of its own | `parity/{PIN,CONTRACT.md,AGENTS.md,Makefile,cases,stage,contract,python,judge}`, `parity/generated.sha256`, `.github/workflows/parity.yml` |
-| Skeleton, on top of it | `claude/charming-shannon-l4wqls`, voqalize-node#1 | everything else |
-
-Only the lead edits `package.json`, the lock file, the `tsconfig` files, `.github/`, `src/`, `AGENTS.md` and this file
-while builders work.
-
-The shared agreements are in `doc/phase0-seams.md`.
+Still ask first about: a new difference from Python, weakening or removing a test or marking a new exception, and a new
+runtime dependency. A question that does not block goes under "Open for the owner" and is asked at the end of the phase.
 
 ## Open for the owner
 
-- `attach` cannot be told to stop, so a server that shuts down cannot end its calls. Proposal: an optional `signal`, as
-  `serve` has. The other open questions, each with a proposal, are at the end of `doc/phase1-seams.md`.
-
-- When the user interrupts, should queued speech that was not sent yet be thrown away? Python sends it. Proposal: throw it
-  away. `Lanes.removeChunks` is there, and nothing may call it before the answer.
+Nothing.
 
 ## Phases
 
 | Phase | What | State |
 |---|---|---|
-| 0 | Bench and skeleton | in progress |
-| 1 | Core: wire, token, turns, session, hosting, reference brain | not started |
+| 0 | Bench and skeleton | merged (#2, #1) |
+| 1 | Core: wire, token, turns, session, hosting, reference brain | in progress |
 | 2 | Stage, voice core, Gemini, OpenAI | not started |
 | 3 | Conformance kit, docs, trial ports, publishing | not started |
 
-Each phase ends with a gate run from a clean clone, a pull request, and the owner's yes.
+Each phase ends with a gate run from a clean clone, separate verifiers, green CI, and a report to the owner.
 
 ## Decisions
 
@@ -49,6 +41,18 @@ Each phase ends with a gate run from a clean clone, a pull request, and the owne
 - 2026-12-30. An event's unknown top-level fields are refused, as in Python: the SDK compares them with the schema's
   field list, so a plain `z.object` is enough.
 - 2026-12-30. A wire frame's tag is `frame`, because `RTVIFrame` has a `type` field of its own.
+
+- 2026-12-30, owner. **Five decisions, all as recommended.** They are approved differences from Python:
+  1. `attach` takes an optional `signal`. On abort it accepts no new call and closes the running ones after `onSessionEnd`.
+  2. On an interruption, queued speech that was not sent is thrown away. Only the text of turns up to the interruption: never a
+     newer turn's text, nor a start, an end or any other frame. It still counts as `generated`; text dropped because the queue
+     was full does not (issue 307). A bench case for each.
+  3. Every list is refused as `init`, also `[]` and a list of pairs, which Python's `dict()` takes.
+  4. Small ones: config is checked in `configure()`; a lookup of something unknown gives `undefined` (`StageSpec.get`, `slice`,
+     `event`, `Mirror.version`); `WireSerializer` is synchronous; `aclose` is `close`, `seconds` is `elapsedMs`, test keys are
+     PEM text.
+  5. From the brief's section 4: `AppEvents` infers its types; `modelStream` and `run` take a signal; `BrainServer` takes a
+     factory and requires `expectAgent`; the actions example has a default case; `SessionSocket` is a public name.
 
 ## Environment check (2026-12-30)
 

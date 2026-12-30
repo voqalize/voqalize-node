@@ -56,6 +56,11 @@ export type AttachOptions = {
   /** The path that Voqalize connects to, such as `'/brain'`. Other paths are left to your app. */
   readonly path: string
   /**
+   * Stops it, for a server that shuts down: no new call is accepted, and every call that runs is
+   * closed after its `onSessionEnd`. Your server's `close` callback comes when all have ended.
+   */
+  readonly signal?: AbortSignal | undefined
+  /**
    * The keys to check the token with, as PEM text. Leave it out: Voqalize's own keys are built in.
    */
   readonly publicKeys?: string | readonly string[] | undefined

@@ -98,8 +98,9 @@ the model reads is identical to Python, character for character.
 
 ## Working rules
 
-- Ask the owner before merging to `main`, tagging, publishing to npm, or changing anything others see.
-- A new difference from Python needs the owner's yes. Explain it in plain words, with options and a recommendation.
+- Merge to `main` only when the phase's gate passes from a clean clone, separate verifiers have checked the work and their
+  serious findings are fixed, and CI is green. Never tag, publish to npm or release without the owner's yes.
+- A new difference from Python, a weakened or removed test and a new exception need the owner's yes. Explain it in plain words, with options and a recommendation.
 - Report what you verified and what you did not. If a test fails, show it.
 - No fallbacks or aliases for imagined older clients. This SDK has no old users.
 - **This repo is public.** No customer names, private links, keys or call contents. Log spoken text, tool
