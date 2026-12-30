@@ -5,7 +5,10 @@ import { notImplemented } from './not-implemented.ts'
 
 export interface TurnRunOptions {
   readonly turnId: number
-  /** The call's context with this turn's id. Every `next()` and `return()` runs inside it. */
+  /**
+   * The call's context. The turn adds its own `turnId` and `turn`, and runs every `next()` and
+   * `return()` inside that.
+   */
   readonly context: CallContext
   /** Calls the customer's callback. It may throw, return nothing, a promise, or speech. */
   readonly speak: (turn: Turn) => Speaking

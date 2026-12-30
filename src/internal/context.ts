@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
+import type { Turn } from '../events.ts'
 
 /**
  * Which call, and which turn of it, the running code belongs to. Set around every call into the
@@ -11,6 +12,8 @@ export interface CallContext {
   readonly agentId: string | null
   /** The turn being answered. Null in a callback that answers none (`onRtvi`, `onFinalize`, …). */
   readonly turnId: number | null
+  /** That turn's signal and `race`, for the ready-made brains. Null when `turnId` is. */
+  readonly turn: Turn | null
 }
 
 const storage = new AsyncLocalStorage<CallContext>()

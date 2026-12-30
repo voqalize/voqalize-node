@@ -41,7 +41,7 @@ export interface RunnerHost {
 export interface SessionRunnerOptions {
   readonly factory: SessionFactory
   readonly host: RunnerHost
-  /** The feeder, and so every callback, runs inside it. Its `turnId` is null. */
+  /** The feeder, and so every callback, runs inside it. Its `turnId` and `turn` are null. */
   readonly context: CallContext
   readonly clock: Clock
   /** `DEFAULT_BULK_MAX` when undefined. */
