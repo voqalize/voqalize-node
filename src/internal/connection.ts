@@ -9,7 +9,10 @@ export interface Connection {
    * connection was closed already or `recv` failed. Neither is called before `open` returns.
    */
   open(handlers: { message(payload: Uint8Array | null): void; closed(): void }): void
-  /** Bytes handed over and not yet sent. Always 0 for a `Channel`, whose `send` waits instead. */
+  /**
+   * Bytes handed over and not yet sent. A `Channel` cannot say, and takes one message at a time: it is
+   * `Infinity` while a `send` has not returned, and 0 otherwise.
+   */
   readonly bufferedAmount: number
   /** Resolves when the bytes have left (`ws` calls back) or the channel took them. Rejects when the socket is gone. */
   send(payload: Uint8Array): Promise<void>
