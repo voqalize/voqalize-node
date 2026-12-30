@@ -462,7 +462,7 @@ items:
   voqalize.sdk.stage.OnProgress: {status: same, node: voqalize/stage.OnProgress}
   voqalize.sdk.stage.OnUnkept: {status: same, node: voqalize/stage.OnUnkept}
   voqalize.sdk.stage.Outcome: {status: same, node: voqalize/stage.Outcome}
-  voqalize.sdk.stage.POLICY: {status: same, node: voqalize/stage.POLICY}
+  voqalize.sdk.stage.POLICY: {status: same, node: voqalize/stage.POLICY, value_ok: "an object, which the two lists write differently; surface-map.test.ts compares it field by field"}
   voqalize.sdk.stage.Phase: {status: same, node: voqalize/stage.Phase}
   voqalize.sdk.stage.PluginSpec: {status: same, node: voqalize/stage.PluginSpec}
   voqalize.sdk.stage.PluginSpec.args: {status: same, node: voqalize/stage.PluginSpec.args}
@@ -684,8 +684,8 @@ items:
   voqalize.sdk.voice.ModelUsage.reasoning: {status: same, node: voqalize/voice.ModelUsage.reasoning}
   voqalize.sdk.voice.TOOL_BUDGET_MS: {status: same, node: voqalize/voice.TOOL_BUDGET_MS}
   voqalize.sdk.voice.ToolChoice: {status: same, node: voqalize/voice.ToolChoice}
-  voqalize.sdk.voice.ToolChoice.AUTO: {status: same, node: voqalize/voice.ToolChoice.AUTO}
-  voqalize.sdk.voice.ToolChoice.NONE: {status: same, node: voqalize/voice.ToolChoice.NONE}
+  voqalize.sdk.voice.ToolChoice.AUTO: {status: same, node: voqalize/voice.ToolChoice.AUTO, value_ok: "an object, which the two lists write differently; surface-map.test.ts compares it field by field"}
+  voqalize.sdk.voice.ToolChoice.NONE: {status: same, node: voqalize/voice.ToolChoice.NONE, value_ok: "an object, which the two lists write differently; surface-map.test.ts compares it field by field"}
   voqalize.sdk.voice.ToolChoice.mode: {status: same, node: voqalize/voice.ToolChoice.mode}
   voqalize.sdk.voice.ToolChoice.name: {status: same, node: voqalize/voice.ToolChoice.name}
   voqalize.sdk.voice.ToolChoice.only: {status: same, node: voqalize/voice.ToolChoice.only}
@@ -771,7 +771,7 @@ items:
   voqalize.sdk.gemini.GeminiBrain.session: {status: differs, node: voqalize/gemini.GeminiBrain.session, reason: "read before the call started, its error says constructor where Python's says __init__"}
   voqalize.sdk.gemini.GeminiBrain.system_instruction: {status: pending, phase: 2, node: voqalize/gemini.GeminiBrain.systemInstruction}
   voqalize.sdk.gemini.GeminiBrain.tools: {status: differs, node: voqalize/gemini.GeminiBrain.tools, reason: "gives the values tool() returns, not functions: names, docstrings and types of a function are gone at run time"}
-  voqalize.sdk.gemini.VOICE_THINKING: {status: same, node: voqalize/gemini.VOICE_THINKING}
+  voqalize.sdk.gemini.VOICE_THINKING: {status: same, node: voqalize/gemini.VOICE_THINKING, value_ok: "an object, which the two lists write differently; surface-map.test.ts compares it field by field"}
 
   # --- voqalize.sdk.openai ---
   voqalize.sdk.openai: {status: same, node: voqalize/openai}

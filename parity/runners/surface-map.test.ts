@@ -95,11 +95,12 @@ test.each<[string, string, string, RegExp]>([
   expect(after(from, to).join('\n')).toMatch(message)
 })
 
-const constants = (inPython: Partial<PythonItem>, inNode: Partial<SurfaceItem>, status = 'same') => {
-  const reason = status === 'differs' ? ', reason: "a real reason"' : ''
+interface Constants { readonly id?: string; readonly status?: string; readonly valueOk?: string }
+const constants = (inPython: Partial<PythonItem>, inNode: Partial<SurfaceItem>, usual = 'same', { id = 'p.C', status = usual, valueOk }: Constants = {}) => {
+  const reason = (status === 'differs' ? ', reason: "a real reason"' : '') + (valueOk === undefined ? '' : `, value_ok: "${valueOk}"`)
   return checkMap(
-    `python: sdk 1\nitems:\n  p.C: {status: ${status}, node: n.C${reason}}\nnode_only: {}\n`,
-    { source: 'sdk 1', items: [item('p.C', 'constant', null, inPython)] },
+    `python: sdk 1\nitems:\n  ${id}: {status: ${status}, node: n.C${reason}}\nnode_only: {}\n`,
+    { source: 'sdk 1', items: [item(id, 'constant', null, inPython)] },
     { ...node, items: [item('n.C', 'constant', null, inNode)] },
   ).problems
 }
@@ -108,7 +109,7 @@ test.each<[string, Partial<PythonItem>, Partial<SurfaceItem>]>([
   ['the same text', { value: '"a b"' }, { value: '"a b"' }],
   ['a number that Python writes as 45.0', { value: '45.0' }, { value: '45' }],
   ['a list with other spaces', { value: '["a", 1]' }, { value: '["a",1]' }],
-  ['a value that only one side has in its list', { value: '"a"' }, {}],
+  ['a value that Python has not in its list', {}, { value: '"a"' }],
   ['a member of an enum', { kind: 'enum_value', value: '"a"' }, { kind: 'enum_value', value: '"a"' }],
 ])('takes %s as the same value', (_, inPython, inNode) => {
   expect(constants(inPython, inNode)).toEqual([])
@@ -120,9 +121,32 @@ test.each<[string, Partial<PythonItem>, Partial<SurfaceItem>]>([
   ['another number', { value: '45.0' }, { value: '45000' }],
   ['a value that is not JSON', { value: 'Policy(serial=True)' }, { value: '1' }],
   ['another member of an enum', { kind: 'enum_value', value: '"a"' }, { kind: 'enum_value', value: '"b"' }],
+  ['a value that Node has not in its list', { value: '"a"' }, {}],
+  ['a property that can change', { value: '"a"' }, { kind: 'attribute', value: '"a"' }],
 ])('refuses %s as the same value', (_, inPython, inNode) => {
-  expect(constants(inPython, inNode)).toEqual([expect.stringMatching(/not the same/)])
+  expect(constants(inPython, inNode)).toEqual([expect.stringMatching(/not the same|say why in value_ok/)])
   expect(constants(inPython, inNode, 'differs')).toEqual([])
+})
+
+test.each<[string, Partial<PythonItem>, Partial<SurfaceItem>, Constants, RegExp | null]>([
+  ['an object that no list can hold', { value: 'Policy(serial=True)' }, {}, {}, null],
+  ['an object written in another way', { value: 'Policy(serial=True)' }, { value: '{"serial":true}' }, {}, null],
+  ['a property', { value: '"a"' }, { kind: 'attribute' }, {}, null],
+  ['another text', { value: '"a"' }, { value: '"b"' }, {}, /value_ok cannot excuse that/],
+  ['the same text', { value: '"a"' }, { value: '"a"' }, {}, /the value is the same/],
+  ['no value in Python', {}, {}, {}, /Python has no value/],
+  ['a reason of nothing', { value: 'P()' }, {}, { valueOk: 'n/a' }, /value_ok needs a real reason/],
+  ['a difference', { value: 'P()' }, {}, { status: 'differs' }, /only for same and pending/],
+  ['the retry note', { value: '"a"' }, {}, { id: 'voqalize.sdk.voice._RETRY_TEXT' }, /value_ok cannot excuse that/],
+])('value_ok, for %s', (_, inPython, inNode, more, message) => {
+  const problems = constants(inPython, inNode, 'same', { valueOk: 'an object, not JSON', ...more })
+  expect(problems).toEqual(message === null ? [] : [expect.stringMatching(message)])
+})
+
+test('the retry note has Python\'s text under `differs` too', () => {
+  const id = 'voqalize.sdk.voice._RETRY_TEXT'
+  expect(constants({ value: '"a"' }, { value: '"a"' }, 'differs', { id })).toEqual([])
+  expect(constants({ value: '"a"' }, { value: '"b"' }, 'differs', { id })).toEqual([expect.stringMatching(/not the same/)])
 })
 
 test('a property that holds a function fits a method', () => {
@@ -187,7 +211,7 @@ describe('parity/surface.yaml', () => {
 
   // Python's list writes the class of an object into its value, `Policy(retries=0)`. Node's constants
   // are plain objects, or of a type from a model's own library, so the lister records no value for them,
-  // and the rule of `same` has nothing to compare. This does it instead.
+  // and their entries say so in value_ok. This compares them instead, and each with value_ok must be here.
   test.skipIf(noBenchYet)('compares by hand the constants whose value only Python can write', () => {
     const { items } = JSON.parse(readFileSync(NODE_PATH, 'utf8')) as Surface
     const real = JSON.parse(readFileSync(sharedPath('surface', 'python.json'), 'utf8')) as PythonSurface
