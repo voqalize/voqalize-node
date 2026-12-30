@@ -3,6 +3,7 @@
  * option that is not here does not exist. Importing this file does nothing.
  */
 import { notImplemented } from '../internal/not-implemented.ts'
+import { runTypes } from './types.ts'
 
 /** One option of a command. */
 export interface CliFlag {
@@ -27,6 +28,15 @@ export interface CliArguments {
   readonly flags: Readonly<Record<string, boolean | string | number | undefined>>
   /** The arguments without dashes, by name. */
   readonly positionals: Readonly<Record<string, readonly string[]>>
+}
+
+/** Ends a command with a message for the person who typed it. `usage` says that the command line was wrong. */
+export class CliError extends Error {
+  readonly usage: boolean
+  constructor(message: string, usage = false) {
+    super(message)
+    this.usage = usage
+  }
 }
 
 /** Where a command writes. */
@@ -84,7 +94,7 @@ export const COMMANDS: readonly CliCommand[] = [
         help: 'name of the union of all app events',
       },
     ],
-    run: async () => notImplemented('voqalize types', 1),
+    run: runTypes,
   },
   { path: 'stage', help: 'work with a Stage Spec: generate, check, schema' },
   {

@@ -28,6 +28,11 @@ FILES = (
     "results/frames.json",
     "results/stage.json",
     "surface/python.json",
+    "types/rev1.ts",
+    "types/rev2.ts",
+    "types/rev3.ts",
+    "types/screen.ts",
+    "types/tags.ts",
 )
 
 
