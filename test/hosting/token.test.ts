@@ -3,7 +3,7 @@
  * and session id. Also here: the two tests of keys in `direct/test_run_session_handoff.py`, and
  * `embedded_voqalize_keys_present_and_valid` of `direct/test_direct_end_to_end.py`.
  */
-import { createHmac, createPrivateKey, createPublicKey, sign } from 'node:crypto'
+import { createHmac, createPrivateKey, createPublicKey, generateKeyPairSync, sign } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { generatedPath } from '../../parity/runners/bench.ts'
@@ -106,6 +106,16 @@ describe('forgeries', () => {
     const signature = sign('sha256', Buffer.from(input), { key: createPrivateKey(A.private_pem), padding: 6 /* PSS */ })
     expect(check(`${input}.${signature.toString('base64url')}`, SESSION, [A.public_pem], NOW)).toBeNull()
   })
+  test('a key of another kind, over its own good signature', () => {
+    for (const { privateKey, publicKey } of [
+      generateKeyPairSync('ec', { namedCurve: 'P-256' }),
+      generateKeyPairSync('rsa-pss', { modulusLength: 2048 }),
+    ]) {
+      const token = signed(claims, { alg: 'RS256' }, privateKey.export({ type: 'pkcs8', format: 'pem' }) as string)
+      const pem = publicKey.export({ type: 'spki', format: 'pem' }) as string
+      expect(check(token, SESSION, [pem], NOW)).toBeNull()
+    }
+  })
   test('a key inside the token is never used', () => {
     const jwk = createPublicKey(C.public_pem).export({ format: 'jwk' })
     for (const header of [{ alg: 'RS256', jwk }, { alg: 'RS256', jwk, kid: keyId(A.public_pem) }, { alg: 'RS256', x5c: [C.public_pem] }]) {
@@ -137,6 +147,9 @@ describe('forgeries', () => {
     const text = (exp: string, nested: string) => JSON.stringify(claims).replace(`"exp":${NOW + 60}`, `"exp":${exp},"more":{"exp":${nested}}`)
     expect(check(signed(text(digits, '1e999')), SESSION, [A.public_pem], NOW)).not.toBeNull()
     expect(check(signed(text('1e999', digits)), SESSION, [A.public_pem], NOW)).toBeNull()
+    // Found by comparing with Python at random: with NaN beside it, it was refused.
+    expect(check(signed(text(digits, 'NaN')), SESSION, [A.public_pem], NOW)).not.toBeNull()
+    expect(check(signed(text('NaN', digits)), SESSION, [A.public_pem], NOW)).toBeNull()
   })
 })
 

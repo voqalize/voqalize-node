@@ -27,8 +27,7 @@ Python does, in a generator, in a case or in a library is never silent. `python/
 checksums. While `PIN` is the same it refuses to, unless the changed file is named.
 
 More data that Python makes, for the unit tests of a phase, comes when that phase starts. Until then its generators are
-in voqalize/voqalize-go: `internal/pyjson`, `internal/brainjwt`, `internal/callguard`, `internal/pyunicode`,
-`internal/tsgen`, `testdata`, `voice/testdata`, `stage/testdata`, `gemini/testdata`, `openai/testdata` and
+in voqalize/voqalize-go: `internal/callguard`, `internal/pyunicode`, `internal/tsgen`, `testdata`, `voice/testdata`, `stage/testdata`, `gemini/testdata`, `openai/testdata` and
 `conformance/testdata`.
 
 ## Commands
@@ -125,8 +124,8 @@ contract:                              # per script: an engine, or left_out
 
 A rule accepts one kind of difference everywhere. A language that does not turn it on is held to Python exactly.
 
-- **`json_text_by_value`** (layer 2, encode): the JSON text in `SessionStart.init` and `RTVIFrame.data` may be spelled in
-  another way: spaces, escapes, `1` for `1.0`. The values must be equal, numbers by their exact value. Named keys keep
+- **`json_text_by_value`** (layer 2, encode; layer 3, `rtvi.data` of the frames written, not the log): the JSON text in
+  `SessionStart.init` and `RTVIFrame.data` may be spelled in another way: spaces, escapes, `1` for `1.0`. The values must be equal, numbers by their exact value. Named keys keep
   their order; whole-number keys (`"10"`) may move, since a JavaScript object lists those first. Every byte outside that
   text is compared, its length included. The report counts the cases this touched.
 - **`spoken_text_at_debug`** (layer 4): the Stage's INFO lines that hold what was said, a move's arguments or a value from

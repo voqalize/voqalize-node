@@ -17,7 +17,7 @@ const MAX_DIGITS = 4300
 const TOKENS = /"[^"\\]*(?:\\.[^"\\]*)*(?:"|\\?$)|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|-?Infinity|NaN/gs
 
 /** `JSON.parse`, whose third argument for the reviver, the text of a plain value, TypeScript does not know yet. */
-export const parseWithSource = JSON.parse as (
+const parseWithSource = JSON.parse as (
   text: string,
   reviver: (this: unknown, key: string, value: unknown, context: { readonly source?: string }) => unknown,
 ) => unknown
@@ -32,6 +32,16 @@ export function readJson(text: string): unknown {
     // Only now, because these are rare: Python also reads NaN, Infinity and -Infinity.
   }
   if (!/NaN|Infinity/.test(text)) throw new SyntaxError('not valid JSON')
+  const { readable, nan } = withoutWords(text)
+  try {
+    return parseWithSource(readable, (_key, value, { source }) => (source === nan ? NaN : value))
+  } catch {
+    throw new SyntaxError('not valid JSON')
+  }
+}
+
+/** The text with a number in place of each word that only Python reads, and the spelling that stands for NaN. */
+function withoutWords(text: string): { readonly readable: string; readonly nan: string } {
   // Each word becomes a number too large for JavaScript, with spaces around it so that it joins
   // nothing. The one for NaN has a spelling that the text itself does not hold.
   let nan = '1e99999'
@@ -41,11 +51,20 @@ export function readJson(text: string): unknown {
     if (token === 'Infinity') return ' 1e9999 '
     return token === '-Infinity' ? ' -1e9999 ' : token
   })
-  try {
-    return parseWithSource(readable, (_key, value, { source }) => (source === nan ? NaN : value))
-  } catch {
-    throw new SyntaxError('not valid JSON')
-  }
+  return { readable, nan }
+}
+
+/**
+ * Whether the field of this name, in the object that a good JSON text holds, is written as a whole
+ * number. One of more than 308 digits is infinite in JavaScript and a number in Python.
+ */
+export function isWholeNumber(text: string, field: string): boolean {
+  const found = new Map<unknown, boolean>()
+  const top = parseWithSource(withoutWords(text).readable, function (key, value, { source }) {
+    if (key === field) found.set(this, source !== undefined && /^-?\d+$/.test(source))
+    return value
+  })
+  return found.get(top) === true
 }
 
 /** Whether more digits than allowed stand in a row. A pattern would take quadratic time on many shorter runs. */

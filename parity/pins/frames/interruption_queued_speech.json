@@ -1,0 +1,142 @@
+{
+  "name": "interruption_queued_speech",
+  "steps": [
+    {
+      "log": [
+        "[greet] called",
+        "[session_start] called init={} capabilities=[\"late\",\"redial\",\"speech_cancel\",\"string_config\",\"turn_steps\"]"
+      ]
+    },
+    {
+      "frames": [
+        {
+          "speech_start": {
+            "speech_id": "1",
+            "turn_id": "2"
+          }
+        },
+        {
+          "speech_chunk": {
+            "speech_id": "1",
+            "text": "played"
+          }
+        }
+      ],
+      "log": [
+        "[message done] called language=\"\"",
+        "[message done] start -> 1"
+      ]
+    },
+    {},
+    {},
+    {
+      "log": [
+        "[message running] called language=\"\"",
+        "[message running] start -> 2",
+        "[message running] start -> 3"
+      ]
+    },
+    {
+      "log": [
+        "[message new] called language=\"\"",
+        "[message new] start -> 4"
+      ]
+    },
+    {
+      "log": [
+        "[message running] cut"
+      ]
+    },
+    {
+      "frames": [
+        {
+          "rtvi": {
+            "type": "RTVI_TYPE_UI_COMMAND",
+            "data": "{\"command\":\"show_item\",\"payload\":{\"item_id\":\"stuck\",\"qty\":1,\"note\":null}}",
+            "turn_id": "2"
+          }
+        },
+        {
+          "rtvi": {
+            "type": "RTVI_TYPE_UI_COMMAND",
+            "data": "{\"command\":\"show_item\",\"payload\":{\"item_id\":\"a\",\"qty\":1,\"note\":null}}",
+            "turn_id": "2"
+          }
+        },
+        {
+          "speech_end": {
+            "speech_id": "1"
+          }
+        },
+        {
+          "speech_start": {
+            "speech_id": "2",
+            "turn_id": "3"
+          }
+        },
+        {
+          "speech_end": {
+            "speech_id": "2"
+          }
+        },
+        {
+          "speech_start": {
+            "speech_id": "3",
+            "turn_id": "3"
+          }
+        },
+        {
+          "rtvi": {
+            "type": "RTVI_TYPE_UI_COMMAND",
+            "data": "{\"command\":\"show_item\",\"payload\":{\"item_id\":\"b\",\"qty\":1,\"note\":null}}",
+            "turn_id": "3"
+          }
+        },
+        {
+          "speech_start": {
+            "speech_id": "4",
+            "turn_id": "4"
+          }
+        },
+        {
+          "speech_chunk": {
+            "speech_id": "4",
+            "text": "newer"
+          }
+        },
+        {
+          "speech_end": {
+            "speech_id": "4"
+          }
+        }
+      ]
+    },
+    {
+      "log": [
+        "[finalize 1] called heard=\"played\" generated=\"played queued more\" interrupted=true"
+      ]
+    },
+    {
+      "log": [
+        "[finalize 2] called heard=\"\" generated=\"second\" interrupted=true"
+      ]
+    },
+    {
+      "log": [
+        "[finalize 3] called heard=\"\" generated=\"third\" interrupted=true"
+      ]
+    },
+    {
+      "log": [
+        "[finalize 4] called heard=\"newer\" generated=\"newer\" interrupted=false"
+      ]
+    },
+    {
+      "log": [
+        "[session_end] called"
+      ],
+      "returned": true
+    }
+  ],
+  "ended": "ok"
+}
