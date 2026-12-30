@@ -21,6 +21,8 @@ runtime dependency. A question that does not block goes under "Open for the owne
 - One shape used by an action and an event, with a field that may be left out but not be null: `voqalize types` stops with an
   error that says how to fix the schema. Python has no such case. Keep the error? Not blocking.
 
+- A call for another agent is refused, and the log line names that agent's id, as Python's does. It shows a wrong setting at once.
+  Keep it, or leave the id out, as for the refused inputs? Not blocking.
 - For information, a fault that Node shares with Python: a brain takes back a piece of speech, then begins another without ending
   the first. When Voqalize never answers the cancel, the first never gets its end. Found by the timing checks. Not blocking.
 
@@ -73,6 +75,10 @@ runtime dependency. A question that does not block goes under "Open for the owne
 - 2026-12-30, lead. `attach` pings every accepted socket (20 s, 20 s timeout), or an idle call whose peer vanished would stay for
   ever. A Python brain gets this from the server it runs under. `runSession` on a customer's own socket does not ping, as in
   Python. The owner is told.
+
+- 2026-12-30, lead, from the brief's design rules. `runSession` drops a socket that nothing has left for 40 s, and waits at most
+  5 s to send the last messages. In `serve`, too many control frames end that session only; in Python they end the agent.
+  `attach` refuses the same path twice, and answers 404 on another path when nobody else listens for upgrades.
 
 ## Environment check (2026-12-30)
 
