@@ -171,7 +171,7 @@ export async function runCase(sdk: Sdk, c: FrameCase, rule: Readonly<SettleRule>
         ended = how
         if (how === 'error') process.stderr.write(`${c.name}: runSession failed: ${describe(error)}\n`)
       }
-      const options = { sessionId: 's', allowUnverified: true, queueSize: c.queueSize }
+      const options = { sessionId: 's', allowUnverified: true, queueSize: c.queueSize } as const
       const factory = () => scriptedBrain(sdk, c.brain, log, gates)
       // Promise.try: a stub that throws at the call is a session that failed.
       Promise.try(() => sdk.runSession(socket, { ...options, brain: factory }, { clock })).then(

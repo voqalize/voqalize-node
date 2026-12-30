@@ -1,9 +1,12 @@
 import { expect, test } from 'vitest'
+import { defineAction } from '../../../src/actions.ts'
+import { Brain } from '../../../src/brain.ts'
+import { notImplemented } from '../../../src/internal/not-implemented.ts'
 import { throwawaySdk } from '../fake/throwaway-sdk.ts'
 import { readCase, runCase } from '../frames.ts'
 import { parseJson } from '../lossless.ts'
 import { camel, errorText, Gates, unknownActions } from './brain.ts'
-import { loadSdk } from './sdk.ts'
+import { loadSdk, type Sdk } from './sdk.ts'
 
 const error = (name: string, message: string, more: object = {}): Error => Object.assign(new Error(message), { name }, more)
 
@@ -45,6 +48,14 @@ test('a turn whose speech is refused is closed, not cut', async () => {
   expect(got.steps[1]).toEqual({ frames: [], log: ['[message x] called language=""', '[message x] closed'] })
 })
 
-test('until src/ has an SDK the runners say so', async () => {
-  await expect(loadSdk()).rejects.toThrow('src/ has no SDK yet')
+test('the runners get the SDK in src/', async () => {
+  const sdk = await loadSdk()
+  expect(sdk.source).toMatch(/^@voqalize\/agent-sdk \d/)
+  expect(sdk).toMatchObject({ Brain, defineAction })
+})
+
+test('an SDK that is not written yet fails the case, and does not stop the run', async () => {
+  const unwritten: Sdk = { ...throwawaySdk, defineAction: () => notImplemented('defineAction', 1) }
+  const got = await runCase(unwritten, readCase('{"name": "x", "brain": {}, "steps": [{"close": true}]}', 'x'))
+  expect(got.ended).toBe('error')
 })

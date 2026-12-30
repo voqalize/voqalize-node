@@ -271,7 +271,7 @@ class Lister {
           return [
             top({ kind: 'enum', signature: `enum(${[...new Set(values.map(([, value]) => typeof value))].sort().join(' | ')})` }),
             ...values.map(([name, value]): SurfaceItem => ({
-              id: `${id}.${name}`, kind: 'enum_value', parent: id, signature: '', value: String(value),
+              id: `${id}.${name}`, kind: 'enum_value', parent: id, signature: '', value: JSON.stringify(value),
             })),
           ]
         }
@@ -290,7 +290,7 @@ class Lister {
     this.#check(id, decls)
     const callable = type.getCallSignatures().length > 0 && type.getProperties().length === 0 && type.getAliasSymbol() === undefined
     const signature = callable ? this.#callable(id, type, decls) : this.#text(type)
-    const literal = type.isLiteralType() ? { value: String(type.value) } : {}
+    const literal = type.isLiteralType() ? { value: JSON.stringify(type.value) } : {}
     return { kind: callable ? 'function' : 'constant', signature, ...literal, ...stubOf(decls) }
   }
 
@@ -403,7 +403,7 @@ class Lister {
       ...(readonly && !method ? ['readonly'] : []),
     ]
     const kind = method ? 'method' : accessor ? 'attribute' : isStatic ? (readonly ? 'constant' : 'attribute') : 'field'
-    const literal = isStatic && !method && type.isLiteralType() ? { value: String(type.value) } : {}
+    const literal = isStatic && !method && type.isLiteralType() ? { value: JSON.stringify(type.value) } : {}
     // A member with no body is a stub while a class of the SDK that implements it has one.
     const bodies = first.body === undefined && implementers.length > 0
       ? implementers.flatMap((owner) => {
