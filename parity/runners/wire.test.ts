@@ -2,12 +2,12 @@ import { readFileSync } from 'node:fs'
 import { fromBinary, toJson } from '@bufbuild/protobuf'
 import { describe, expect, test } from 'vitest'
 import { EnvelopeSchema } from '../../src/wire/gen/voqalize/frames/frames_pb.ts'
-import { throwawayCodec } from './fake/throwaway-codec.ts'
 import { fromHex, JsonObject, parseJson, stringifyJson, toHex, type Json } from './lossless.ts'
-import type { Frame, WireCodec } from './scripted/sdk.ts'
+import { loadSdk, type Frame, type WireCodec } from './scripted/sdk.ts'
 import { generatedPath } from './bench.ts'
 import { readGolden, runWireCase, toFrame, wireResults, type WireCase } from './wire.ts'
 
+const { codec: sdkCodec } = await loadSdk()
 const text = readFileSync(generatedPath('golden', 'frames.json'), 'utf8')
 const golden = ((parseJson(text) as JsonObject).get('cases') as JsonObject[])
 const cases = readGolden(text)
@@ -37,7 +37,7 @@ const otherDecoded: string[] = []
 const sameButRounded = (a: string, b: string): boolean => stringifyJson(JSON.parse(a)) === stringifyJson(JSON.parse(b))
 for (const [i, c] of cases.entries()) {
   const want = golden[i]!
-  const { entry, trouble } = runWireCase(throwawayCodec, c)
+  const { entry, trouble } = runWireCase(sdkCodec, c)
   if (trouble !== null) problems.push(`${c.name}: ${trouble}`)
   const hex = entry.get('hex')
   if (typeof hex !== 'string') {
@@ -64,7 +64,7 @@ for (const [i, c] of cases.entries()) {
   }
 }
 
-describe('every golden case, with the throwaway codec', () => {
+describe('every golden case, with the codec of the SDK', () => {
   test('gives what Python gives', () => {
     expect(cases.length).toBeGreaterThan(100)
     expect(problems).toEqual([])
@@ -92,7 +92,7 @@ describe('the runner keeps what the codec did', () => {
   const one = (c: Partial<WireCase>): WireCase => ({
     name: 'x', frame: 'EndFrame', fields: new JsonObject(), hex: '', decodeOnly: false, lenient: false, ...c,
   })
-  const codec = (over: Partial<WireCodec>): WireCodec => ({ ...throwawayCodec, ...over })
+  const codec = (over: Partial<WireCodec>): WireCodec => ({ ...sdkCodec, ...over })
   const refuse = (): never => {
     throw new Error('no')
   }
@@ -103,7 +103,7 @@ describe('the runner keeps what the codec did', () => {
   })
   test('a decode that throws is a result, and null from the lenient one is too', () => {
     const { entry } = runWireCase(codec({ decode: refuse, decodeLenient: () => null }), one({ lenient: true }))
-    expect(stringifyJson(entry)).toBe('{"name":"x","hex":"' + toHex(throwawayCodec.encode({ frame: 'EndFrame' })) + '","error":"Error: no","decoded_lenient":null}')
+    expect(stringifyJson(entry)).toBe('{"name":"x","hex":"' + toHex(sdkCodec.encode({ frame: 'EndFrame' })) + '","error":"Error: no","decoded_lenient":null}')
   })
   test('64-bit ids keep every digit both ways, and a forgotten field is not made up', () => {
     const big = 2n ** 64n - 1n
@@ -118,7 +118,7 @@ describe('the runner keeps what the codec did', () => {
     expect(() => toFrame('EndFrame', new JsonObject([['x', 1 as never]]))).toThrow('EndFrame has no field x')
   })
   test('the file is sorted by name', () => {
-    const file = wireResults('@voqalize/agent-sdk test', throwawayCodec, [one({ name: 'b' }), one({ name: 'a' })], () => {})
+    const file = wireResults('@voqalize/agent-sdk test', sdkCodec, [one({ name: 'b' }), one({ name: 'a' })], () => {})
     expect(file).toMatch(/^\{\n {2}"source": "@voqalize\/agent-sdk test",\n {2}"cases": \[\n[^]*"a"[^]*"b"[^]*\}\n$/)
   })
 })
