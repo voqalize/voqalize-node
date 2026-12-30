@@ -14,6 +14,8 @@ export interface CliFlag {
   /** Left out: `false` for a boolean, unset for the others. */
   readonly default?: boolean | string | number | undefined
   readonly help: string
+  /** The phase that brings it, while the option is refused. It is listed as a stub. */
+  readonly pending?: 2 | 3 | undefined
 }
 
 export interface CliPositional {
@@ -54,10 +56,10 @@ export function listCli(bin: string, commands: readonly CliCommand[]): SurfaceIt
     if (parent !== null && !byPath.has(parent)) fail(path, `has no entry for its parent "${parent}"`)
     const id = cliId(bin, path)
     const stub = isStub(command, commands)
-    const add = (name: string, signature: string, help: string) => {
+    const add = (name: string, signature: string, help: string, pending = false) => {
       if (items.some((item) => item.id === `${id} ${name}`)) fail(path, `declares ${name} twice`)
       if (help.trim() === '') fail(path, `gives ${name} no help text`)
-      items.push(item(`${id} ${name}`, 'cli_flag', id, signature, help, stub))
+      items.push(item(`${id} ${name}`, 'cli_flag', id, signature, help, stub || pending))
     }
     if (command.help.trim() === '') fail(path, 'has no help text')
     items.push(item(id, 'cli_command', parent === null ? null : cliId(bin, parent), '', command.help, stub))
@@ -68,7 +70,7 @@ export function listCli(bin: string, commands: readonly CliCommand[]): SurfaceIt
       const bad = flag.names.find((name) => !FLAG_NAME.test(name))
       if (flag.names.length === 0 || bad !== undefined) fail(path, `has a flag with a bad name: ${bad ?? 'none'}`)
       const name = flag.names.reduce((a, b) => (b.length > a.length ? b : a))
-      add(name, `names=${flag.names.join(',')} ${typeAndDefault(flag, (problem) => fail(path, `${name} ${problem}`))}`, flag.help)
+      add(name, `names=${flag.names.join(',')} ${typeAndDefault(flag, (problem) => fail(path, `${name} ${problem}`))}`, flag.help, flag.pending !== undefined)
     }
   }
   return items

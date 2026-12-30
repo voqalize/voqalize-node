@@ -19,7 +19,6 @@ import { CliError, type CliArguments, type CliOutput } from './commands.ts'
 export async function runTypes(args: CliArguments, output: CliOutput): Promise<number> {
   const text = (name: string): string | undefined => args.flags[name] as string | undefined
   const [target] = args.positionals['module'] ?? []
-  if (text('scene') !== undefined) throw new CliError('--scene is not there yet: it comes with Stage')
   if (target === undefined) throw new CliError('name the module that declares your actions')
   const out = text('out')
   const { actions, events } = definitionsIn(await load(target))

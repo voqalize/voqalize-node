@@ -10,6 +10,7 @@ import {
   type CliOutput,
   type CliPositional,
 } from './commands.ts'
+import { notImplemented } from '../internal/not-implemented.ts'
 
 /** Runs the command with these arguments and gives the exit code: 2 for a command line it cannot read, as in Python. */
 export async function main(argv: readonly string[], output: CliOutput): Promise<number> {
@@ -70,6 +71,7 @@ function read(command: CliCommand, argv: readonly string[]): CliArguments | null
   const values = flags.map((flag): [string, boolean | string | number | undefined] => {
     const value = parsed.values[longName(flag)] as string | boolean | undefined
     if (value === undefined) return [longName(flag), flag.default ?? (flag.type === 'boolean' ? false : undefined)]
+    if (flag.pending !== undefined) notImplemented(`voqalize ${command.path} --${longName(flag)}`, flag.pending)
     if (flag.type !== 'integer' && flag.type !== 'number') return [longName(flag), value]
     const number = String(value).trim() === '' ? NaN : Number(value)
     if (flag.type === 'integer' ? !Number.isSafeInteger(number) : !Number.isFinite(number)) {
