@@ -1,6 +1,9 @@
 import { defineConfig } from 'vitest/config'
 
-/** The tests of src/internal alone: no socket and nothing that needs the bench. */
+/** The tests that say something about src/internal. The others start processes, or read the whole package. */
 export default defineConfig({
-  test: { include: ['test/internal/**/*.test.ts', 'test/unit/**/*.test.ts', 'test/direct/**/*.test.ts', 'test/session-core.test.ts'] },
+  test: {
+    include: ['test/{internal,unit,direct,wire,hosting}/**/*.test.ts', 'test/{actions-and-events,app-events-table,schema,session-core}.test.ts'],
+    exclude: ['test/unit/cli.test.ts'],
+  },
 })

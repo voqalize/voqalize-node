@@ -388,6 +388,20 @@ describe('an error in the brain', () => {
     brain.onSessionStart = () => { throw thrown }
     const { frames } = await call(brain)
     expect(frames).toMatchObject([{ message: `on_session_start failed: ${words}` }, { frame: 'EndFrame' }])
+    expect(logged()).toEqual(['brain: on_session_start failed'])
+  })
+
+  test.each<[unknown, string]>([
+    [null, 'null'], [5, 'a number'], ['text', 'a string'], [true, 'a boolean'], [[], 'an array'], [[['a', 1]], 'an array'],
+  ])('init %j is refused, in words', async (init, kind) => {
+    await openCall(new Scripted()).receive(startFrame({ init: init as never }))
+    expect(logs.lines).toMatchObject([{ level: 'ERROR', error: { message: `a session's init must be a JSON object, not ${kind}` } }])
+  })
+
+  test('an empty init is an empty object', async () => {
+    const brain = new Scripted()
+    await openCall(brain).receive(startFrame({ init: '' as never }))
+    expect(brain.session.init).toEqual({})
   })
 
   test('an init that is no object: nothing runs and nothing is sent, not even at the end', async () => {

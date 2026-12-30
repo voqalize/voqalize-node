@@ -184,6 +184,26 @@ describe('a cut', () => {
     expect([made.events, seen]).toEqual([['cut'], ['cleaned up']])
   })
 
+  test('in which the cleanup fails: an error, wherever the generator stood', async () => {
+    for (const at of ['yield', 'await']) {
+      const { run } = turn(async function* ({ race }) {
+        try {
+          yield say('a')
+          await race(never)
+        } finally {
+          throw new TypeError(at)
+        }
+      }, () => at === 'yield' && run.cut())
+      const finished = run.start()
+      await rest()
+      run.cut()
+      await finished
+      expect(logs.lines.filter((l) => l.level === 'ERROR').at(-1)).toMatchObject({
+        message: 'brain: turn 7 failed after it was interrupted', error: { message: at },
+      })
+    }
+  })
+
   test('before the start: the brain is never asked', async () => {
     let asked = false
     const { run, events } = turn(() => void (asked = true))
