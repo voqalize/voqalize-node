@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import type { Connection } from '../internal/connection.ts'
 import { log } from '../internal/logger.ts'
 import { handled } from '../internal/promises.ts'
+import { errorMessage } from '../internal/safe-text.ts'
 import { bytesOf } from '../wire/transport.ts'
 import type { Channel, SessionSocket } from './channel.ts'
 
@@ -115,8 +116,8 @@ class SocketConnection implements HostedConnection {
     this.#handlers?.message(isBinary ? bytesOf(data) : null)
   }
 
-  readonly #onError = (error: Error): void => {
-    log.info(`session: the socket failed: ${error.message}`)
+  readonly #onError = (error: unknown): void => {
+    log.info(`session: the socket failed: ${errorMessage(error)}`)
   }
 
   readonly #onClose = (): void => {

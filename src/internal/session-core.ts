@@ -24,6 +24,7 @@ import { currentCall } from './context.ts'
 import { idForLog } from './log-text.ts'
 import { log } from './logger.ts'
 import { pyRepr } from './py-repr.ts'
+import { attempt, isAbortError, UNPRINTABLE } from './safe-text.ts'
 import type { Emitter } from './runner.ts'
 import { abortError, raceAbort } from './turn.ts'
 
@@ -262,7 +263,7 @@ export class SessionCore implements Session {
 
   background(promise: Promise<unknown>): void {
     Promise.resolve(promise).catch((error: unknown) => {
-      if (isAbort(error)) log.debug(`session ${idForLog(this.id)}: background work was aborted`, error)
+      if (isAbortError(error)) log.debug(`session ${idForLog(this.id)}: background work was aborted`, error)
       else log.error(`session ${idForLog(this.id)}: background work failed`, error)
     })
   }
@@ -284,8 +285,8 @@ export class SessionCore implements Session {
   /** A forgotten `await` must not end the process, nor hide that the request failed. */
   #handOut<T>(op: string, work: Promise<T>): Promise<T> {
     work.catch((error: unknown) => {
-      const line = `session ${idForLog(this.id)}: ${op} failed: ${String(error)}`
-      if (isAbort(error)) log.debug(line)
+      const line = `session ${idForLog(this.id)}: ${op} failed: ${attempt(() => String(error), UNPRINTABLE)}`
+      if (isAbortError(error)) log.debug(line)
       else log.warning(line)
     })
     return work
@@ -357,8 +358,6 @@ function deferred<T>(): PromiseWithResolvers<T> {
 }
 
 const closedError = (): Error => abortError('the session has ended')
-
-const isAbort = (error: unknown): boolean => error instanceof Error && error.name === 'AbortError'
 
 function dropOldest(map: Map<number, unknown>, kept: number): void {
   for (const key of map.keys()) {

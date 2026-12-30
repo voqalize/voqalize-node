@@ -12,6 +12,7 @@ import type { ActionDefinition } from '../actions.ts'
 import type { EventDefinition } from '../app-events.ts'
 import { placeOf } from '../internal/declared.ts'
 import { pyStrip } from '../internal/py-space.ts'
+import { errorMessage } from '../internal/safe-text.ts'
 import { isNode, list, objectSchema, resolve, shapeOf, type JsonSchema } from '../internal/standard-schema.ts'
 import type { Schema } from '../schema.ts'
 import { CliError, type CliArguments, type CliOutput } from './commands.ts'
@@ -51,7 +52,7 @@ async function load(target: string): Promise<object> {
   try {
     return (await import(pathToFileURL(path).href)) as object
   } catch (error) {
-    throw new CliError(`cannot import ${target}: ${error instanceof Error ? error.message : String(error)}`)
+    throw new CliError(`cannot import ${target}: ${errorMessage(error)}`)
   }
 }
 

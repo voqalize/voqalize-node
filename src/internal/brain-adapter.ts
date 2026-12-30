@@ -19,6 +19,7 @@ import type { Clock } from './clock.ts'
 import { runInCall, type CallContext } from './context.ts'
 import { log } from './logger.ts'
 import type { Emitter, SessionAdapter } from './runner.ts'
+import { errorMessage } from './safe-text.ts'
 import { SessionCore } from './session-core.ts'
 import { SurrogateHold } from './text.ts'
 import { describe, TurnRun } from './turn.ts'
@@ -146,7 +147,7 @@ export class BrainAdapter implements SessionAdapter {
         return
       }
       log.error(`brain: ${hook} failed`, error)
-      this.#fail(session, ErrorCode.INTERNAL, `${hook} failed: ${textOf(error)}`, `${hook}_failed`)
+      this.#fail(session, ErrorCode.INTERNAL, `${hook} failed: ${errorMessage(error).toWellFormed()}`, `${hook}_failed`)
       return
     }
     if (opening) this.#greetSoon(session, turnId, opening)
@@ -402,13 +403,4 @@ class Mouth {
 function isGenerator(value: unknown): boolean {
   if (typeof value !== 'object' || value === null || typeof (value as { next?: unknown }).next !== 'function') return false
   return Symbol.asyncIterator in value || Symbol.iterator in value
-}
-
-/** Python's `str(exc)`. Never throws, whatever was thrown, and is always text that the wire can carry. */
-function textOf(error: unknown): string {
-  try {
-    return String(error instanceof Error ? error.message : error).toWellFormed()
-  } catch {
-    return 'unknown error'
-  }
 }

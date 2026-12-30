@@ -11,6 +11,7 @@ import {
   type CliPositional,
 } from './commands.ts'
 import { notImplemented } from '../internal/not-implemented.ts'
+import { errorMessage, isA } from '../internal/safe-text.ts'
 
 /** Runs the command with these arguments and gives the exit code: 2 for a command line it cannot read, as in Python. */
 export async function main(argv: readonly string[], output: CliOutput): Promise<number> {
@@ -36,9 +37,9 @@ export async function main(argv: readonly string[], output: CliOutput): Promise<
     }
     return await command.run(args, output)
   } catch (error) {
-    const usage = error instanceof CliError && error.usage
+    const usage = isA(error, CliError) && error.usage
     if (usage) output.stderr(`${usageOf(command)}\n`)
-    output.stderr(`${name}: ${error instanceof Error ? error.message : String(error)}\n`)
+    output.stderr(`${name}: ${errorMessage(error)}\n`)
     return usage ? 2 : 1
   }
 }
@@ -64,7 +65,7 @@ function read(command: CliCommand, argv: readonly string[]): CliArguments | null
   try {
     parsed = parseArgs({ args: [...argv], options, allowPositionals: true, strict: true })
   } catch (error) {
-    throw new CliError(error instanceof Error ? error.message : String(error), true)
+    throw new CliError(errorMessage(error), true)
   }
   if (parsed.values['help'] === true) return null
 

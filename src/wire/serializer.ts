@@ -26,6 +26,7 @@ import {
 } from './frames.ts'
 import * as pb from './gen/voqalize/frames/frames_pb.ts'
 import { pyRepr } from '../internal/py-repr.ts'
+import { errorMessage, isA } from '../internal/safe-text.ts'
 import { readJson, writeJson } from './json.ts'
 import { Capability, ErrorCode, RTVIType } from './vocabulary.ts'
 
@@ -366,7 +367,8 @@ function configFromPb(m: pb.Config): Config {
 
 // ─── The serializer ───────────────────────────────────────────────────────────
 
-const because = (error: unknown): string => (error instanceof Error ? error.message : 'unknown error')
+/** What went wrong. Only of an error: anything else thrown may be a value. */
+const because = (error: unknown): string => (isA(error, Error) ? errorMessage(error) : 'unknown error')
 
 /** Turns frames into the bytes of the wire, and back. It keeps no state: one is enough. */
 export class WireSerializer {

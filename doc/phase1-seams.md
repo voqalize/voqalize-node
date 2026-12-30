@@ -204,6 +204,10 @@ the first connection `serve` rejects with it; on a later one Python logs `wire.r
 
 ### Logging (`internal/logger.ts`)
 
+Writing a line never throws, whatever was thrown: most lines are written in a `catch`, where one more error would be
+unhandled and end every call. Text of what somebody threw comes from `internal/safe-text.ts` only (`errorMessage`, `isA`,
+`attempt`), never from `String(error)` or `error.message` in a template. A standard error that is closed loses the line.
+
 `log.debug/info/warning/error(message, error?)`. It works now and is a start; `setLogSink` captures lines in a test. What a
 caller said, the arguments of a tool and the values of an event go to `debug` only.
 

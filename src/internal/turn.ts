@@ -2,6 +2,7 @@
 import type { Speaking, Speech, Turn } from '../events.ts'
 import { runInCall, type CallContext } from './context.ts'
 import { log } from './logger.ts'
+import { attempt, isA, isAbortError } from './safe-text.ts'
 
 export interface TurnRunOptions {
   readonly turnId: number
@@ -172,15 +173,15 @@ const isThenable = (value: unknown): value is PromiseLike<unknown> =>
 export function describe(value: unknown): string {
   if (value === null || value === undefined) return String(value)
   if (typeof value !== 'object') return `a ${typeof value}`
-  const name: unknown = (value as { constructor?: { name?: unknown } }).constructor?.name
+  const name = attempt<unknown>(() => (value as { constructor?: { name?: unknown } }).constructor?.name, undefined)
   return typeof name === 'string' && name !== '' ? `a ${name}` : 'an object'
 }
 
 /** Libraries name this in their own ways: `AbortError`, `APIUserAbortError`, "Request was aborted." */
 function saysAborted(error: unknown, signal: AbortSignal): boolean {
   if (error === signal.reason) return true
-  if (!(error instanceof Error)) return false
-  return /abort|cancell?ed/i.test(`${error.name} ${error.constructor.name} ${error.message}`)
+  if (!isA(error, Error)) return false
+  return attempt(() => /abort|cancell?ed/i.test(`${error.name} ${error.constructor.name} ${error.message}`), false)
 }
 
 /**
@@ -209,7 +210,7 @@ export function raceAbort<T>(signal: AbortSignal, work: PromiseLike<T>): Promise
 }
 
 function asAbortError(reason: unknown): Error {
-  return reason instanceof Error && reason.name === 'AbortError' ? reason : abortError('the wait was aborted', reason)
+  return isAbortError(reason) ? reason : abortError('the wait was aborted', reason)
 }
 
 /** An error named `AbortError`, as every wait that was cut rejects with. */

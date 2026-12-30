@@ -5,6 +5,7 @@
 import { outOfStack } from './depth.ts'
 import type { Schema } from '../schema.ts'
 import { pyRepr } from './py-repr.ts'
+import { errorMessage, isA } from './safe-text.ts'
 
 /** One node of a JSON Schema, 2020-12. */
 export type JsonSchema = { readonly [keyword: string]: unknown }
@@ -29,8 +30,7 @@ export function objectSchema(what: string, schema: Schema, side: 'input' | 'outp
   try {
     root = standard.jsonSchema[side]({ target: 'draft-2020-12' })
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error)
-    throw new TypeError(`${what}: the schema cannot be written as JSON Schema: ${reason}`, { cause: error })
+    throw new TypeError(`${what}: the schema cannot be written as JSON Schema: ${errorMessage(error)}`, { cause: error })
   }
   const { type, fields, rest } = shapeOf(root, root)
   if (type !== 'object' || (fields.size === 0 && isNode(rest))) {
@@ -58,7 +58,7 @@ export function validateNow<Output>(schema: Schema<unknown, Output>, value: unkn
  */
 export function tooDeepField(error: unknown, fields: unknown): string | null {
   const used = outOfStack(error)
-  if (!used && !(error instanceof AsyncSchemaError)) return null
+  if (!used && !isA(error, AsyncSchemaError)) return null
   const [name, levels] = deepest(fields)
   return used || levels > 500 ? name : null
 }

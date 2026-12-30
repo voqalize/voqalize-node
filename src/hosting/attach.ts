@@ -6,6 +6,7 @@ import type { Clock } from '../internal/clock.ts'
 import { keepAlive } from '../internal/keep-alive.ts'
 import { idForLog } from '../internal/log-text.ts'
 import { log } from '../internal/logger.ts'
+import { isA } from '../internal/safe-text.ts'
 import { systemClock } from '../internal/system-clock.ts'
 import { CLOSE_TIMEOUT_MS, MAX_MESSAGE_BYTES } from '../wire/transport.ts'
 import type { AttachOptions } from './options.ts'
@@ -82,7 +83,7 @@ function runCall(ws: WebSocket, request: IncomingMessage, query: string, options
   runSessionWith(ws, { ...rest, sessionId, token: request.headers.authorization }, { clock, stop }).then(
     () => hangUp(ws, CLOSE_NORMAL, '', clock),
     (error: unknown) => {
-      if (error instanceof SessionRejected) {
+      if (isA(error, SessionRejected)) {
         log.warning(`attach: refused: ${error.message}`)
         return hangUp(ws, CLOSE_REJECTED, 'unauthorized', clock)
       }

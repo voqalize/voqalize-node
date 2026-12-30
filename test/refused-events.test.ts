@@ -2,14 +2,11 @@
 import process from 'node:process'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { z } from 'zod'
-import { FakeClock } from '../parity/runners/fake/clock.ts'
-import { hostSession } from '../src/hosting/run-session.ts'
 import {
   AppEvents, Brain, defineEvent, RTVIType, SpeechChunk, SpeechEnd, SpeechStart, type RTVIMessage, type Session, type UserMessage,
 } from '../src/index.ts'
-import { EndFrame, RTVIFrame, SessionStartFrame, UserMessageFrame, type Frame } from '../src/wire/frames.ts'
-import { WireSerializer } from '../src/wire/index.ts'
-import { rest } from './support/adapter.ts'
+import { EndFrame, RTVIFrame, UserMessageFrame } from '../src/wire/frames.ts'
+import { hostedCall } from './support/hosted-call.ts'
 import { captureLogs } from './support/session.ts'
 
 /** A schema that takes everything: only the SDK stands in the way. */
@@ -50,29 +47,6 @@ class Shop extends Brain {
   }
 }
 
-/** One call on the wire, with the bytes that Voqalize sends. */
-function call(sessionId: string) {
-  const wire = new WireSerializer()
-  const waiting: Uint8Array[] = []
-  let wake = (): void => {}
-  const frames: Frame[] = []
-  const brain = new Shop()
-  const send = async (frame: Frame) => {
-    waiting.push(wire.serialize(frame))
-    wake()
-    await rest(10)
-  }
-  const over = hostSession({
-    send: (data: Uint8Array) => void frames.push(wire.deserialize(data)),
-    async recv(): Promise<Uint8Array> {
-      while (waiting.length === 0) await new Promise<void>((resolve) => { wake = resolve })
-      return waiting.shift()!
-    },
-  }, { brain: () => brain, sessionId, identity: { agentId: 'a' }, clock: new FakeClock() })
-  const said = () => frames.map((frame) => (frame.frame === 'SpeechChunkFrame' ? frame.text : '')).join('')
-  return { brain, frames, send, said, over, start: () => send(new SessionStartFrame({ sessionId, turnId: 1n })) }
-}
-
 const unhandled = vi.fn()
 beforeEach(() => {
   unhandled.mockClear()
@@ -94,7 +68,7 @@ test.each(['set', 'lax'].flatMap((event) => [
   [event, 'the other infinity', { id: 1, price: -Infinity }, `'price' is ${NOT_FINITE}`] as const,
 ]))('%s with %s: dropped, the call goes on and the other notices nothing', async (event, _, payload, reason) => {
   const logs = captureLogs()
-  const [one, other] = [call('one'), call('other')]
+  const [one, other] = [hostedCall('one', new Shop()), hostedCall('other', new Shop())]
   await Promise.all([one.start(), other.start()])
   const quiet = other.frames.length
 

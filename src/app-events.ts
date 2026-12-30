@@ -3,6 +3,7 @@ import { declared } from './internal/declared.ts'
 import { log } from './internal/logger.ts'
 import { pyRepr } from './internal/py-repr.ts'
 import { badNumber, reasonAt } from './internal/refusals.ts'
+import { isA } from './internal/safe-text.ts'
 import { AsyncSchemaError, objectSchema, type pathOf, tooDeepField, unknownFields, validateNow, type JsonSchema } from './internal/standard-schema.ts'
 import type { Schema } from './schema.ts'
 import { RTVIType } from './wire/vocabulary.ts'
@@ -117,7 +118,7 @@ export class AppEvents<const Definitions extends readonly EventDefinition[] = re
       // Not what was thrown: a library's error can quote what somebody said.
       const reason = deep !== null
         ? `${pyRepr(deep)} is nested too deeply`
-        : error instanceof AsyncSchemaError ? error.message : `its schema threw ${kindOf(error)}`
+        : isA(error, AsyncSchemaError) ? error.message : `its schema threw ${kindOf(error)}`
       log.error(`app event ${pyRepr(name)} is dropped: ${reason}`)
       return null
     }
@@ -143,7 +144,7 @@ type StandardSchemaV1Issue = Parameters<typeof pathOf>[0]
 
 /** Which of JavaScript's own errors it is. */
 const kindOf = (error: unknown): string =>
-  [TypeError, RangeError, ReferenceError, SyntaxError].find((kind) => error instanceof kind)?.name ?? 'an error'
+  [TypeError, RangeError, ReferenceError, SyntaxError].find((kind) => isA(error, kind))?.name ?? 'an error'
 
 /** How many reasons one line gives. */
 const REASONS = 5

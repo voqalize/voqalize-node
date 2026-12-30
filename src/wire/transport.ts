@@ -12,6 +12,7 @@ import { keepAlive } from '../internal/keep-alive.ts'
 import { log } from '../internal/logger.ts'
 import { handled } from '../internal/promises.ts'
 import { pyRepr } from '../internal/py-repr.ts'
+import { errorMessage } from '../internal/safe-text.ts'
 import { systemClock } from '../internal/system-clock.ts'
 import { AuthRejected, PermanentClose, WireClosed } from './errors.ts'
 
@@ -326,8 +327,7 @@ class Connector {
             log.error(`wire: connect attempt ${attempt} refused; not retrying: ${this.#permanent.message}`)
             return
           }
-          const why = error instanceof Error ? error.message : String(error)
-          log.warning(`wire: connect attempt ${attempt} failed (${why}); retrying in ${(delay / 1000).toFixed(2)}s`)
+          log.warning(`wire: connect attempt ${attempt} failed (${errorMessage(error)}); retrying in ${(delay / 1000).toFixed(2)}s`)
         }
         await this.#pause(this.#jitter(delay))
         delay = Math.min(delay * backoffMultiplier, maxBackoffMs)

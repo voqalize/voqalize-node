@@ -1,7 +1,7 @@
-import process from 'node:process'
 import { currentCall, runInCall } from './internal/context.ts'
-import { errorText, setLogSink, type LogRecord } from './internal/logger.ts'
+import { errorText, setLogSink, writeLine, type LogRecord } from './internal/logger.ts'
 import { pyRepr } from './internal/py-repr.ts'
+import { isA } from './internal/safe-text.ts'
 import { systemClock } from './internal/system-clock.ts'
 
 /** Python's levels, loguru's numbers. The SDK writes DEBUG, INFO, WARNING and ERROR. */
@@ -26,7 +26,7 @@ export function configureLogging(
   const format = jsonLogs ? asJson : asText
   if (!jsonLogs) outside = '-'
   setLogSink((record) => {
-    if (LEVELS[record.level] >= least) process.stderr.write(`${format(record, new Date(systemClock.wall()))}\n`)
+    if (LEVELS[record.level] >= least) writeLine(format(record, new Date(systemClock.wall())))
   })
 }
 
@@ -53,8 +53,8 @@ function asJson({ level, message, error, call }: LogRecord, time: Date): string 
     service: 'brain',
     session_id: call === null ? outside : call.sessionId || undefined,
     agent_id: call?.agentId || undefined,
-    exception: error instanceof Error ? errorText(error) : undefined,
-    fields: error === undefined || error instanceof Error ? undefined : { detail: errorText(error) },
+    exception: isA(error, Error) ? errorText(error) : undefined,
+    fields: error === undefined || isA(error, Error) ? undefined : { detail: errorText(error) },
   })
 }
 
