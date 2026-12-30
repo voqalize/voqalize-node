@@ -6,7 +6,8 @@ from pydantic import BaseModel, Field
 
 from voqalize.sdk import Action, AppEvent
 
-from .other import Ping, Pos
+from .other import Ping as Ping
+from .other import Pos
 
 
 class Payload(BaseModel):

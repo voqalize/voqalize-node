@@ -2,11 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Generic, TypeVar
-
 from pydantic import BaseModel, Field
-
-T = TypeVar("T")
 
 
 class Leaf(BaseModel):
@@ -27,7 +23,7 @@ class Branch(BaseModel):
     deep: dict[str, list[dict[str, int]]]
 
 
-class Box(BaseModel, Generic[T]):
+class Box[T](BaseModel):
     item: T
     items: list[T]
 
