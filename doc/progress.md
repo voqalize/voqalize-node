@@ -10,13 +10,19 @@ The lead agent's memory. Someone new must be able to continue from this file and
 | Part | Branch | Owns |
 |---|---|---|
 | Judge and data | voqalize/voqalize `claude/charming-shannon-l4wqls`; here `p0/judge` | `sdk/parity/` and its CI there; here `parity/SHARED_PIN`, `parity/fetch-shared.ts`, `parity/differs.yaml`, `parity/pins/`, `parity/judge.ts` |
-| Interface lister | `p0/surface` | `parity/runners/surface*`, `parity/surface.yaml`, `parity/surface/` |
+| Interface lister (joined) | `p0/surface` | `parity/runners/surface*`, `parity/surface.yaml`, `parity/surface/` |
 | Case runner | `p0/runner` | `parity/runners/{frames,wire,lossless,settle}*`, `parity/runners/{fake,scripted}/` |
 
 Only the lead edits `package.json`, the lock file, the `tsconfig` files, `.github/`, `src/`, `AGENTS.md` and this file
 during step 2.
 
 The shared agreements are in `doc/phase0-seams.md`.
+
+## Open for the owner
+
+- 81 undocumented Python names are `pending`, "not decided", in `parity/surface.yaml` (engine, outbound, session helpers,
+  wire tables, conformance internals). Proposal: leave them out.
+- Left out beyond the agreed scope, to confirm: 8 underscore names, `_portable`, `sdk.cli`.
 
 ## Phases
 
@@ -43,3 +49,5 @@ Node 26.15.1 (checksum verified), Go 1.27.5, uv with Python 3.12, 4 cores, 15 GB
 ## Log
 
 - 2026-12-30. Base committed: package, compiler settings, `Clock`, CI, the exact proto of `python-sdk-v0.18.0`.
+- 2026-12-30. Joined `p0/surface`: 1,163 Python items listed (1 same, 5 differs, 964 pending, 193 left out), 62 names only in
+  Node. 72 tests pass. `surface-map.ts --settle` marks what landed without checking behaviour: read its diff.
