@@ -18,6 +18,8 @@ import {
 import { Caller } from '../support/caller.ts'
 import { FaultProxy } from '../support/fault-proxy.ts'
 
+/** How many chunks a session keeps for its socket. */
+const QUEUE = 256
 const FLOOD = { chunks: 2_000, chars: 10_000 }
 
 /** The reference brain, which also tells what became of its call. */
@@ -27,6 +29,8 @@ class Watched extends ConformanceBrain {
   ended = 0
   /** How many chunks of `flood` were taken so far. */
   flooded = 0
+  /** How many when the queue was full. */
+  full = 0
   readonly #ending = Promise.withResolvers<void>()
   readonly over = this.#ending.promise
 
@@ -40,8 +44,7 @@ class Watched extends ConformanceBrain {
       if (msg.text === 'flood') {
         yield new SpeechStart()
         while (this.flooded < FLOOD.chunks) {
-          yield new SpeechChunk('x'.repeat(FLOOD.chars))
-          this.flooded++
+          yield new SpeechChunk(`${this.flooded++} `.padEnd(FLOOD.chars, 'x'))
         }
         yield new SpeechEnd()
       } else yield* super.onUserMessage(session, msg, turn)
@@ -52,6 +55,7 @@ class Watched extends ConformanceBrain {
 
   override onError(_: Session, error: ErrorSignal): void {
     this.errors.push(error)
+    this.full ||= this.flooded
   }
 
   override onSessionEnd(): void {
@@ -141,6 +145,52 @@ test('a peer that reads no more costs a bounded queue, and its call goes on when
   expect(words.length).toBeGreaterThan(0)
   expect(words.length).toBeLessThan(FLOOD.chunks * FLOOD.chars)
   expect(await caller.answered(caller.say('say fine'))).toBe('fine')
+})
+
+test('what waits for a peer that reads no more is thrown away when the caller cuts it off', async () => {
+  const caller = await dial(faulty, 'slow')
+  proxy.stopReading()
+  const cut = caller.say('flood')
+  await expect.poll(() => brain('slow').full, { timeout: 5_000 }).toBeGreaterThan(QUEUE)
+  caller.interrupt()
+  // Says that the interruption has arrived.
+  await expect.poll(() => brain('slow').flooded, { timeout: 5_000 }).toBe(FLOOD.chunks)
+  const next = caller.say('say next')
+  await expect.poll(() => brain('slow').log, { timeout: 5_000 }).toContain('say next: left')
+  proxy.readAgain()
+  expect(await caller.answered(next)).toBe('next')
+  // The queue held the last 256 chunks before it was full: none of them was spoken.
+  const spoken = caller.words(cut).match(/\d+ /g)?.map(Number) ?? []
+  expect(Math.max(...spoken)).toBeLessThan(brain('slow').full - QUEUE + 10)
+})
+
+test('two turns that overlap reach the caller each in its own speech, and one interruption cuts both', async () => {
+  const caller = await dial(direct, 'overlap')
+  const [first, second] = [caller.say(COUNT_SLOWLY), caller.say(COUNT_SLOWLY)]
+  await caller.until(() => caller.words(first) !== '' && caller.words(second) !== '', 'both turns speak')
+  caller.interrupt()
+  expect(await caller.answered(caller.say('say next'))).toBe('next')
+  const { log } = brain('overlap')
+  expect(log.filter((row) => row === `${COUNT_SLOWLY}: aborted`)).toHaveLength(2)
+  expect(log.filter((row) => row === `${COUNT_SLOWLY}: left`)).toHaveLength(2)
+  for (const turn of [first, second]) expect('one. two. three. ').toContain(caller.words(turn))
+})
+
+test('a redial with the same session id is a call of its own, beside the one that is not yet gone', async () => {
+  const old = await dial(faulty, 'again')
+  const before = brain('again')
+  proxy.leaveHalfOpen()
+  const redial = await dial(direct, 'again')
+  const after = brain('again')
+  expect(after).not.toBe(before)
+  expect(await redial.answered(redial.say('say here'))).toBe('here')
+  expect([before.ended, after.ended]).toEqual([0, 0])
+  // The old socket ends at last: only its own call does.
+  await proxy[Symbol.asyncDispose]()
+  await before.over
+  expect(await redial.answered(redial.say('say still here'))).toBe('still here')
+  expect([before.ended, after.ended]).toEqual([1, 0])
+  expect(old.words()).toBe(redial.words(1n))
 })
 
 test('a peer that reads no more and then goes does not hold its call', async () => {

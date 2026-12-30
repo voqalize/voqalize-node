@@ -41,6 +41,7 @@ npm run typecheck        # src, test and parity
 npm run build            # dist/, what is published
 npm test                 # vitest; npx vitest run test/x.test.ts for one file
 npm run parity:generate  # what Python does -> parity/generated/, not committed (needs uv). Before npm test
+npm run test:load        # 100 calls in one process: silence, latency, leaks
 npm run parity           # run every runner, then the judge (needs Go 1.26+)
 ```
 

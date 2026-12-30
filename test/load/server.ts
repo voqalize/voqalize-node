@@ -1,6 +1,7 @@
 /** The process under load: one brain per call under `attach`. `run.ts` starts it and asks it what it holds. */
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { monitorEventLoopDelay } from 'node:perf_hooks'
 import { setImmediate as nextRound } from 'node:timers/promises'
 import {
   attach,
@@ -13,6 +14,7 @@ import {
   type Turn,
   type UserMessage,
 } from '../../src/index.ts'
+import { record, silences, type Silences } from './tape.ts'
 
 /** What the process holds, once its garbage is gone. */
 export interface Holds {
@@ -20,13 +22,20 @@ export interface Holds {
   /** Sockets, timers and the like, by kind. */
   readonly resources: Record<string, number>
   readonly listeners: number
+  /** Since the last time it was asked. */
+  readonly silences: Silences
+  /** How late the timers were, half of them and 99% of them, in ms: how busy the process was. */
+  readonly loopDelayMs: readonly [number, number]
   readonly brains: { readonly made: number; readonly ended: number }
 }
 export type ToRunner = { readonly port: number } | Holds
 
 const brains = { made: 0, ended: 0 }
 
-/** Says the name of its call and of its turn in every chunk, and waits between them. */
+/**
+ * Says the name of its call and of its turn in every chunk. It waits between them, or has 20 at once
+ * again and again until it is cut when the message says `flood`.
+ */
 class LoadBrain extends Brain {
   #caller = ''
 
@@ -45,6 +54,11 @@ class LoadBrain extends Brain {
 
   override async *onUserMessage(_: Session, msg: UserMessage, turn: Turn): AsyncGenerator<Speech, void, void> {
     yield new SpeechStart()
+    while (msg.text.startsWith('flood')) {
+      for (let i = 0; i < 20; i++) yield new SpeechChunk(`${this.#caller} ${msg.text} `)
+      // A generator that never waits holds the whole process, as in Python.
+      await new Promise((resolve) => setTimeout(resolve, 2))
+    }
     for (let i = 0; i < 8; i++) {
       yield new SpeechChunk(`${this.#caller} ${msg.text} `)
       await turn.race(i % 2 === 0 ? nextRound() : new Promise((resolve) => setTimeout(resolve, 5)))
@@ -66,6 +80,9 @@ const count = (names: readonly string[]): Record<string, number> => {
   return counts
 }
 
+record()
+const loop = monitorEventLoopDelay({ resolution: 1 })
+loop.enable()
 const server = createServer()
 const send = (message: ToRunner): void => void process.send?.(message)
 
@@ -76,15 +93,21 @@ process.on('message', (ask: 'measure' | 'stop') => {
     return
   }
   void (async () => {
+    // First, because the garbage of the tape must not count.
+    const loopDelayMs = [loop.percentile(50) / 1e6, loop.percentile(99) / 1e6] as const
+    const cuts = silences()
     // Twice, with a pause: what a finalizer lets go is garbage of the next round.
     for (let i = 0; i < 2; i++) {
       await nextRound()
       globalThis.gc?.()
     }
+    loop.reset()
     send({
       heapBytes: process.memoryUsage().heapUsed,
       resources: count(process.getActiveResourcesInfo()),
       listeners: [process, server].flatMap((e) => e.eventNames().map((name) => e.listenerCount(name))).reduce((a, b) => a + b, 0),
+      silences: cuts,
+      loopDelayMs,
       brains: { ...brains },
     })
   })()
