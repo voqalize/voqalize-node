@@ -1,0 +1,13 @@
+{
+  "name": "surface-basic",
+  "version": "1.2.3",
+  "private": true,
+  "type": "module",
+  "bin": { "voqalize": "dist/cli/main.js" },
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./wire": { "types": "./dist/wire/index.d.ts", "default": "./dist/wire/index.js" },
+    "./extra": { "types": "./dist/extra.d.ts", "default": "./dist/extra.js" },
+    "./package.json": "./package.json"
+  }
+}

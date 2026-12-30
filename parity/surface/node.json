@@ -1,0 +1,12 @@
+{
+  "language": "node",
+  "source": "@voqalize/agent-sdk",
+  "items": [
+    {
+      "id": "voqalize",
+      "kind": "module",
+      "parent": null,
+      "signature": ""
+    }
+  ]
+}
