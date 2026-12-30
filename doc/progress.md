@@ -26,6 +26,14 @@ runtime dependency. A question that does not block goes under "Open for the owne
   Keep it, or leave the id out, as for the refused inputs? Not blocking.
 - A refused `init`: the brain never starts and the socket stays open and silent until Voqalize closes it, as in Python. Close it at
   once instead? Not blocking.
+- **Holds the merge of phase 1.** What waits when a call ends: app events and user messages that wait for a slow `onSessionStart`
+  or `greet` (or arrive in the same instant as the end). Node drops them all, with a DEBUG line. Python drops the first and
+  delivers the later ones until their first real wait, an accident of asyncio's order. Recommended: accept.
+- **Holds the merge of phase 1.** Order inside one instant: two turns woken by the same event may take turns in another order, and
+  an interruption in the same burst as an answer cuts it a moment sooner. 40 of 9,000 random sessions. Recommended: accept.
+- **Before phase 2.** `pyRepr` and characters newer than Unicode 15.0 (10,615 of them, such as the newest emoji and rare scripts):
+  Node prints them, Python 3.12 writes an escape such as `\U0001fae9`. Python versions differ among themselves in the same way. It can
+  reach text the model reads. Recommended: accept.
 - For information, a fault that Node shares with Python: a brain takes back a piece of speech, then begins another without ending
   the first. When Voqalize never answers the cancel, the first never gets its end. Found by the timing checks. Not blocking.
 
@@ -68,7 +76,7 @@ runtime dependency. A question that does not block goes under "Open for the owne
 - 2026-12-30, owner. **Numbers and odd inputs: two more approved differences.**
   1. How plain numbers look, equal in value: `2.0` is `2`, `-0` stays `-0`, and `voqalize types` writes `1.0` as `1`.
   2. Node refuses these, which Python takes: a token whose JSON is UTF-16 or UTF-32; a public key marked for RSA-PSS; `true` for
-     a whole number in a wire frame; JSON nested thousands of levels deep; an app event with a whole number above 2^53, or with
+     a whole number in a wire frame; JSON nested more than 2,000 levels deep; an app event with a whole number above 2^53, or with
      `NaN` or an infinity in a field for decimals.
   Conditions: a refusal never ends the process or touches another call. A refused app event is dropped and the call goes on; a
   bad token or key refuses only that call. Each refusal logs a clear reason and the field's name, never the value. For a whole
@@ -120,3 +128,9 @@ Node 26.15.1 (checksum verified), Go 1.27.5, uv with Python 3.12, 4 cores, 15 GB
   `/home/user/wt/p1-*`; they join in `claude/charming-shannon-l4wqls`, which goes to `main` after the gate.
 - 2026-12-30. Phase 1 joined on `phase-1` (40720e0): 1,420 tests pass, bench PASS. Three verifiers started: `clause` (done: 9 findings,
   1 serious; with their builders), `random`, `broken`. Next: fixes on `p1/*`, join again, gate, one pull request per part.
+- 2026-12-30. Verifier `random` done: 87,000 random sessions against Python, no fault in turns, speech or closing. Three serious
+  findings, each one customer mistake that ends the process: an async factory or token provider that rejects (hosting), a
+  throwing abort listener on `turn.signal` (turns), a thrown value that cannot be printed (session). With their builders. Must be
+  fixed before phase 1 is merged.
+- 2026-12-30. All three crashes fixed and checked by the lead with the verifier's scripts. All five parts joined again on `phase-1`.
+  Verifier `broken` still runs.
