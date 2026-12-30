@@ -4,7 +4,9 @@ import { FakeClock } from '../../parity/runners/fake/clock.ts'
 import type { Connection } from '../../src/internal/connection.ts'
 import { SessionRunner } from '../../src/internal/runner.ts'
 import { MAX_BUFFERED_BYTES, SocketWriter } from '../../src/internal/writer.ts'
-import { SpeechChunkFrame, SpeechEndFrame, SpeechStartFrame, type Frame } from '../../src/wire/frames.ts'
+import { errorText } from '../../src/internal/logger.ts'
+import { WireSerializer } from '../../src/wire/serializer.ts'
+import { RTVIFrame, SpeechChunkFrame, SpeechEndFrame, SpeechStartFrame, type Frame } from '../../src/wire/frames.ts'
 import { CONTEXT, rest } from '../support/adapter.ts'
 import { captureLogs } from '../support/session.ts'
 
@@ -41,10 +43,10 @@ class Peer implements Pick<Connection, 'send' | 'bufferedAmount'> {
 
 const label = (f: Frame): string => ('text' in f ? f.text : f.frame === 'SpeechStartFrame' ? 'start' : 'end')
 
-function open(kind: 'ws' | 'channel', size = 1, bulkMax = 256) {
+function open(kind: 'ws' | 'channel', size = 1, bulkMax = 256, real?: WireSerializer) {
   const peer = new Peer(kind)
   const clock = new FakeClock()
-  const serializer = {
+  const serializer = real ?? {
     serialize(frame: Frame): Uint8Array {
       if (label(frame) === 'bad') throw new Error('cannot be encoded')
       return new TextEncoder().encode(label(frame).padEnd(size))
@@ -98,11 +100,58 @@ test('with a Channel whose first send hangs, an interruption still takes back ev
   expect(peer.got).toEqual(['start', 'end', 'newer'])
 })
 
+test('a socket that leads back here while it sends keeps the order', () => {
+  const { peer, say } = open('ws')
+  const send = peer.send.bind(peer)
+  peer.send = (payload) => {
+    const sent = send(payload)
+    if (peer.got.length === 1) say('inside')
+    return sent
+  }
+  say('a')
+  say('b')
+  expect(peer.got).toEqual(['a', 'inside', 'b'])
+})
+
+test('a send that throws is one that failed', async () => {
+  const { peer, writer, say } = open('ws')
+  peer.send = () => { throw new Error('closed') }
+  say('a')
+  await writer.flush(1000)
+  expect(logs.lines).toEqual([])
+})
+
+test('after stop nothing is written, and no timer is left', () => {
+  const { peer, writer, clock, say } = open('ws')
+  peer.foreignBytes = MAX_BUFFERED_BYTES
+  say('a')
+  writer.stop()
+  peer.foreignBytes = 0
+  writer.ready()
+  expect([peer.got, clock.nextDue()]).toEqual([[], null])
+})
+
 test('a frame that cannot be encoded is logged and skipped', () => {
   const { peer, say } = open('ws')
   for (const text of ['a', 'bad', 'b']) say(text)
   expect(peer.got).toEqual(['a', 'b'])
   expect(logs.lines.map((l) => l.message)).toEqual(['session: serialize failed for SpeechChunkFrame'])
+})
+
+test('a frame that the wire cannot carry is skipped, and the log says why without what was in it', () => {
+  const { peer, runner, say } = open('ws', 1, 256, new WireSerializer())
+  const circular: Record<string, unknown> = { phone: 'SECRET' }
+  circular['self'] = circular
+  say('SECRET \ud83d')
+  runner.send(new RTVIFrame({ type: 'server-message', data: circular }))
+  runner.send(new RTVIFrame({ type: 'server-message', data: { SECRET: 1n } }))
+  expect(peer.got).toEqual([])
+  say('fine')
+  expect(peer.got).toHaveLength(1)
+  expect(logs.lines).toHaveLength(3)
+  for (const { level, message, error } of logs.lines) {
+    if (level !== 'DEBUG') expect(`${message} ${errorText(error)}`).not.toContain('SECRET')
+  }
 })
 
 test('a send that fails is the end: nothing more is written', async () => {
