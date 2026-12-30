@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
@@ -54,8 +55,24 @@ describe('the fixture package', () => {
   })
 
   test('a value and a type of one name that are not an enum are one item, with the members of the type', () => {
-    expect(item('voqalize.Cue')).toMatchObject({ kind: 'interface', signature: 'interface; value: (verb: string) => Cue' })
+    expect(item('voqalize.Cue')).toMatchObject({ kind: 'function', signature: '(verb: string) => Cue; type: interface' })
+    expect(item('voqalize.Unit')).toMatchObject({ kind: 'interface', signature: 'interface; value: Unit' })
+    expect(ids('voqalize.Unit')).toEqual(['name'])
     expect(ids('voqalize.Cue')).toEqual(['verb'])
+  })
+
+  test('a function and a type of one name are one item too, and its fields are stubs while the function is', () => {
+    expect(item('voqalize.Panel')).toMatchObject({
+      kind: 'function', signature: "(foo: number, bar?: string) => Panel {bar = 'b'}; type: interface",
+    })
+    expect(ids('voqalize.Panel')).toEqual(['bar', 'foo'])
+    expect(item('voqalize.Panel.foo')).toEqual({
+      id: 'voqalize.Panel.foo', kind: 'field', parent: 'voqalize.Panel', signature: 'number [readonly]',
+    })
+    expect(item('voqalize.Later.when')).toMatchObject({ kind: 'field', stub: true })
+    expect(item('voqalize.Pair')).toMatchObject({
+      kind: 'function', signature: '(a: number) => Pair; type: = readonly [number, number]',
+    })
   })
 
   test('overloads: every public signature, and not the implementation\'s', () => {
@@ -76,6 +93,19 @@ describe('the fixture package', () => {
     expect(item('voqalize.double')).toMatchObject({ kind: 'function', signature: '(n: number) => number' })
     expect(item('voqalize.LIMIT')).toMatchObject({ kind: 'constant', value: '220' })
     expect(item('voqalize.TABLE')).toMatchObject({ kind: 'constant', signature: 'Readonly<Record<string, number>>' })
+  })
+
+  test('plain data is recorded as Python records it: sets sorted, kits by their contents, never a path', () => {
+    const value = (name: string) => item(`voqalize.${name}`).value
+    expect(JSON.parse(value('TABLE')!)).toEqual({ a: 1 })
+    expect(value('SIDES')).toBe('{"brain": [], "page": ["a", "b"]}') // the text counts: the judge compares it
+    expect(JSON.parse(value('DATA')!)).toEqual([1.5, 'é'])
+    expect(JSON.parse(value('KITS')!)).toEqual({
+      one: { sha256: createHash('sha256').update('{"id": "one", "version": "1.0.0"}\n').digest('hex'), version: '1.0.0' },
+    })
+    expect(value('FOLDER')).toBeUndefined()
+    // Python writes `Policy(retries=0)` here, with names that Node does not have.
+    expect(value('OBJECTS')).toBeUndefined()
   })
 
   test('accessors are attributes, and say whether they can be set', () => {
@@ -132,7 +162,7 @@ describe('the fixture package', () => {
       'voqalize.Base.todo', 'voqalize.Base.tools',
       'voqalize.Child.tools', // inherited; Child.todo has a body of its own
       'voqalize.Doc.pages', 'voqalize.Doc.save', // no body in an interface: DocImpl's say so
-      'voqalize.declared',
+      'voqalize.Later', 'voqalize.Later.when', 'voqalize.declared',
     ])
   })
 
@@ -167,7 +197,7 @@ describe('what is published', () => {
       // The names of the browser that @google/genai needs: src/ declares them for our compiler only.
       include: ['.', join(REPO_ROOT, 'src', 'gemini', 'dom-globals.d.ts')],
     }))
-    return (await listSurface(packageDir, { declarations: out, allowMissing: true })).surface.items
+    return (await listSurface(packageDir, { declarations: out, allowMissing: true, typesOnly: true })).surface.items
   }
   /** Without what only a body can say, and with one spelling for a parameter that has a default:
    * `limit?: number` in the source is `limit?: number | undefined` once built. */
@@ -177,7 +207,7 @@ describe('what is published', () => {
 
   test.each([['the fixture', fixture('basic')], ['this package', REPO_ROOT]])(
     '%s: the .d.ts files say the same as src/', async (_, folder) => {
-      const source = (await listSurface(folder, { allowMissing: true })).surface.items
+      const source = (await listSurface(folder, { allowMissing: true, typesOnly: true })).surface.items
       expect(comparable(await fromDeclarations(folder))).toEqual(comparable(source))
     }, 60_000)
 })

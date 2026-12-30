@@ -4,10 +4,11 @@
  * (which say what is still a stub) and the default values. `surface.test.ts` proves that the built
  * `.d.ts` files list the same names, kinds and types, `stripInternal` included.
  */
-import { existsSync, readFileSync } from 'node:fs'
-import { join, relative, resolve, sep } from 'node:path'
+import { createHash } from 'node:crypto'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { API, SignatureKind, SymbolFlags, TypeFormatFlags } from 'typescript/sync'
+import { API, SignatureKind, SymbolFlags, TypeFlags, TypeFormatFlags } from 'typescript/sync'
 import type { Checker, Signature, Symbol as TsSymbol, Type } from 'typescript/sync'
 import {
   isCallExpression, isClassDeclaration, isComputedPropertyName, isExpressionWithTypeArguments, isIdentifier,
@@ -46,6 +47,8 @@ export interface ListOptions {
   readonly allowMissing?: boolean
   /** List the built declarations in this folder instead of `src/`. For the test that compares both. */
   readonly declarations?: string
+  /** Leave out the values that only running the module gives. Declarations have none to run. */
+  readonly typesOnly?: boolean
 }
 
 /** Everything wrong with the interface, at once. */
@@ -98,6 +101,7 @@ export async function listSurface(packageDir: string, options: ListOptions = {})
   })
 
   const items = listModules(root, sourceDir, entries, options)
+  if (options.typesOnly !== true) await addValues(items, entries)
   const commands = join(root, 'src', 'cli', 'commands.ts')
   for (const bin of Object.keys(manifest.bin ?? {})) {
     if (!existsSync(commands)) {
@@ -120,6 +124,47 @@ export async function listSurface(packageDir: string, options: ListOptions = {})
   items.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
   // No version: a release would otherwise change this committed file.
   return { surface: { language: 'node', source: manifest.name, items }, missing }
+}
+
+/** Records the values that the types do not hold: `Lister.list` marked these constants with ''. */
+async function addValues(items: SurfaceItem[], entries: readonly EntryPoint[]): Promise<void> {
+  for (const [index, item] of items.entries()) {
+    if (item.value !== '') continue
+    const entry = entries.find(({ id }) => id === item.parent)!
+    const module = (await import(pathToFileURL(entry.file).href)) as Readonly<Record<string, unknown>>
+    const value = dataOf(module[item.id.slice(entry.id.length + 1)])
+    const { value: _, ...rest } = item
+    items[index] = value === undefined ? rest : { ...rest, value: jsonText(value) }
+  }
+}
+
+/** JSON as Python's list writes it, since the judge compares the text: sorted keys, and spaces. */
+function jsonText(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(jsonText).join(', ')}]`
+  if (typeof value !== 'object' || value === null) return JSON.stringify(value)
+  const entries = Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1))
+  return `{${entries.map(([key, each]) => `${JSON.stringify(key)}: ${jsonText(each)}`).join(', ')}}`
+}
+
+/**
+ * A constant as "Constant values" in `CONTRACT.md` wants it: a set as a sorted list, a folder of kits
+ * by what is in it. Undefined for any other path, because a path differs from machine to machine.
+ */
+function dataOf(value: unknown): unknown {
+  if (typeof value === 'string' && isAbsolute(value) && existsSync(value)) {
+    const kits = readdirSync(value).filter((name) => name.endsWith('.json')).sort()
+    return kits.length === 0 ? undefined : Object.fromEntries(kits.map((name) => {
+      const bytes = readFileSync(join(value, name))
+      const { version } = JSON.parse(bytes.toString('utf8')) as { version: string }
+      return [name.slice(0, -'.json'.length), { sha256: createHash('sha256').update(bytes).digest('hex'), version }]
+    }))
+  }
+  if (value instanceof Set) return [...value].map(dataOf).sort()
+  if (Array.isArray(value)) return value.map(dataOf)
+  if (typeof value === 'object' && value !== null) {
+    return Object.fromEntries(Object.entries(value).map(([key, each]) => [key, dataOf(each)]))
+  }
+  return value
 }
 
 export const renderSurface = (surface: Surface) => `${JSON.stringify(surface, null, 2)}\n`
@@ -260,7 +305,10 @@ class Lister {
 
     if (has(SymbolFlags.Class)) return this.#class(symbol, id, decls, top)
     if (has(SymbolFlags.Function)) {
-      return [top({ kind: 'function', signature: this.#callable(id, this.#checker.getTypeOfSymbol(symbol), decls), ...stubOf(decls) })]
+      const value = {
+        kind: 'function' as const, signature: this.#callable(id, this.#checker.getTypeOfSymbol(symbol), decls), ...stubOf(decls),
+      }
+      return has(SymbolFlags.TypeAlias | SymbolFlags.Interface) ? this.#both(symbol, id, decls, value, top) : [top(value)]
     }
     const variable = has(SymbolFlags.Variable) ? decls.filter((decl) => decl.kind === SyntaxKind.VariableDeclaration) : []
     if (variable.length > 0) {
@@ -277,21 +325,52 @@ class Lister {
         }
       }
       if (!has(SymbolFlags.TypeAlias | SymbolFlags.Interface)) return [top(this.#constant(id, type, variable))]
-      // A value and a type of one name: the type's item, with the value's type behind it.
-      const value = this.#constant(id, type, variable)
-      return this.#type(symbol, id, decls, (item) => top({
-        ...item, signature: `${item.signature}; value: ${value.signature}`, ...(value.stub === undefined ? {} : { stub: value.stub }),
-      }))
+      return this.#both(symbol, id, decls, this.#constant(id, type, variable), top)
     }
     return this.#type(symbol, id, decls, top)
+  }
+
+  /**
+   * A value and a type of one name: one item, and the members of the type under it. A function is
+   * listed as the function, with the type behind its signature: the shared judge knows a stub by that
+   * kind. Any other value is listed as the type. The value makes what the type describes, so while it
+   * is a stub nothing fills the members, and they are stubs too.
+   */
+  #both(
+    symbol: TsSymbol, id: string, decls: readonly Decl[], value: Omit<SurfaceItem, 'id' | 'parent'>,
+    top: (item: Omit<SurfaceItem, 'id' | 'parent'>) => SurfaceItem,
+  ): SurfaceItem[] {
+    const stub = value.stub === undefined ? {} : { stub: value.stub }
+    return this.#type(symbol, id, decls, (type) => top(value.kind === 'function'
+      ? { ...value, signature: `${value.signature}; type: ${type.signature}` }
+      : { ...type, signature: `${type.signature}; value: ${value.signature}`, ...stub },
+    )).map((item) => ({ ...item, ...stub }))
   }
 
   #constant(id: string, type: Type, decls: readonly Decl[]): Omit<SurfaceItem, 'id' | 'parent'> {
     this.#check(id, decls)
     const callable = type.getCallSignatures().length > 0 && type.getProperties().length === 0 && type.getAliasSymbol() === undefined
     const signature = callable ? this.#callable(id, type, decls) : this.#text(type)
-    const literal = type.isLiteralType() ? { value: JSON.stringify(type.value) } : {}
-    return { kind: callable ? 'function' : 'constant', signature, ...literal, ...stubOf(decls) }
+    const stub = stubOf(decls)
+    const value = type.isLiteralType() ? { value: JSON.stringify(type.value) }
+      : !callable && stub.stub === undefined && this.#isData(type) ? { value: '' } : {} // for addValues
+    return { kind: callable ? 'function' : 'constant', signature, ...value, ...stub }
+  }
+
+  /**
+   * Whether Python writes a value of this type as JSON too: text, numbers, and lists, sets and
+   * dictionaries of them. An object of a named type it writes as `Policy(retries=0, …)`, with names
+   * that Node does not have: such a constant gets no value here, and `surface-map.test.ts` compares it.
+   */
+  #isData(type: Type): boolean {
+    if (type.isUnionType()) return type.getTypes().every((each) => this.#isData(each))
+    const alias = type.getAliasSymbol()?.name
+    if (alias === 'Readonly' || alias === 'Record') return type.getAliasTypeArguments().every((each) => this.#isData(each))
+    const symbol = type.getSymbol()
+    if (type.isTypeReference() && (this.#checker.isArrayType(type) || symbol?.name === 'ReadonlySet' || symbol?.name === 'Set')) {
+      return this.#checker.getTypeArguments(type).every((each) => this.#isData(each))
+    }
+    return (type.flags & (TypeFlags.StringLike | TypeFlags.NumberLike | TypeFlags.BooleanLike | TypeFlags.Null)) !== 0
   }
 
   #enumValues(type: Type): [string, string | number][] | undefined {

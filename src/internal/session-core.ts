@@ -17,6 +17,18 @@ export const SETTLED_KEPT = 64
 /** For how many turns `reportStep` still knows when they began. */
 export const TURNS_REMEMBERED = 32
 
+/**
+ * What the app passed, as an object of the session's own. Python throws for the same values, so a
+ * session never starts on them. An empty list and an empty text are an empty object there too.
+ */
+function initOf(init: unknown): Record<string, unknown> {
+  if (init === '' || (Array.isArray(init) && init.length === 0)) return {}
+  if (typeof init !== 'object' || init === null || Array.isArray(init)) {
+    throw new TypeError(`a session's init must be a JSON object, not ${init === null ? 'null' : Array.isArray(init) ? 'an array' : `a ${typeof init}`}`)
+  }
+  return { ...init }
+}
+
 export class SessionCore implements Session {
   readonly id: string
   readonly agentId: string | null
@@ -24,6 +36,7 @@ export class SessionCore implements Session {
   readonly initJson: string
   readonly capabilities: ReadonlySet<Capability>
 
+  /** Throws a `TypeError` when `init` is not an object. */
   constructor(options: {
     readonly start: SessionStartFrame
     readonly agentId: string | null
@@ -32,7 +45,7 @@ export class SessionCore implements Session {
   }) {
     this.id = options.start.sessionId
     this.agentId = options.agentId
-    this.init = { ...(options.start.init as Record<string, unknown>) }
+    this.init = initOf(options.start.init)
     this.initJson = options.start.initJson
     this.capabilities = options.start.capabilities
   }

@@ -27,6 +27,13 @@ written calls `notImplemented('Name', phase)`.
 | **Hosting** | `src/hosting/{run-session,attach,serve,connection,channel,options}.ts`, `src/wire/transport.ts` |
 | **Reference brain** | `src/conformance/reference.ts`, new `parity/runners/calls.ts` (layer 7), the socket fault tests, the load check |
 
+The **Reference brain** builder need not wait for the others. Now: the answers in `reference.ts` with unit tests that call
+the callbacks with a small fake `Session`; the layer 7 runner, proven by running the Python kit's suite and the Go kit's
+against Python's own reference brain; the fault proxy and the load client, proven against a plain `ws` server. Waits for
+Session: `ConformanceState` and `OpenPanel`, which need `defineAction`. Waits for `runSession` (Wire, Turns, Session and
+Hosting together): the 17 scenarios, the socket fault tests and the load check against Node. Waits for `serve` and Hosting's
+port of `fakes/cortex.py`: the `e2e_cortex` tests.
+
 `src/wire/transport.ts` is in the wire folder because Python has it there, but it is reconnecting and keepalive, so it is
 Hosting's. `src/wire/gen/` is generated and nobody edits it. `src/internal/clock.ts` and `not-implemented.ts` are finished.
 
@@ -62,7 +69,8 @@ or `…At` form with `systemClock`. `serve` also takes `random` for the jitter.
 - `deserialize` is strict; `deserializeMessage` returns null for a body this version does not know. Unknown capabilities
   are dropped, an unknown error code reads as `unknown`, an unknown RTVI type is a `MalformedFrameError`.
 - `init` and `data` are parsed values. `SessionStartFrame.initJson` is the text as it came, `'{}'` when it was empty, and
-  `serialize` ignores it. JSON text that Python reads and `JSON.parse` does not (`NaN`, `Infinity`) must be read.
+  `serialize` ignores it. The codec takes any JSON value as `init`, as Python's does. JSON text that Python reads and
+  `JSON.parse` does not (`NaN`, `Infinity`) must be read.
 - `isPriority` and `isDroppable` say which lane a frame takes. `TurnStep.counts` is sorted by UTF-8 bytes.
 - What cannot be carried (a float in a whole-number field, a value JSON cannot hold) throws `MalformedFrameError`.
   `SocketWriter` logs it and goes on.
@@ -86,6 +94,13 @@ Hosting write a fake of this interface; `parity/runners/fake/socket.ts` is a fak
   once per episode, with code `overload`, not fatal; the episode is over when the depth is at most half.
 - `SessionRunner.enqueueInbound` hands a `ResponseFrame` to `SessionAdapter.settleResponse` at once: the feeder is
   usually inside the callback that waits for it.
+- `Emitter.send` and `SessionRunner.send` pass on what `Lanes.put` says: false when the frame was dropped, also because the
+  session is over. The adapter adds a chunk to `generated` only on true (issue 307).
+- `removeChunks(speechIds)` takes the chunks of these pieces of speech out of the ordinary lane and returns them in order;
+  starts, ends and every other frame stay. A chunk does not name its turn, so the adapter, which mints the speech ids,
+  collects the ids of the turns through the watermark. It takes the text of what came back off the end of `generated`. The
+  runner checks afterwards whether the congestion episode is over, as after `popOut`. **Write and test it, and do not call
+  it:** Python leaves queued speech where it is, so whether an interruption uses it is the owner's decision (open question).
 - The outbound queue goes from empty to not empty: `RunnerHost.signalReady`, synchronously. The host calls
   `SocketWriter.ready()`, which pops with `popOut()` while `bufferedAmount` is under 64 KiB.
 - `SessionRunner.cancel()` resolves when `onSessionEnd` has finished, also when an `EndFrame` had begun the closing.
@@ -120,17 +135,33 @@ the ids, and in phase 2 `VoiceCore` the turn's signal. The adapter sets it, neve
 | Call | When |
 |---|---|
 | `nextSpeechId()` | a `SpeechStart` was accepted. From 1 up. The adapter writes it on the yielded object |
+| the constructor | throws a `TypeError` when `init` is not an object: see below |
 | `isClosed(id)` | before each chunk and end: drop it when true |
 | `withholdEnd(id)` | the brain ended a speech that it had cancelled. If the cancel times out, the end is sent after all |
 | `settleUnit(fin)` | a `FinalizeFrame` came, before `onFinalize`: that callback may cancel the same speech |
 | `settleResponse(frame)` | through the adapter. An answer that nobody waits for is ignored |
 | `discardPending()` | the session closes: every wait rejects with an `AbortError` |
 
+**An `init` that is not an object.** Run on 0.18.0 with `[1]`, `null`, `5`, `"x"` and `true`: `dict(init)` raises in the
+adapter, the runner logs `adapter.handle_frame failed` at ERROR and goes on. There is no session: no callback of the brain
+ever runs, `onSessionEnd` neither, and every later frame but a closing one is ignored. The peer is sent nothing, no error
+and no end; the socket stays open until the peer closes it, and `run_session` then returns without an error. Node does the
+same: `new SessionCore()` throws, `BrainAdapter.handleFrame` rejects, `SessionRunner` logs it and goes on. `[]` and `""` are
+an empty object, as in Python. Turns adds a frames case for it.
+
 `bindSession(brain, session)` puts the session on the brain before `onSessionStart`. The adapter calls it.
 
 `configure` checks in Python's order: the values (`ConfigError`), what this Voqalize can do (`Unsupported`), then it sends.
 The checks go in `internal/config-rules.ts` as `checkConfig(config: Config): void`. Python makes them in the constructors
 of its config classes; Node's are plain objects, so the tests of those constructors become tests of `checkConfig`.
+
+### Signing in to the relay (`hosting/serve.ts`)
+
+`serve` takes exactly one of `apiKey` and `authorizationProvider`, as `CortexAgent` does. The compiler checks it; for
+JavaScript callers `serveWith` rejects with a `RangeError` before it connects. `apiKey` is sent as `Bearer <key>`. The
+provider gives the **whole** header, is called without arguments and synchronously, once before **every** attempt to
+connect, through `WireConfig.headersProvider`. What it throws is not an attempt that failed, so nothing is tried again: on
+the first connection `serve` rejects with it; on a later one Python logs `wire.recv failed; stopping` and `serve` returns.
 
 ### Schemas (`schema.ts`, `actions.ts`, `app-events.ts`)
 
@@ -208,7 +239,7 @@ map order by UTF-8 bytes; the deprecated enum fields of voice and language must 
 
 **Turns**
 - Issue 306: `runSession` returns only after `onSessionEnd` has finished, or after the 5 s limit. New bench case.
-- Issue 307: `generated` counts only the chunks that were queued, not those dropped. New bench case.
+- Issue 307: `generated` counts only the chunks for which `Emitter.send` returned true. New bench case.
 - Closing waits 5 s for callbacks that still run, logs the stuck one, then calls `onSessionEnd`, for 5 s at most.
 - A cut turn is not waited for (approved). Its late actions go through (approved); a turn that has not returned 2 s after
   its cut is logged once.
@@ -217,7 +248,9 @@ map order by UTF-8 bytes; the deprecated enum fields of voice and language must 
 - Greeting, turns and app messages start in arrival order, when the feeder is about to wait. The greeting is one burst:
   start, chunk and end with nothing in between, and none of it if an interruption already covers its turn.
 - A `UserMessageFrame` and an `EndFrame` that arrive together: the brain is never asked.
-- An emoji split over two chunks (`SurrogateHold`): what is held is not in `generated` until it is sent.
+- An emoji split over two chunks (`SurrogateHold`, finished): hold the first half for the next chunk, and send what `flush()`
+  gives as a last chunk before the `SpeechEndFrame`, also when the SDK ends the speech itself. A cut turn does not flush.
+  `generated` takes what `push` and `flush` return, not what the brain yielded.
 - A callback that throws at once, one that rejects later and a `finally` that throws are three cases. Test each.
 - `onUserMessage` may return a promise that yields nothing: wait for it as for a turn.
 
@@ -258,7 +291,9 @@ map gives the kit phase 3.
 |---|---|
 | `attach` cannot be told to stop: a server that shuts down cannot end its calls | an optional `signal`, as `serve` has. Needs the owner's yes, as a name Python does not have |
 | A tool or an action from a plain JSON Schema, without a schema library | not now. A small helper `jsonSchema()` can come later without a change to anything |
-| `init` that is not an object (`[1]`): `Session.init` is typed as an object | as Python: whatever Python does with the case, pinned by a frames case first |
+| On an interruption, up to 256 chunks of the cut turn may wait in our queue. Python sends them | take them back with `removeChunks`: they are words of a dead turn, and the next turn's words go out sooner. It changes what is on the wire, so it needs the owner's yes. Until then nobody calls it |
+| `init` as a list of pairs, `[["a", 1]]`: Python's `dict()` makes `{"a": 1}` of it by accident | refuse it like any other list, as the skeleton does. A difference, so it needs the owner's yes |
+| Two copies of the package in one process: each has an `AsyncLocalStorage` of its own, so a `VoiceCore` from one copy sees no turn when the other copy runs the call | keep the one storage on `globalThis`, under `Symbol.for('voqalize.call-context.1')`, made by whichever copy loads first; the number changes with the shape of `CallContext`. `brain-session.ts` does the same for the session. Small, and only `internal/context.ts` changes: do it at the start of phase 1 |
 | The message of `Unsupported` names `session.can_*`, which Node writes `session.canCancelSpeech` | keep Python's words: the bench compares them, and the class comment gives the Node names |
 | `@google/genai` uses two names of the browser's types that Node's types lack | `src/gemini/dom-globals.d.ts` declares them for our compiler only. A customer without the `DOM` library needs `skipLibCheck`, as with that package alone: say so in the docs |
 | Kits are JSON files, which `tsc` does not copy | `KITS_DIR` points into the package's `src/`, which is published. No build step |

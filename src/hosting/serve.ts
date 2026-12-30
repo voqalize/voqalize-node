@@ -10,6 +10,8 @@ import type { BrainFactory, ServeOptions } from './options.ts'
  * await serve(() => new Concierge(), { apiKey, version: '1.4.0', cortexUrl, signal })
  * ```
  *
+ * Pass `authorizationProvider` in place of `apiKey` to sign in with a token that expires.
+ *
  * It returns when `signal` aborts, and rejects with `PermanentClose` when connecting again cannot
  * help, such as a refused key.
  */

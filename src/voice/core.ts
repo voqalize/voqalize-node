@@ -99,11 +99,14 @@ export abstract class VoiceCore<Message, Request> extends Brain {
 
   /**
    * Runs one function call and gives what the model should read: `{ result }`, or `{ error }` when
-   * the tool failed or `tool` is undefined. For your `run`; it also logs a slow or failed tool.
+   * the tool failed or `tool` is undefined. For your `run`: hand it the `signal` that `run` got. It
+   * also logs a slow or failed tool. When the caller talks over the turn it rejects instead, and
+   * logs nothing, because a tool that was stopped did not fail.
    */
   protected invokeTool(
     _tool: Tool | undefined,
     _name: string,
+    _signal: AbortSignal,
     _run: () => Promise<unknown>,
   ): Promise<{ result: unknown } | { error: string }> {
     return notImplemented('VoiceCore.invokeTool', 2)
