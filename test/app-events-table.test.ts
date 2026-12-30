@@ -89,12 +89,12 @@ test('every message gives what Python gives, except for the causes that are know
   }
   // The first message of each cause is shown when a count is not the one here.
   expect(causes, JSON.stringify(samples, null, 2)).toEqual({
-    'none': 2811,
+    'none': 2817,
     // Approved: "5" is not 5 (`AppEvents.parse` in parity/surface.yaml).
     'the schema is followed strictly': 93,
     // Not approved: waiting for the owner's answer, see doc/progress.md.
     'a whole number past 2^53 is refused': 12,
-    'NaN and the infinities are refused': 10,
+    'NaN and the infinities are refused': 12,
     'a whole -0 stays -0': 105,
   })
   // Written 2.0 for a whole number. Python's parser takes it as Node does; only a strict one would not.

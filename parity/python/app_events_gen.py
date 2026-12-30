@@ -116,6 +116,14 @@ FIXED = [
     '{"event":"e_float","payload":{"v":Infinity}}',
     '{"event":"e_float","payload":{"v":-1e400}}',
     '{"event":"e_int","payload":{"v":NaN}}',
+    '{"event":"e_int","payload":{"v":1e300}}',
+    '{"event":"e_int","payload":{"v":Infinity}}',
+    '{"event":"e_int","payload":{"v":-Infinity}}',
+    '{"event":"e_int","payload":{"v":1e400}}',
+    '{"event":"e_float","payload":{"v":9007199254740992}}',
+    '{"event":"e_float","payload":{"v":1e300}}',
+    '{"event":"e_float","payload":{"v":-Infinity}}',
+    '{"event":"e_float","payload":{"v":1e400}}',
 ]
 
 # What fits each field, so that enough of the random messages are events.
