@@ -1,0 +1,17 @@
+name: Bench data
+description: What the pinned Python SDK writes for the bench, from the cache or made anew, held to its checksums.
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+    - id: cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: parity/generated
+        # Everything the data is made from. A cache is saved only by a job that passed.
+        key: bench-data-${{ hashFiles('parity/PIN', 'parity/Makefile', 'parity/python/**', 'parity/cases/**', 'parity/contract/**', 'parity/stage/cases/**') }}
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: make -C parity -j4 generate
+    - shell: bash
+      run: make -C parity check

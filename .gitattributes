@@ -1,0 +1,6 @@
+# Long data: GitHub folds it in reviews, and does not count it as code.
+parity/cases/** linguist-generated
+parity/contract/** linguist-generated
+parity/stage/cases/** linguist-generated
+parity/python/requirements.txt linguist-generated
+parity/judge/**/testdata/** linguist-generated
