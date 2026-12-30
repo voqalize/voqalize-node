@@ -317,9 +317,9 @@ items:
   voqalize.sdk.wire.WireConfig.max_backoff_seconds: {status: differs, node: voqalize/wire.WireConfig.maxBackoffMs, reason: "milliseconds; Python has float seconds"}
   voqalize.sdk.wire.WireConfig.url: {status: same, node: voqalize/wire.WireConfig.url}
   voqalize.sdk.wire.WireSerializer: {status: same, node: voqalize/wire.WireSerializer}
-  voqalize.sdk.wire.WireSerializer.deserialize: {status: pending, phase: 1, node: voqalize/wire.WireSerializer.deserialize, reason: "waits for nothing, so it returns the value and not a promise"}
-  voqalize.sdk.wire.WireSerializer.deserialize_message: {status: pending, phase: 1, node: voqalize/wire.WireSerializer.deserializeMessage, reason: "waits for nothing, so it returns the value and not a promise"}
-  voqalize.sdk.wire.WireSerializer.serialize: {status: pending, phase: 1, node: voqalize/wire.WireSerializer.serialize, reason: "waits for nothing, so it returns the value and not a promise"}
+  voqalize.sdk.wire.WireSerializer.deserialize: {status: differs, node: voqalize/wire.WireSerializer.deserialize, reason: "waits for nothing, so it returns the value and not a promise"}
+  voqalize.sdk.wire.WireSerializer.deserialize_message: {status: differs, node: voqalize/wire.WireSerializer.deserializeMessage, reason: "waits for nothing, so it returns the value and not a promise"}
+  voqalize.sdk.wire.WireSerializer.serialize: {status: differs, node: voqalize/wire.WireSerializer.serialize, reason: "waits for nothing, so it returns the value and not a promise"}
   voqalize.sdk.wire.frames: {status: differs, node: voqalize/wire, reason: "how Python lays out its files; its names are in voqalize/wire"}
   voqalize.sdk.wire.frames.PATIENCE_MAX: {status: same, node: voqalize/wire.PATIENCE_MAX}
   voqalize.sdk.wire.frames.PATIENCE_MIN: {status: same, node: voqalize/wire.PATIENCE_MIN}

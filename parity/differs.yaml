@@ -5,7 +5,6 @@ source: "@voqalize/agent-sdk"
 
 # Layers with no results yet, and the phase that brings them. Remove a line when its runner runs.
 layers:
-  wire: {pending: 1, reason: "the codec arrives in phase 1"}
   frames: {pending: 1, reason: "the session arrives in phase 1"}
   stage: {pending: 2, reason: "Stage arrives in phase 2"}
   contract: {pending: 2, reason: "the Gemini and OpenAI brains arrive in phase 2"}
