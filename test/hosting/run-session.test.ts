@@ -86,6 +86,7 @@ test.each([['EndFrame', new EndFrame()], ['CancelFrame', new CancelFrame()]])(
     await quiet(12)
     expect([over.state, socket.closedBySdk, brain.calls]).toEqual(['resolved', null, ['end', 'end done']])
     // The socket is the caller's again, and only its errors are still taken care of.
+    expect(socket.listenerCount('message')).toBe(0)
     socket.emit('error', new Error('late'))
     socket.drop()
     await quiet(3)
@@ -185,6 +186,26 @@ describe('a peer that stopped reading', () => {
     await quiet(12)
     expectNothingLeft(socket, clock)
   })
+})
+
+test('a peer that takes one message every 30 s is slow and not gone', async () => {
+  const taken: (() => void)[] = []
+  const socket = new FakeSocket()
+  vi.spyOn(socket, 'send').mockImplementation((_data, _options, callback) => void taken.push(() => callback!()))
+  const { clock, over, send } = run({ socket })
+  await send(start(), new UserMessageFrame({ turnId: 2n, text: 'a' }))
+  await send(new UserMessageFrame({ turnId: 3n, text: 'b' }))
+  expect(taken).toHaveLength(6)
+  for (const take of taken.slice(0, 5)) {
+    await advance(clock, 30_000)
+    take()
+    await quiet(3)
+  }
+  expect([over.state, socket.closedBySdk]).toEqual(['pending', null])
+  // The last one never leaves.
+  await advance(clock, STALL_TIMEOUT_MS)
+  await quiet(12)
+  expect([over.state, socket.closedBySdk]).toEqual(['resolved', 1006])
 })
 
 test('a channel whose send fails while recv waits: the session goes on listening, as in Python', async () => {
