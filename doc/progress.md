@@ -16,6 +16,8 @@ runtime dependency. A question that does not block goes under "Open for the owne
 
 - `configure` or `cancelSpeech` called inside `onSessionEnd`: the call is over, so no answer can come. Python waits until its limit
   runs out; Node does the same for now. Should it fail at once instead, so that the rest of `onSessionEnd` runs? Not blocking.
+- `2.0` in the app's JSON is `2` in JavaScript; Python keeps `2.0`. Equal in value, and it cannot be told apart. Found in
+  `app_events_lax_numbers`. Asked on 2026-12-30: approve as part of difference 4 (numbers)? Blocks the gate of phase 1, not the work.
 
 ## Phases
 
