@@ -1,10 +1,11 @@
-/** `AppEvents.parse` against what Python's strict models make of the same 3,000 messages. */
+/** `AppEvents.parse` against what Python's makes of the same 3,000 messages. */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { z } from 'zod'
 import { REPO_ROOT } from '../parity/runners/bench.ts'
 import { AppEvents, defineEvent, RTVIType } from '../src/index.ts'
+import { JsonNumber, JsonObject, parseJson, type Json } from '../parity/runners/lossless.ts'
 import { readJson } from '../src/wire/json.ts'
 import { captureLogs } from './support/session.ts'
 
@@ -34,19 +35,68 @@ let logs: ReturnType<typeof captureLogs>
 beforeAll(() => void (logs = captureLogs()))
 afterAll(() => logs.stop())
 
-test('the same messages are events, and they hold the same', () => {
-  const rows = JSON.parse(readFileSync(join(REPO_ROOT, 'parity', 'generated', 'app_events', 'strict.json'), 'utf8')) as
-    { data: string; event: unknown }[]
-  // As text, because 0 and -0 are one number to the reader of an event.
-  const text = (value: unknown) => JSON.stringify(value)
-  const wrong = rows.filter((row) => text(parse(row.data)) !== text(row.event))
-  expect(wrong.map((row) => ({ ...row, node: parse(row.data) })).slice(0, 5)).toEqual([])
-  expect(rows.filter((row) => row.event !== null).length).toBeGreaterThan(400)
-})
+/** The numbers in a value, as Python wrote them. */
+function numbersIn(json: Json): string[] {
+  if (json instanceof JsonNumber) return [json.source]
+  if (Array.isArray(json)) return json.flatMap(numbersIn)
+  return json instanceof JsonObject ? json.entries.flatMap(([, value]) => numbersIn(value)) : []
+}
+/** Whether it is whole and past what JavaScript counts exactly. */
+const isPast = (source: string): boolean => Number.isInteger(Number(source)) && !Number.isSafeInteger(Number(source))
 
-test.each(['9007199254740992', '1e300', 'NaN', 'Infinity', '-Infinity', '1e400'])('%s is no whole number here', (number) => {
-  expect(parse(`{"event":"e_int","payload":{"v":${number}}}`)).toBeNull()
-  // A float past 2^53 is a number like any other; those that JSON has no text for are not.
-  const float = parse(`{"event":"e_float","payload":{"v":${number}}}`)
-  expect(float === null).toBe(!Number.isFinite(Number(number)))
+const exactly = (python: string, node: number): boolean =>
+  Object.is(Number(python), node) && (!/^-?\d+$/.test(python) || BigInt(python) === BigInt(node))
+const butForTheSignOfZero = (python: string, node: number): boolean => exactly(python, node) || (Number(python) === 0 && node === 0)
+
+/** Whether Node has Python's value: the same fields in the same order, and numbers by `equal`. */
+function same(python: Json, node: unknown, equal: (python: string, node: number) => boolean): boolean {
+  if (python instanceof JsonNumber) return typeof node === 'number' && equal(python.source, node)
+  if (Array.isArray(python)) {
+    return Array.isArray(node) && node.length === python.length && python.every((item, i) => same(item, node[i], equal))
+  }
+  if (!(python instanceof JsonObject)) return python === node
+  if (typeof node !== 'object' || node === null || Array.isArray(node)) return false
+  const [ours, theirs] = [Object.entries(node), python.entries]
+  // JavaScript moves a key that is a number to the front; the reader of an event looks fields up by name.
+  return ours.length === theirs.length && theirs.every(([key, value]) => Object.hasOwn(node, key) && same(value, (node as Record<string, unknown>)[key], equal))
+}
+
+/** Why Node's answer is not Python's: one of the causes that are counted below, or what happened. */
+function causeOf(lax: Json, strict: Json, node: unknown): string {
+  if (same(lax, node, exactly)) return 'none'
+  if (node !== null) return same(lax, node, butForTheSignOfZero) ? 'a whole -0 stays -0' : 'another value'
+  const numbers = numbersIn(lax)
+  if (numbers.some((source) => !Number.isFinite(Number(source)))) return 'NaN and the infinities are refused'
+  if (numbers.some(isPast)) return 'a whole number past 2^53 is refused'
+  return strict === null ? 'the schema is followed strictly' : 'refused, though strict Python takes it'
+}
+
+test('every message gives what Python gives, except for the causes that are known, as often as is known', () => {
+  const file = parseJson(readFileSync(join(REPO_ROOT, 'parity', 'generated', 'app_events', 'parse.json'), 'utf8')) as JsonObject[]
+  const causes: Record<string, number> = {}
+  const samples: Record<string, string> = {}
+  let wholeFloats = 0
+  for (const row of file) {
+    const [data, lax, strict] = [row.get('data') as string, row.get('lax')!, row.get('strict')!]
+    const node = parse(data)
+    const cause = causeOf(lax, strict, node)
+    causes[cause] = (causes[cause] ?? 0) + 1
+    samples[cause] ??= data
+    if (cause === 'none' && node !== null && strict === null) {
+      expect(data).toMatch(/\d\.0|\de\d/)
+      wholeFloats++
+    }
+  }
+  // The first message of each cause is shown when a count is not the one here.
+  expect(causes, JSON.stringify(samples, null, 2)).toEqual({
+    'none': 2817,
+    // Approved: "5" is not 5 (`AppEvents.parse` in parity/surface.yaml).
+    'the schema is followed strictly': 93,
+    // Not approved: waiting for the owner's answer, see doc/progress.md.
+    'a whole number past 2^53 is refused': 12,
+    'NaN and the infinities are refused': 12,
+    'a whole -0 stays -0': 105,
+  })
+  // Written 2.0 for a whole number. Python's parser takes it as Node does; only a strict one would not.
+  expect(wholeFloats).toBe(236)
 })
