@@ -17,6 +17,21 @@ written calls `notImplemented('Name', phase)`.
   every test. A test that cannot exist in Node is listed in the file's first comment, with the reason.
 - `test/examples/` must keep compiling, `must-not-compile.ts` too. `scripts/check-package.sh` must keep passing.
 
+## Working together
+
+- Each builder has a branch `p1/<part>` and a worktree. Its pull request goes to `claude/charming-shannon-l4wqls`, where the
+  lead joins the parts. That branch goes to `main` when the gate has passed.
+- `parity/surface.yaml`, `parity/surface/node.json`, `parity/generated.sha256`, `parity/Makefile` and `parity/differs.yaml` are
+  touched by several. Keep changes there to your own lines. On a conflict in `node.json`, run the lister again.
+- Data that Python makes for a part's tests: a generator in `parity/python/`, a line in `make generate`, its output in
+  `parity/generated/` (ignored) and one checksum. A test that needs it fails when it is missing; it does not skip.
+
+| Builder | Brings from voqalize-go |
+|---|---|
+| Wire and token | the data of `pyjson` and `brainjwt` (with fixed test keys, or a checksum is impossible) |
+| Session | the data of `app_events` and `types` (`internal/tsgen`) |
+| Reference brain | the data of `conformance`; the relay and Python's test brain, for layer 7 |
+
 ## Who owns what
 
 | Builder | Files |
@@ -124,6 +139,9 @@ turns, the watermark and the ids of speech; `TurnRun` owns one `AbortController`
 error that every cut wait rejects with; its `name` is `AbortError`.
 
 ### Context (`internal/context.ts`)
+
+Done by the lead: one storage per process, under `Symbol.for('voqalize.call-context.1')`, also when two copies of the
+package are loaded.
 
 `runInCall(context, fn)` around **every** call into customer code, `next()` and `return()` included. `currentCall()` gives
 `{ sessionId, agentId, turnId, turn }` or null. `sendRtvi`, `dispatch` and `reportStep` take the turn from it, the logger
@@ -295,7 +313,6 @@ map gives the kit phase 3.
 | Question | Proposal |
 |---|---|
 | A tool or an action from a plain JSON Schema, without a schema library | not now. A small helper `jsonSchema()` can come later without a change to anything |
-| Two copies of the package in one process: each has an `AsyncLocalStorage` of its own, so a `VoiceCore` from one copy sees no turn when the other copy runs the call | keep the one storage on `globalThis`, under `Symbol.for('voqalize.call-context.1')`, made by whichever copy loads first; the number changes with the shape of `CallContext`. `brain-session.ts` does the same for the session. Small, and only `internal/context.ts` changes: do it at the start of phase 1 |
 | The message of `Unsupported` names `session.can_*`, which Node writes `session.canCancelSpeech` | keep Python's words: the bench compares them, and the class comment gives the Node names |
 | `@google/genai` uses two names of the browser's types that Node's types lack | `src/gemini/dom-globals.d.ts` declares them for our compiler only. A customer without the `DOM` library needs `skipLibCheck`, as with that package alone: say so in the docs |
 | Kits are JSON files, which `tsc` does not copy | `KITS_DIR` points into the package's `src/`, which is published. No build step |

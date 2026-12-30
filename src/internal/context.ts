@@ -16,7 +16,13 @@ export interface CallContext {
   readonly turn: Turn | null
 }
 
-const storage = new AsyncLocalStorage<CallContext>()
+/**
+ * One storage for every copy of this package in the process: a ready-made brain from one copy must
+ * see the turn that another copy runs. The number changes when the shape of `CallContext` does.
+ */
+const KEY = Symbol.for('voqalize.call-context.1')
+const shared = globalThis as { [KEY]?: AsyncLocalStorage<CallContext> }
+const storage = (shared[KEY] ??= new AsyncLocalStorage<CallContext>())
 
 /** The context of the running code, or null outside a call. */
 export function currentCall(): CallContext | null {
