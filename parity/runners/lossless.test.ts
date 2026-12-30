@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import * as fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
-import { fromHex, JsonNumber, JsonObject, parseJson, stringifyJson, toBigInt, toHex, toPlain } from './lossless.ts'
+import { compareCodePoints, fromHex, JsonNumber, JsonObject, parseJson, stringifyJson, toBigInt, toHex, toPlain } from './lossless.ts'
 import { sharedPath } from './shared.ts'
 
 const oneLine = (text: string): string => stringifyJson(parseJson(text))
@@ -124,4 +124,44 @@ test("Python's json.dumps styles", () => {
 test('hex, or an error', () => {
   expect(toHex(fromHex('00ffA1'))).toBe('00ffa1')
   for (const bad of ['0', 'zz', '00 11']) expect(() => fromHex(bad)).toThrow(TypeError)
+})
+
+test('keys are ordered by code point, lone surrogates included', () => {
+  // As Python's sorted() gives them.
+  const sorted = ['', 'a', '\ud7ff', '\ud83d', '\ud83d\ud83d', '\ud83da', '\udc00', '\udc00a', '\ue000', '\ufffd', '\ud83c\udfff', '\ud83d\ude00', '\ud83d\ude00a', '\ud83d\ude01']
+  const byPoints = (text: string): string => Array.from(text, (c) => c.codePointAt(0)!.toString(16).padStart(6, '0')).join('')
+  const want = sorted.toSorted((a, b) => (byPoints(a) < byPoints(b) ? -1 : 1))
+  expect(sorted.toReversed().sort(compareCodePoints)).toEqual(want)
+  for (const a of sorted) {
+    for (const b of sorted) expect(compareCodePoints(a, b)).toBe(-compareCodePoints(b, a) + 0)
+  }
+  const text = fc.array(fc.constantFrom('a', '\ud83d', '\ude00', '\ue000', '\uffff', '\ud83c'), { maxLength: 4 }).map((x) => x.join(''))
+  fc.assert(
+    fc.property(text, text, (a, b) => {
+      const [x, y] = [byPoints(a), byPoints(b)]
+      expect(Math.sign(compareCodePoints(a, b))).toBe(x < y ? -1 : x > y ? 1 : 0)
+    }),
+  )
+})
+
+test.each([
+  [1e-5, '1e-05'],
+  [0.00001234, '1.234e-05'],
+  [-0.000001, '-1e-06'],
+  [0.0001, '0.0001'],
+  [0.00012, '0.00012'],
+  [1e-10, '1e-10'],
+  [5e-324, '5e-324'],
+  [1e21, '1e+21'],
+])('the JavaScript number %d is written as Python writes the float', (n, want) => {
+  expect(stringifyJson(n)).toBe(want)
+})
+
+test('a string of 10 MB, plain or full of escapes', () => {
+  for (const part of ['x', '\\n', '\\"']) {
+    const literal = `"${part.repeat(10_000_000 / part.length)}"`
+    expect(parseJson(literal) === JSON.parse(literal)).toBe(true)
+  }
+  expect(() => parseJson('"' + 'x'.repeat(10_000_000))).toThrow(SyntaxError)
+  for (const bad of ['"', '"\\', '"\\"', '"\n"']) expect(() => parseJson(bad)).toThrow(SyntaxError)
 })
