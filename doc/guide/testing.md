@@ -40,8 +40,9 @@ test('the brain behaves as Voqalize expects', async () => {
 })
 ```
 
-Some scenarios need a brain that knows the kit's own commands, such as "count slowly". For yours they are **skipped, and a skipped
-scenario proves nothing**. The report names them.
+**A brain of your own runs 4 of the 17**: the greeting, one turn, several turns, and a wrong token. The others need a brain that knows the kit's
+own commands, such as "count slowly". For yours they are skipped, and a skipped scenario proves nothing: test your interruptions and
+your screen as the next part shows. The report names what was skipped, and `--fail-on-skip` makes that a failure.
 
 ## A test of your own
 
