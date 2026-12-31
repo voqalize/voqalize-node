@@ -20,7 +20,7 @@ export interface SttConfig {
   /** Which recognizer listens: `'audira'` hears one language, `'audira-multi'` hears several. */
   readonly model?: string | null | undefined
   /**
-   * How long to wait through a pause before deciding that the caller has finished, from 0
+   * How long to wait through a pause before deciding that the caller has finished: a whole number from 0
    * (`PATIENCE_MIN`) to 10 (`PATIENCE_MAX`). Higher waits longer. It is a scale, not a time. It
    * applies at once; the other settings here wait for the end of the caller's turn.
    */

@@ -41,7 +41,9 @@ npm run typecheck        # src, test and parity
 npm run build            # dist/, what is published
 npm test                 # vitest; npx vitest run test/x.test.ts for one file
 npm run parity:generate  # what Python does -> parity/generated/, not committed (needs uv). Before npm test
+npm run test:load        # 100 calls in one process: silence, latency, leaks
 npm run parity           # run every runner, then the judge (needs Go 1.26+)
+npm run mutation         # Stryker over src/internal, minutes long, in no other check; -- -m FILE for one file
 ```
 
 Node runs `.ts` files directly (`node parity/runners/surface.ts`), so write only erasable TypeScript: no enums,
@@ -83,7 +85,7 @@ accepting, then closing with 4000. Outbound: 401, 403 and 4000 are final; the re
 to 60 s, with 10% jitter.
 
 **Data.** `@bufbuild/protobuf` only. Session ids are `bigint` inside the codec, numbers in the brain API. Sort
-`TurnStep.counts` by UTF-8 bytes. Never use `\w`, `\b` or `\s` alone in text rules: they do not match Python.
+`TurnStep.counts` by UTF-8 bytes, a name after the longer ones that start with it. Never use `\w`, `\b` or `\s` alone in text rules: they do not match Python.
 Stage offsets count code points.
 
 **Models.** Always abort a request in `finally`. Check the signal after a stream ends. A tool that returns

@@ -17,6 +17,21 @@ written calls `notImplemented('Name', phase)`.
   every test. A test that cannot exist in Node is listed in the file's first comment, with the reason.
 - `test/examples/` must keep compiling, `must-not-compile.ts` too. `scripts/check-package.sh` must keep passing.
 
+## Working together
+
+- Each builder has a branch `p1/<part>` and a worktree. Its pull request goes to `claude/charming-shannon-l4wqls`, where the
+  lead joins the parts. That branch goes to `main` when the gate has passed.
+- `parity/surface.yaml`, `parity/surface/node.json`, `parity/generated.sha256`, `parity/Makefile` and `parity/differs.yaml` are
+  touched by several. Keep changes there to your own lines. On a conflict in `node.json`, run the lister again.
+- Data that Python makes for a part's tests: a generator in `parity/python/`, a line in `make generate`, its output in
+  `parity/generated/` (ignored) and one checksum. A test that needs it fails when it is missing; it does not skip.
+
+| Builder | Brings from voqalize-go |
+|---|---|
+| Wire and token | the data of `pyjson` and `brainjwt` (with fixed test keys, or a checksum is impossible) |
+| Session | the data of `app_events` and `types` (`internal/tsgen`) |
+| Reference brain | the data of `conformance`; the relay and Python's test brain, for layer 7 |
+
 ## Who owns what
 
 | Builder | Files |
@@ -71,7 +86,7 @@ or `…At` form with `systemClock`. `serve` also takes `random` for the jitter.
 - `init` and `data` are parsed values. `SessionStartFrame.initJson` is the text as it came, `'{}'` when it was empty, and
   `serialize` ignores it. The codec takes any JSON value as `init`, as Python's does. JSON text that Python reads and
   `JSON.parse` does not (`NaN`, `Infinity`) must be read.
-- `isPriority` and `isDroppable` say which lane a frame takes. `TurnStep.counts` is sorted by UTF-8 bytes.
+- `isPriority` and `isDroppable` say which lane a frame takes. `TurnStep.counts` is sorted by UTF-8 bytes, but a name comes after the longer ones that start with it.
 - What cannot be carried (a float in a whole-number field, a value JSON cannot hold) throws `MalformedFrameError`.
   `SocketWriter` logs it and goes on.
 
@@ -85,7 +100,9 @@ or `…At` form with `systemClock`. `serve` also takes `random` for the jitter.
 ### Connection (`internal/connection.ts`)
 
 One open socket. `open(handlers)` is called before any `await`. `message(null)` is a text message: it is logged and
-skipped. `closed()` comes once. `bufferedAmount` is 0 for a `Channel`, whose `send` waits instead. Tests of Turns and
+skipped. `closed()` comes once. For a `Channel`, `bufferedAmount` is `Infinity` while a `send` has not settled and 0 otherwise:
+it takes one message at a time, and the rest stays where it can be taken back. `SocketWriter` looks again whenever a `send`
+settles; one that rejects means the socket is gone, and nothing more is written, as in Python. Tests of Turns and
 Hosting write a fake of this interface; `parity/runners/fake/socket.ts` is a fake of `ws` itself.
 
 ### Lanes, runner, writer (`internal/{lanes,runner,writer}.ts`)
@@ -106,7 +123,11 @@ Hosting write a fake of this interface; `parity/runners/fake/socket.ts` is a fak
   `SocketWriter.ready()`, which pops with `popOut()` while `bufferedAmount` is under 64 KiB.
 - `SessionRunner.cancel()` resolves when `onSessionEnd` has finished, also when an `EndFrame` had begun the closing.
   `runSession` returns only then. After an `EndFrame` or a `CancelFrame`, `RunnerHost.closeSession` is called.
-- `SessionRunner.send` drops everything once the session is over.
+- `SessionRunner.send` drops everything once the session is over. The host then calls `SessionRunner.release()`, last of
+  all: it empties the outbound queue, so that a brain that somebody keeps does not keep the text of its call.
+- After an `EndFrame` or a `CancelFrame`, `runSession` returns when closing is complete: `onSessionEnd` has finished or used up
+  its 5 s, and what was queued before is with the socket. It does not wait for the peer. Python waits for the next socket
+  event. Settled by the owner; pinned in `teardown_on_end`, `lane_cancel_overtakes_queued` and `…_finalize`.
 
 ### Turn (`internal/turn.ts`)
 
@@ -117,13 +138,17 @@ turns, the watermark and the ids of speech; `TurnRun` owns one `AbortController`
 - `onSettled` comes once: `done`, `failed` with the error, or `cut`. For `done` and `failed` the adapter ends the open
   speech; for `cut` it does not, because Voqalize closes it.
 - `cut()` does everything in one step and does not wait. `start()` resolves when the generator has finished.
-- `signal` aborts at the end of the turn too, after the generator's `finally`, so that listeners go.
+- `signal` aborts at the end of the turn too, after the generator's `finally`, so that listeners go. It is an `AbortSignal`
+  of Node with guarded listeners (`internal/guarded-signal.ts`): one that throws is logged and does not end the process.
 - A stimulus counts from its arrival: the adapter calls `SessionCore.beganTurn(turnId)` in `handleFrame`.
 
 `raceAbort(signal, work)` is `Turn.race` and the wait inside `configure` and `cancelSpeech`. `abortError(message)` makes the
 error that every cut wait rejects with; its `name` is `AbortError`.
 
 ### Context (`internal/context.ts`)
+
+Done by the lead: one storage per process, under `Symbol.for('voqalize.call-context.1')`, also when two copies of the
+package are loaded.
 
 `runInCall(context, fn)` around **every** call into customer code, `next()` and `return()` included. `currentCall()` gives
 `{ sessionId, agentId, turnId, turn }` or null. `sendRtvi`, `dispatch` and `reportStep` take the turn from it, the logger
@@ -142,12 +167,14 @@ the ids, and in phase 2 `VoiceCore` the turn's signal. The adapter sets it, neve
 | `settleUnit(fin)` | a `FinalizeFrame` came, before `onFinalize`: that callback may cancel the same speech |
 | `settleResponse(frame)` | through the adapter. An answer that nobody waits for is ignored |
 | `discardPending()` | the session closes: every wait rejects with an `AbortError` |
+| `disconnected()` | the connection is gone: a request from now on fails at once, and one that waits fails when the session closes |
 
 **An `init` that is not an object.** Run on 0.18.0 with `[1]`, `null`, `5`, `"x"` and `true`: `dict(init)` raises in the
 adapter, the runner logs `adapter.handle_frame failed` at ERROR and goes on. There is no session: no callback of the brain
 ever runs, `onSessionEnd` neither, and every later frame but a closing one is ignored. The peer is sent nothing, no error
-and no end; the socket stays open until the peer closes it, and `run_session` then returns without an error. Node does the
-same: `new SessionCore()` throws, `BrainAdapter.handleFrame` rejects, `SessionRunner` logs it and goes on. `""` is an empty
+and no end; the socket stays open until the peer closes it, and `run_session` then returns without an error. **Node closes the
+call at once** (the owner's decision): the error is marked by `refusedInit()`, `SessionRunner` logs why, sends a fatal `ErrorFrame`
+and an `EndFrame`, and closes as after an `EndFrame`. The same for an `init` that the codec cannot read. `""` is an empty
 object, as in Python. **Every list is refused**, also `[]` and `[["a", 1]]`, which Python's `dict()` takes by accident (the
 owner's decision 3). Turns adds frames cases: one that both refuse, and one for the lists, pinned.
 
@@ -172,12 +199,18 @@ the first connection `serve` rejects with it; on a later one Python logs `wire.r
   Schema, in its order. A field that the schema does not have is refused, and so are `Map`, `Set`, `bigint`, functions and
   numbers that are not finite.
 - `AppEvents.parse` refuses an event with unknown top-level fields itself, by the same field list, as Python does: a plain
-  `z.object` is enough. Deeper unknown fields are the schema's business. It never throws; it logs why, with the values at
-  DEBUG only.
+  `z.object` is enough. Deeper unknown fields are the schema's business. It never throws. It logs the field's path and
+  the SDK's own reason, and at no level a value, nor what the schema library says, which may quote one. A whole number
+  beyond 2^53 is refused at every depth, also in a field that takes anything or text as well; only a field for decimals and
+  nothing else takes one, and rounds it as Python does. `NaN` and the infinities are refused in a field that has a type.
 - A schema whose `validate` returns a promise is refused with a `TypeError`, by `defineAction` when called and by `parse`
   with a logged line.
 
 ### Logging (`internal/logger.ts`)
+
+Writing a line never throws, whatever was thrown: most lines are written in a `catch`, where one more error would be
+unhandled and end every call. Text of what somebody threw comes from `internal/safe-text.ts` only (`errorMessage`, `isA`,
+`attempt`), never from `String(error)` or `error.message` in a template. A standard error that is closed loses the line.
 
 `log.debug/info/warning/error(message, error?)`. It works now and is a start; `setLogSink` captures lines in a test. What a
 caller said, the arguments of a tool and the values of an event go to `debug` only.
@@ -288,14 +321,12 @@ map gives the kit phase 3.
 
 `parity/runners/scripted/sdk.ts` gives the runners the SDK in `src/`. Until the bodies are there, `wire.ts` and
 `frames.ts` run and record failures. Remove a layer's `pending` in `parity/differs.yaml` when its results are the same.
-`parity/runners/fake/throwaway-*.ts` proves the runners without the SDK; it goes when the SDK passes.
 
 ## Open questions
 
 | Question | Proposal |
 |---|---|
 | A tool or an action from a plain JSON Schema, without a schema library | not now. A small helper `jsonSchema()` can come later without a change to anything |
-| Two copies of the package in one process: each has an `AsyncLocalStorage` of its own, so a `VoiceCore` from one copy sees no turn when the other copy runs the call | keep the one storage on `globalThis`, under `Symbol.for('voqalize.call-context.1')`, made by whichever copy loads first; the number changes with the shape of `CallContext`. `brain-session.ts` does the same for the session. Small, and only `internal/context.ts` changes: do it at the start of phase 1 |
 | The message of `Unsupported` names `session.can_*`, which Node writes `session.canCancelSpeech` | keep Python's words: the bench compares them, and the class comment gives the Node names |
 | `@google/genai` uses two names of the browser's types that Node's types lack | `src/gemini/dom-globals.d.ts` declares them for our compiler only. A customer without the `DOM` library needs `skipLibCheck`, as with that package alone: say so in the docs |
 | Kits are JSON files, which `tsc` does not copy | `KITS_DIR` points into the package's `src/`, which is published. No build step |

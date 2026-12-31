@@ -1,0 +1,23 @@
+{
+  "name": "init_number_refused",
+  "steps": [
+    {
+      "frames": [
+        {
+          "error": {
+            "code": "ERROR_CODE_PROTOCOL",
+            "message": "a session's init must be a JSON object, not a number",
+            "fatal": true
+          }
+        },
+        {
+          "end": {}
+        }
+      ],
+      "returned": true
+    },
+    {},
+    {}
+  ],
+  "ended": "ok"
+}

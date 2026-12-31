@@ -24,7 +24,7 @@ export PYTHONDONTWRITEBYTECODE = 1
 
 # Its parts do not depend on each other: make -j4 generate. A case runner runs twice, because it fails on a
 # case that Python does not pass only without --write.
-PARTS = python-tests surface golden frames stage contract
+PARTS = python-tests surface golden frames stage contract types app-events reference pyjson brainjwt
 .PHONY: $(PARTS)
 generate: $(PARTS)
 $(PARTS): .venv/.installed
@@ -32,6 +32,7 @@ $(PARTS): .venv/.installed
 python-tests:
 	$(PY) -I python/test_runners.py
 	$(PY) -I python/test_checksums.py
+	$(PY) -I python/test_relay.py
 surface:
 	$(PY) python/surface.py
 golden:
@@ -45,6 +46,17 @@ stage:
 	$(PY) -I python/stage_runner.py --write > /dev/null
 contract:
 	$(PY) -I python/contract_runner.py --write > /dev/null
+types:
+	$(PY) python/types_gen.py
+app-events:
+	$(PY) python/app_events_gen.py
+# For unit tests: what Python's reference brain does, what Python's JSON does, and which tokens it takes.
+pyjson:
+	$(PY) -I python/pyjson.py
+brainjwt:
+	$(PY) -I python/brainjwt.py
+reference:
+	$(PY) -I python/reference.py
 
 check:
 	python3 python/checksums.py
@@ -58,4 +70,5 @@ selfcheck:
 lint:
 	$(RUFF) check python
 	$(RUFF) format --check python
-	test -z "$$(gofmt -l judge)"
+	@# In two steps: a missing gofmt lists nothing, and must not pass for that.
+	@files=$$(gofmt -l judge) || exit 1; test -z "$$files" || { echo "gofmt: $$files"; exit 1; }

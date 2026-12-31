@@ -3,7 +3,7 @@
  * happened to `parity/results/frames.json`. The formats are CONTRACT.md's, "Layer 3"; the judge
  * compares, this file never does.
  *
- *     node parity/runners/frames.ts [--case NAME]... [--out FILE] [--show]
+ *     node parity/runners/frames.ts [--case NAME]... [--cases FOLDER] [--out FILE] [--show] [--logs]
  *
  * Each case is one `runSession` over an in-memory socket, with a clock that moves only in an
  * `advance_ms` step or at the end. After each step the session settles (`settle.ts`), then the
@@ -14,8 +14,9 @@
  * - an unhandled rejection or an uncaught exception (in production either ends the process);
  * - a real timer, which the SDK must not use;
  * - a session that never settles, or a case that cannot be run. `ended` is then `error`.
- * The exit code is 1 when there was any. Numbers in `init` and `data` reach the SDK inside JSON text,
- * exactly as the case writes them; what the SDK makes of them is its result.
+ * The exit code is 1 when there was any, also when an error comes only after its case is over.
+ * Numbers in `init` and `data` reach the SDK inside JSON text, exactly as the case writes them; what
+ * the SDK makes of them is its result.
  */
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -80,12 +81,14 @@ export function readCases(dir: string): FrameCase[] {
 function unrunnable(c: FrameCase): string | null {
   const unknown = unknownActions(c.brain)
   if (unknown.length > 0) return `the scripted brain does not have: ${unknown.join(', ')}`
+  let closed = false
   for (const [i, step] of c.steps.entries()) {
     const keys = STEP_KEYS.filter((key) => step.has(key))
     if (keys.length !== 1) return `step ${i + 1}: must have exactly one of ${STEP_KEYS.join(', ')}`
-    if ((keys[0] === 'close') !== (i === c.steps.length - 1)) return '"close" must be the last step, and only that'
+    if (closed && keys[0] !== 'open' && keys[0] !== 'advance_ms') return 'after "close" only "open" and "advance_ms"'
+    closed ||= keys[0] === 'close'
   }
-  return null
+  return closed ? null : 'no step is "close"'
 }
 
 // ─── Frames, by the protobuf library and not by the SDK ───────────────────────
@@ -120,7 +123,10 @@ const FAILSAFE_MS = 3_600_000
 /** Timers that may fire without time moving before we call it endless. */
 const MAX_TIMERS_AT_ONCE = 10_000
 
-export async function runCase(sdk: Sdk, c: FrameCase, rule: Readonly<SettleRule> = SETTLE_RULE): Promise<CaseResult> {
+/** `late` is told of an error that an earlier case left behind. */
+export async function runCase(
+  sdk: Sdk, c: FrameCase, rule: Readonly<SettleRule> = SETTLE_RULE, late = (text: string): void => void process.stderr.write(`${text}\n`),
+): Promise<CaseResult> {
   const steps = c.steps.map((): StepResult => ({ frames: [], log: [] }))
   const result: CaseResult = { name: c.name, steps, ended: 'error' }
   let current = steps[0]!
@@ -133,7 +139,7 @@ export async function runCase(sdk: Sdk, c: FrameCase, rule: Readonly<SettleRule>
   }
 
   const watch = new Watch(rule)
-  const restore = catchStrayErrors(watch, trouble)
+  const restore = catchStrayErrors(watch, trouble, late)
   watch.start()
   try {
     await watch.run(async () => {
@@ -151,7 +157,11 @@ export async function runCase(sdk: Sdk, c: FrameCase, rule: Readonly<SettleRule>
           await watch.settled()
           for (const problem of watch.problems.splice(0)) trouble(problem)
           watch.touch()
-          if (!clock.fireNext()) return
+          if (!clock.fireNext()) {
+            const due = clock.nextDue()
+            if (due !== null && due <= clock.now()) throw new Error('a timer of the fake clock is due and does not fire')
+            return
+          }
           if (fired >= MAX_TIMERS_AT_ONCE) throw new Error('the session keeps setting timers that are due at once')
         }
       }
@@ -220,15 +230,15 @@ const describe = (error: unknown): string => (error instanceof Error ? `${error.
 
 /**
  * Takes the process's handlers for stray errors while a case runs. One from an earlier case's
- * leftovers is written to stderr only: that case has been reported already.
+ * leftovers belongs to no step: that case has its result already. `late` gets it.
  */
-function catchStrayErrors(watch: Watch, trouble: (text: string) => void): () => void {
+function catchStrayErrors(watch: Watch, trouble: (text: string) => void, late: (text: string) => void): () => void {
   const undo: (() => void)[] = []
   for (const event of ['unhandledRejection', 'uncaughtException'] as const) {
     const before = process.rawListeners(event) as NodeJS.UncaughtExceptionListener[]
     const listener = (error: unknown): void => {
       const by = Watch.current()
-      if (by !== undefined && by !== watch) process.stderr.write(`late ${event} from an earlier case: ${describe(error)}\n`)
+      if (by !== undefined && by !== watch) late(`late ${event} from an earlier case: ${describe(error)}`)
       else {
         watch.touch()
         trouble(`${event}: ${describe(error)}`)
@@ -249,6 +259,30 @@ export function troubleIn(step: StepResult): string[] {
   return step.log.filter((entry) => entry.startsWith('[runner] '))
 }
 
+/**
+ * Runs the cases one after another. `troubled` counts the cases with trouble and the errors that came late.
+ * An error between two cases, or after the last, has no listener: Node ends the process with 1.
+ */
+export async function runCases(
+  sdk: Sdk, cases: readonly FrameCase[], enter: (name: string) => void = () => {},
+): Promise<{ results: CaseResult[]; troubled: number }> {
+  const results: CaseResult[] = []
+  let troubled = 0
+  const late = (text: string): void => {
+    troubled++
+    process.stderr.write(`${text}\n`)
+  }
+  for (const c of cases) {
+    enter(c.name)
+    const result = await runCase(sdk, c, SETTLE_RULE, late)
+    results.push(result)
+    const trouble = result.steps.flatMap((s, i) => troubleIn(s).map((entry) => `${c.name}: step ${i + 1}: ${entry}\n`))
+    if (trouble.length > 0) troubled++
+    for (const line of trouble) process.stderr.write(line)
+  }
+  return { results, troubled }
+}
+
 // ─── The command ──────────────────────────────────────────────────────────────
 
 /** The text of `frames.json`. */
@@ -259,27 +293,23 @@ export function writeResults(source: string, results: CaseResult[]): string {
 
 async function main(): Promise<number> {
   const { values } = parseArgs({
-    options: { case: { type: 'string', multiple: true }, out: { type: 'string' }, show: { type: 'boolean' } },
+    options: {
+      case: { type: 'string', multiple: true }, cases: { type: 'string', default: join(BENCH, 'cases') },
+      out: { type: 'string' }, show: { type: 'boolean' }, logs: { type: 'boolean' },
+    },
   })
   const only = values.case
   if (only !== undefined && values.out === undefined && values.show !== true) {
     throw new Error('--case needs --show or --out: parity/results/frames.json always holds every case')
   }
-  const cases = readCases(join(BENCH, 'cases')).filter((c) => only === undefined || only.includes(c.name))
+  const cases = readCases(values.cases).filter((c) => only === undefined || only.includes(c.name))
   if (cases.length === 0) throw new Error('no such case')
   const sdk = await loadSdk()
+  // What the SDK logs is no result. It fills the screen: many cases are about failures.
+  if (values.logs !== true) sdk.silence()
 
   const guard = startGuard()
-  const results: CaseResult[] = []
-  let failed = 0
-  for (const c of cases) {
-    guard.enter(c.name)
-    const result = await runCase(sdk, c)
-    results.push(result)
-    const trouble = result.steps.flatMap((s, i) => troubleIn(s).map((entry) => `${c.name}: step ${i + 1}: ${entry}\n`))
-    if (trouble.length > 0) failed++
-    for (const line of trouble) process.stderr.write(line)
-  }
+  const { results, troubled } = await runCases(sdk, cases, (name) => guard.enter(name))
   await guard.stop()
 
   const text = writeResults(sdk.source, results)
@@ -289,8 +319,8 @@ async function main(): Promise<number> {
     mkdirSync(dirname(out), { recursive: true })
     writeFileSync(out, text)
   }
-  process.stderr.write(`frames: ran ${cases.length} cases, ${failed} with trouble\n`)
-  return failed === 0 ? 0 : 1
+  process.stderr.write(`frames: ran ${cases.length} cases, ${troubled} with trouble\n`)
+  return troubled === 0 ? 0 : 1
 }
 
 if (import.meta.main) process.exit(await main())

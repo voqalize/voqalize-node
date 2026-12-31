@@ -5,14 +5,14 @@
  *     node parity/runners/settle-proof.ts [REPEATS] [--rounds N]
  *
  * `--rounds N` uses a rule that only counts N rounds without visible activity. It must fail: that
- * shows the proof can. The exit code is 1 when any result was not the expected one.
+ * shows the proof can. The exit code is 3 when any result was not the expected one: Node itself ends
+ * with 1 when the script fails for another reason.
  */
 import { scrypt } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
-import { throwawaySdk } from './fake/throwaway-sdk.ts'
 import { readCase, runCase, type CaseResult, type FrameCase } from './frames.ts'
-import type { Sdk } from './scripted/sdk.ts'
+import { loadSdk, type Sdk } from './scripted/sdk.ts'
 import { SETTLE_RULE, type SettleRule } from './settle.ts'
 
 export const rounds = async (n: number): Promise<void> => {
@@ -23,6 +23,9 @@ export const awaits = async (n: number): Promise<void> => {
 }
 export const slowHash = (cost: number): Promise<unknown> =>
   new Promise((resolve, reject) => scrypt('p', 'salt', 16, { N: cost, maxmem: 1 << 30 }, (e, key) => (e ? reject(e) : resolve(key))))
+
+/** The exit code of a proof that found a wrong result. CI looks for exactly this one. */
+const CAUGHT = 3
 
 /** The rule that does not follow the work, only what shows. */
 export const weakRule = (quietRounds: number): SettleRule => ({ ...SETTLE_RULE, quietRounds, watchWork: false })
@@ -56,11 +59,14 @@ const hidden: (() => Promise<unknown>)[] = [
   () => slowHash(2 ** 10),
 ]
 
+const sdk = await loadSdk()
+sdk.silence()
+
 /** Before every message to the brain, and in its last hook, the hidden work, each part shown. */
 const hardSdk: Sdk = {
-  ...throwawaySdk,
+  ...sdk,
   runSession: (socket, options, internals) =>
-    throwawaySdk.runSession(
+    sdk.runSession(
       socket,
       {
         ...options,
@@ -139,13 +145,15 @@ async function main(): Promise<number> {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: { rounds: { type: 'string' } } })
   const repeats = Number(positionals[0] ?? 1_000)
   if (!Number.isInteger(repeats) || repeats < 1) throw new Error('REPEATS must be a whole number above 0')
+  const quiet = values.rounds === undefined ? null : Number(values.rounds)
+  if (quiet !== null && (!Number.isInteger(quiet) || quiet < 1)) throw new Error('--rounds must be a whole number above 0')
   const began = performance.now()
-  const seen = await outcomes(repeats, values.rounds === undefined ? SETTLE_RULE : weakRule(Number(values.rounds)))
+  const seen = await outcomes(repeats, quiet === null ? SETTLE_RULE : weakRule(quiet))
   const right = seen.get(JSON.stringify(WANT)) ?? 0
   const seconds = ((performance.now() - began) / 1_000).toFixed(1)
   console.log(`${repeats} runs in ${seconds} s: ${seen.size} different result(s), ${right} as expected`)
   for (const [text, times] of seen) if (text !== JSON.stringify(WANT)) console.log(`${times} x ${text.slice(0, 2_000)}`)
-  return right === repeats ? 0 : 1
+  return right === repeats ? 0 : CAUGHT
 }
 
 if (import.meta.main) process.exitCode = await main()

@@ -56,6 +56,9 @@ export abstract class Brain {
   /**
    * The app sent a message. It cannot speak: use `session.dispatch()` or `session.sendRtvi()`.
    * Several may run at once.
+   *
+   * A message that is sent in the same instant as the caller hangs up may not arrive: what waits when the call
+   * ends is dropped, with a warning in the log. Send what must not be lost, such as an order, to your own server.
    */
   onRtvi(_session: Session, _msg: RTVIMessage): Promise<void> | void {}
 
@@ -68,6 +71,9 @@ export abstract class Brain {
   /** Something went wrong in the call outside your brain. Later messages wait for this callback. */
   onError(_session: Session, _error: ErrorSignal): Promise<void> | void {}
 
-  /** The call is over. Save what you need here: it gets up to five seconds. */
+  /**
+   * The call is over. Save what you need here: it gets up to five seconds. When the connection is closed
+   * already, `session.configure()` and `session.cancelSpeech()` fail at once.
+   */
   onSessionEnd(_session: Session): Promise<void> | void {}
 }

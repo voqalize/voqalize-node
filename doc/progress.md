@@ -12,20 +12,21 @@ stop**. No phase 3, no npm, no tag, no release.
 Still ask first about: a new difference from Python, weakening or removing a test or marking a new exception, and a new
 runtime dependency. A question that does not block goes under "Open for the owner" and is asked at the end of the phase.
 
+**State:** phase 1 is built, joined and verified, and the owner has answered every question. After the merge: the phase 1 report, then
+phase 2 (`doc/phase2-seams.md`).
+
 ## Open for the owner
 
 Nothing.
 
-## Phases
+## The gate of each phase
 
-| Phase | What | State |
-|---|---|---|
-| 0 | Bench and skeleton | merged (#2, #1) |
-| 1 | Core: wire, token, turns, session, hosting, reference brain | in progress |
-| 2 | Stage, voice core, Gemini, OpenAI | not started |
-| 3 | Conformance kit, docs, trial ports, publishing | not started |
-
-Each phase ends with a gate run from a clean clone, separate verifiers, green CI, and a report to the owner.
+- **Phase 1.** Layers 2 and 3 same, apart from approved differences. All 17 scenarios pass against Node's reference brain under
+  the Python kit and the Go kit (published module v0.4.0). Timing checks (fast-check), socket checks (a peer that stops reading,
+  half-open, a redial with two sockets on one brain, overlapping turns) and load (100 calls, 99% of interruptions silent within
+  5 ms, memory back at its start) pass. Cases for issues 306 and 307, and for text taken back at an interruption.
+- **Phase 2.** Layers 4, 5 and 6 same, apart from approved differences. Layer 1 has nothing pending but the conformance kit.
+  Cases for issues 308 to 312. Real model keys only if the owner gives them; never commit one.
 
 ## Decisions
 
@@ -53,6 +54,55 @@ Each phase ends with a gate run from a clean clone, separate verifiers, green CI
      PEM text.
   5. From the brief's section 4: `AppEvents` infers its types; `modelStream` and `run` take a signal; `BrainServer` takes a
      factory and requires `expectAgent`; the actions example has a default case; `SessionSocket` is a public name.
+
+- 2026-12-30, owner. **Numbers and odd inputs: two more approved differences.**
+  1. How plain numbers look, equal in value: `2.0` is `2`, `-0` stays `-0`, and `voqalize types` writes `1.0` as `1`.
+  2. Node refuses these, which Python takes: a token whose JSON is UTF-16 or UTF-32; a public key marked for RSA-PSS; `true` for
+     a whole number in a wire frame; JSON nested more than 2,000 levels deep; an app event with a whole number above 2^53, or with
+     `NaN` or an infinity in a field for decimals.
+  Conditions: a refusal never ends the process or touches another call. A refused app event is dropped and the call goes on; a
+  bad token or key refuses only that call. Each refusal logs a clear reason and the field's name, never the value. For a whole
+  number above 2^53 the message says to send long ids as text, and so do the docs of app events. Each input has a bench case or
+  a unit test. **Text the model reads stays Python's, except where JavaScript cannot tell 2.0 from 2** (phase 2).
+
+- 2026-12-31, owner. **Three more approved differences**, where Python's result is an accident of asyncio's order or of its Unicode table:
+  1. What waits when a call ends is dropped, all of it. Python drops the first and starts the later ones for a moment. A dropped app
+     message is logged at WARNING with its type only, never its data; other messages at DEBUG. The docs say that an event sent in
+     the same instant as the hang-up may not arrive.
+  2. Inside one instant, two turns woken by the same event may take turns in another order, and an interruption in the same burst
+     as an answer cuts it a moment sooner (40 of 9,000 random sessions).
+  3. `pyRepr` writes characters newer than Unicode 15.0 as they are; Python 3.12 writes an escape such as `\U0001fae9`. It may reach
+     text that the model reads.
+- 2026-12-31, owner. **Answers to the smaller questions.** The first three differ from Python, each with a test:
+  1. `configure` and `cancelSpeech` fail at once with an `AbortError` when the connection is closed, also inside `onSessionEnd`. One
+     that waits there fails when the connection goes. The same after the call, on a session that somebody kept.
+  2. `stt.patience` that is no whole number is a `ConfigError` at once.
+  3. A call whose `init` cannot be used (no object, no JSON, too deep) is closed at once: an ERROR line and a fatal error to Voqalize
+     say why, without the value. A bad second start does nothing to a call that runs.
+  4. `voqalize types` keeps its error for a shape shared by an action and an event with a field that may be left out but not be null.
+  5. The log line of a call for another agent keeps that agent's id, as Python's does.
+
+- 2026-12-30, lead. `attach` pings every accepted socket (20 s, 20 s timeout), or an idle call whose peer vanished would stay for
+  ever. A Python brain gets this from the server it runs under. `runSession` on a customer's own socket does not ping, as in
+  Python. The owner is told.
+
+- 2026-12-30, lead, from the brief's design rules. `runSession` drops a socket that nothing has left for 40 s, and waits at most
+  5 s to send the last messages. In `serve`, too many control frames end that session only; in Python they end the agent.
+  `attach` refuses the same path twice, and answers 404 on another path when nobody else listens for upgrades.
+
+## Known limits of phase 1
+
+- `1e20` in an app event's field that takes anything, or text or a number, is refused like a long id: JavaScript cannot tell it from
+  a whole number. A whole number of more than 308 digits arrives there as `Infinity`.
+- A schema that names itself (`z.json()`) uses up the stack inside zod at about 1,250 levels. The event is dropped or the action
+  throws, with the reason; the call goes on.
+- An abort signal that a customer derives from `turn.signal` (`AbortSignal.any`) is not guarded: its listener that throws ends the
+  process, as Node has it. The doc comment says so.
+- As in Python: one text message, or one shorter than 16 bytes, from the relay ends `serve` for all its calls; a wrong
+  `cortexUrl`, or a token with a line break, is retried for ever with a WARNING.
+- A brain that yields for ever without waiting blocks the process. On Node 22 calls start but turns fail (`Promise.try`).
+- Not tried: a token from the real signer, the real Voqalize service, TLS, real proxies, Express, Fastify, Hono, schema libraries
+  other than zod, Windows, macOS, load through `serve`.
 
 ## Environment check (2026-12-30)
 
@@ -87,3 +137,27 @@ Node 26.15.1 (checksum verified), Go 1.27.5, uv with Python 3.12, 4 cores, 15 GB
 - For phase 1: the token cases of `brainjwt` use new keys each time, so they cannot have a checksum as they are. Give the
   generator fixed test keys.
 - For phase 2: many Stage specs are named after demos of made-up or real companies. Rename them before they come here.
+- 2026-12-30. Phase 0 merged. Phase 1 builders started on `p1/{wire,turns,session,hosting,reference}`, worktrees in
+  `/home/user/wt/p1-*`; they join in `claude/charming-shannon-l4wqls`, which goes to `main` after the gate.
+- 2026-12-30. Phase 1 joined on `phase-1` (40720e0): 1,420 tests pass, bench PASS. Three verifiers started: `clause` (done: 9 findings,
+  1 serious; with their builders), `random`, `broken`. Next: fixes on `p1/*`, join again, gate, one pull request per part.
+- 2026-12-30. Verifier `random` done: 87,000 random sessions against Python, no fault in turns, speech or closing. Three serious
+  findings, each one customer mistake that ends the process: an async factory or token provider that rejects (hosting), a
+  throwing abort listener on `turn.signal` (turns), a thrown value that cannot be printed (session). With their builders. Must be
+  fixed before phase 1 is merged.
+- 2026-12-30. All three crashes fixed and checked by the lead with the verifier's scripts. All five parts joined again on `phase-1`.
+  Verifier `broken` still runs.
+- 2026-12-30. Verifier `broken` done: 148 changes on purpose, 27 unnoticed, no fault in the code. The missing tests are with hosting
+  (`src/`) and reference (bench and CI). Then: join, gate from a clean clone, one pull request per part, CI, merge.
+- 2026-12-30. Hosting's missing tests are joined. A test of the 2,000-level limit failed at random: vitest's own `toEqual` used up
+  the stack, not the SDK. Deep trees are now compared with `test/support/flat.ts`. Waiting for: bench and CI gaps (reference), and
+  the owner's answer to the two questions that hold the merge.
+- 2026-12-30. Gaps in the bench and CI closed (reference). **Gate run by the lead from a clean clone of 8c1f433, all passed:** generated
+  data matches its checksums, wire types, typecheck, 1,777 tests in 93 files, package check, 1,000 settle repeats and the weak rule
+  caught, interface list, whole calls with Python's kit and Go's, judge PASS with 0 errors, 3 x 100 calls with memory back at the start,
+  bench lint, tests and self-check. One pull request for the phase: the five parts do not build without each other.
+- 2026-12-30. Pull request 3 opened. CI's first run failed on one socket test, not on the SDK: it took the system's network buffers to
+  be as small as ours, and CI's took more. It now measures the rule itself: nothing of a cut turn goes to the socket after the
+  interruption. Shown: the old test fails when the peer takes more, the new one does not, and a queue that is not cleared, or only
+  in part, fails it.
+- 2026-12-31. The owner's answers built in, each line of them broken on purpose.
