@@ -1,14 +1,29 @@
-import { notImplemented } from '../internal/not-implemented.ts'
-import type {
-  ConfigureRequest,
+import type { Clock } from '../internal/clock.ts'
+import { handled } from '../internal/promises.ts'
+import { errorMessage, isA } from '../internal/safe-text.ts'
+import { systemClock } from '../internal/system-clock.ts'
+import {
+  CancelFrame,
+  EndFrame,
   ErrorFrame,
-  Frame,
+  FinalizeFrame,
+  InterruptionFrame,
+  ResponseFrame,
   RTVIFrame,
-  SpeechCancelFrame,
-  TurnStepFrame,
+  SessionStartFrame,
+  UserIdleFrame,
+  UserMessageFrame,
+  type ConfigureFrame,
+  type ConfigureRequest,
+  type Frame,
+  type SpeechCancelFrame,
+  type TurnStepFrame,
 } from '../wire/frames.ts'
-import type { Capability, ErrorCode, RTVIType } from '../wire/vocabulary.ts'
+import { WireSerializer } from '../wire/serializer.ts'
+import { Capability, ErrorCode, RTVIType } from '../wire/vocabulary.ts'
 import type { DirectConnection } from './connection.ts'
+import { ConformanceError, ConnectionClosed, named } from './errors.ts'
+import { CONFORMANCE_DUMP_EVENT, CONFORMANCE_STATE_ACTION } from './reference.ts'
 
 /** The turn of the brain's opening line. */
 export const GREETING_TURN = 1
@@ -183,31 +198,79 @@ export class VoqalizeDriver {
   heardOnCancel: (unit: SpeechObs) => string
   /** The turns so far, by their id. */
   readonly turns: Map<number, TurnObs>
-  /** The code with which the brain closed the connection, or null. */
-  readonly closeCode: number | null
 
-  constructor(_connection: DirectConnection, _options: VoqalizeDriverOptions) {
-    notImplemented('VoqalizeDriver', 3)
+  readonly #connection: DirectConnection
+  readonly #codec = new WireSerializer()
+  #clock: Clock = systemClock
+  #openedAt = 0
+  /** The start of the call is turn 1, so the first thing the caller says is turn 2. */
+  #lastTurn = GREETING_TURN
+  /** The turn of each piece of speech: only its start names the turn. */
+  readonly #turnOf = new Map<number, TurnObs>()
+  /** Whoever waits for the brain's next message. Told true when one came. */
+  readonly #waiting = new Set<(came: boolean) => void>()
+  #reader: Promise<void> = Promise.resolve()
+  /** The connection is closed, and everything it delivered has been read. */
+  #closed = false
+  #closing = false
+  #closeCode: number | null = null
+  /** What the brain sent that nobody can read. Whoever waits is told, or else `close`. */
+  #fault: Error | null = null
+  #faultTold = false
+
+  constructor(connection: DirectConnection, options: VoqalizeDriverOptions) {
+    this.#connection = connection
+    this.sessionId = options.sessionId
+    this.defaultTimeoutMs = options.defaultTimeoutMs ?? 5_000
+    this.quietForMs = options.quietForMs ?? 250
+    this.log = []
+    this.rtvi = []
+    this.uiCommands = []
+    this.errors = []
+    this.requests = []
+    this.reject = new Map()
+    this.rejectCodes = new Map()
+    this.withhold = new Set()
+    this.capabilities = new Set(Object.values(Capability))
+    this.cancels = []
+    this.steps = []
+    this.heardOnCancel = (unit) => unit.text
+    this.turns = new Map()
+  }
+
+  /** The same with a clock. @internal */
+  static withClock(clock: Clock, ...args: ConstructorParameters<typeof VoqalizeDriver>): VoqalizeDriver {
+    const driver = new VoqalizeDriver(...args)
+    driver.#clock = clock
+    return driver
+  }
+
+  /** The code with which the brain closed the connection, or null. */
+  get closeCode(): number | null {
+    return this.#closeCode
   }
 
   /** Connects. */
   open(): Promise<void> {
-    return notImplemented('VoqalizeDriver.open', 3)
+    return handled(this.#open())
   }
 
-  /** Disconnects, without ending the call first. */
+  /**
+   * Disconnects, without ending the call first. Rejects when the brain sent something that is no message, and
+   * nothing before has said so.
+   */
   close(): Promise<void> {
-    return notImplemented('VoqalizeDriver.close', 3)
+    return handled(this.#close())
   }
 
   /** The id for one more turn. */
   nextTurn(): number {
-    return notImplemented('VoqalizeDriver.nextTurn', 3)
+    return ++this.#lastTurn
   }
 
   /** Starts the call. Returns the brain's opening line, or null when it says nothing in time. */
   startSession(
-    _options: {
+    options: {
       /** What your backend passed for the call. */
       readonly init?: Readonly<Record<string, unknown>> | null | undefined
       /** Whether to tell the brain that the line was heard. True by default. */
@@ -217,13 +280,13 @@ export class VoqalizeDriver {
       readonly quietForMs?: number | undefined
     } = {},
   ): Promise<Turn | null> {
-    return notImplemented('VoqalizeDriver.startSession', 3)
+    return handled(this.#startSession(options))
   }
 
   /** The caller says this. Returns the brain's answer. */
   userSays(
-    _text: string,
-    _options: {
+    text: string,
+    options: {
       readonly timeoutMs?: number | undefined
       /** Whether to tell the brain that the answer was heard. True by default. */
       readonly finalize?: boolean | undefined
@@ -232,12 +295,13 @@ export class VoqalizeDriver {
       readonly language?: string | undefined
     } = {},
   ): Promise<Turn> {
-    return notImplemented('VoqalizeDriver.userSays', 3)
+    const turnId = this.nextTurn()
+    return handled(this.#answer(new UserMessageFrame({ turnId: BigInt(turnId), text, language: options.language }), turnId, options))
   }
 
   /** The caller has been silent. Returns what the brain says to that. */
   userIdle(
-    _options: {
+    options: {
       /** 1 by default. */
       readonly level?: number | undefined
       /** 30000 by default. */
@@ -248,13 +312,15 @@ export class VoqalizeDriver {
       readonly quietForMs?: number | undefined
     } = {},
   ): Promise<Turn> {
-    return notImplemented('VoqalizeDriver.userIdle', 3)
+    const { level = 1, idleMs = 30_000 } = options
+    const turnId = this.nextTurn()
+    return handled(this.#answer(new UserIdleFrame({ turnId: BigInt(turnId), level, idleMs }), turnId, options))
   }
 
   /** The caller says this, then talks over the answer. */
   bargeIn(
-    _text: string,
-    _options: {
+    text: string,
+    options: {
       /** How long after the first words, 150 by default. */
       readonly speakDelayMs?: number | undefined
       /** Whether to wait until the brain speaks. True by default. */
@@ -268,58 +334,360 @@ export class VoqalizeDriver {
       readonly timeoutMs?: number | undefined
     } = {},
   ): Promise<Turn> {
-    return notImplemented('VoqalizeDriver.bargeIn', 3)
+    return handled(this.#bargeIn(text, options))
   }
 
   /** Sends one message from the app. */
   sendRtvi(
-    _type: RTVIType,
-    _data: unknown = null,
-    _options: { readonly id?: string | null | undefined } = {},
+    type: RTVIType,
+    data: unknown = null,
+    options: { readonly id?: string | null | undefined } = {},
   ): Promise<void> {
-    return notImplemented('VoqalizeDriver.sendRtvi', 3)
+    return handled(this.#send(new RTVIFrame({ type, data, id: options.id })))
   }
 
   /** Sends one event from the app, which `AppEvents` reads. */
-  sendUiEvent(_event: string, _payload: Readonly<Record<string, unknown>> = {}): Promise<void> {
-    return notImplemented('VoqalizeDriver.sendUiEvent', 3)
+  sendUiEvent(event: string, payload: Readonly<Record<string, unknown>> = {}): Promise<void> {
+    return this.sendRtvi(RTVIType.UI_EVENT, { event, payload })
   }
 
   /** Sends one message as the app's `sendClientMessage` does. */
-  sendClientMessage(_type: string, _data: Readonly<Record<string, unknown>> = {}): Promise<void> {
-    return notImplemented('VoqalizeDriver.sendClientMessage', 3)
+  sendClientMessage(type: string, data: Readonly<Record<string, unknown>> = {}): Promise<void> {
+    return this.sendRtvi(RTVIType.CLIENT_MESSAGE, { t: type, d: data })
   }
 
   /** Waits for the brain's actions, at least `minCount` in all. Returns every one so far. */
   collectUiCommands(
-    _options: {
+    options: {
       /** 1 by default. */
       readonly minCount?: number | undefined
       readonly timeoutMs?: number | undefined
     } = {},
   ): Promise<Record<string, unknown>[]> {
-    return notImplemented('VoqalizeDriver.collectUiCommands', 3)
+    const { minCount = 1, timeoutMs } = options
+    return handled(this.until(() => this.uiCommands.length >= minCount, timeoutMs).then(() => [...this.uiCommands]))
   }
 
   /** Asks the reference brain what it has recorded. A brain of yours does not answer this. */
   dumpConversation(
-    _options: { readonly timeoutMs?: number | undefined } = {},
+    options: { readonly timeoutMs?: number | undefined } = {},
   ): Promise<Record<string, unknown>> {
-    return notImplemented('VoqalizeDriver.dumpConversation', 3)
+    return handled(this.#dumpConversation(options.timeoutMs))
   }
 
   /** Ends the call and waits for the brain to disconnect. */
-  endSession(_options: { readonly timeoutMs?: number | undefined } = {}): Promise<void> {
-    return notImplemented('VoqalizeDriver.endSession', 3)
+  endSession(options: { readonly timeoutMs?: number | undefined } = {}): Promise<void> {
+    return handled(this.#send(new EndFrame()).then(() => this.waitClosed(options)).then(() => {}))
   }
 
   /** Ends the call at once, as when the caller's connection is lost. */
-  sendCancel(_reason: string | null = null): Promise<void> {
-    return notImplemented('VoqalizeDriver.sendCancel', 3)
+  sendCancel(reason: string | null = null): Promise<void> {
+    return handled(this.#send(new CancelFrame({ reason })))
   }
 
   /** Waits for the brain to disconnect. Returns `closeCode`. */
-  waitClosed(_options: { readonly timeoutMs?: number | undefined } = {}): Promise<number | null> {
-    return notImplemented('VoqalizeDriver.waitClosed', 3)
+  waitClosed(options: { readonly timeoutMs?: number | undefined } = {}): Promise<number | null> {
+    return handled(this.until(() => this.#closed, options.timeoutMs).then(() => this.#closeCode))
+  }
+
+  /**
+   * Looks again after every message of the brain, until `ready()` or until the time is over or the connection
+   * closed. Whether it was ready. Rejects when the brain sent something that is no message. @internal
+   */
+  async until(ready: () => boolean, timeoutMs = this.defaultTimeoutMs): Promise<boolean> {
+    const deadline = this.#clock.now() + timeoutMs
+    for (;;) {
+      if (ready()) return true
+      this.#checkFault()
+      const left = deadline - this.#clock.now()
+      // Written this way round so that NaN ends it.
+      if (this.#closed || !(left > 0)) return false
+      await this.#arrival(left)
+    }
+  }
+
+  // ─── Reading ───────────────────────────────────────────────────────────────
+
+  async #open(): Promise<void> {
+    await this.#connection.connect()
+    this.#openedAt = this.#clock.now()
+    this.#reader = this.#read()
+  }
+
+  async #close(): Promise<void> {
+    this.#closing = true
+    await this.#connection.close()
+    await this.#reader
+    if (!this.#faultTold) this.#checkFault()
+  }
+
+  /** Reads until the connection is closed. Never rejects. */
+  async #read(): Promise<void> {
+    while (!this.#closed) {
+      let payload: Uint8Array
+      try {
+        payload = await this.#connection.recvPayload()
+      } catch (error) {
+        if (!this.#closing && isA(error, ConnectionClosed)) this.#closeCode = error.code
+        this.#closed = true
+        this.#wake()
+        return
+      }
+      if (payload.length === 0) continue
+      try {
+        const frame = this.#decode(payload)
+        if (frame !== null) await this.#take(frame)
+      } catch (error) {
+        // An answer that could not be sent any more is no fault. After a fault it goes on reading: the
+        // connection must still be seen to close.
+        if (!isA(error, ConnectionClosed)) this.#fault ??= error as Error
+      }
+      this.#wake()
+    }
+  }
+
+  #wake(): void {
+    for (const told of [...this.#waiting]) told(true)
+  }
+
+  #decode(payload: Uint8Array): Frame | null {
+    try {
+      return this.#codec.deserializeMessage(payload)
+    } catch (error) {
+      throw new ConformanceError(`the brain sent something that is no message of the wire: ${errorMessage(error)}`)
+    }
+  }
+
+  #checkFault(): void {
+    if (this.#fault === null) return
+    this.#faultTold = true
+    throw this.#fault
+  }
+
+  /** Records one message of the brain, and answers it where Voqalize does. */
+  async #take(frame: Frame): Promise<void> {
+    const atMs = this.#clock.now() - this.#openedAt
+    this.log.push({ frame, atMs })
+    switch (frame.frame) {
+      case 'SpeechStartFrame': {
+        const turn = this.#turn(Number(frame.turnId))
+        const unit = new SpeechObs({ speechId: Number(frame.speechId), startedMs: atMs })
+        turn.units.push(unit)
+        this.#turnOf.set(unit.speechId, turn)
+        return
+      }
+      case 'SpeechChunkFrame': {
+        const unit = this.#unit(frame.speechId)
+        if (unit === undefined || unit.cancelled) return
+        unit.texts.push(frame.text)
+        unit.textTimesMs.push(atMs)
+        return
+      }
+      case 'SpeechEndFrame': {
+        const unit = this.#unit(frame.speechId)
+        if (unit === undefined || unit.cancelled) return
+        unit.ended = true
+        unit.endedMs = atMs
+        return
+      }
+      case 'SpeechCancelFrame':
+        this.cancels.push(frame)
+        if (this.capabilities.has(Capability.SPEECH_CANCEL)) await this.#cut(Number(frame.speechId), atMs)
+        return
+      case 'RTVIFrame':
+        this.rtvi.push(frame)
+        if (frame.type === RTVIType.UI_COMMAND && isRecord(frame.data)) this.uiCommands.push(frame.data)
+        return
+      case 'ErrorFrame':
+        this.errors.push(frame)
+        return
+      case 'TurnStepFrame':
+        this.steps.push(frame)
+        return
+      case 'ConfigureFrame':
+        return this.#respond(frame)
+    }
+  }
+
+  async #respond(frame: ConfigureFrame): Promise<void> {
+    this.requests.push(frame)
+    if (this.withhold.has('configure')) return
+    const detail = this.reject.get('configure') ?? ''
+    const code = detail === '' ? null : (this.rejectCodes.get('configure') ?? null)
+    await this.#send(new ResponseFrame({ requestId: frame.requestId, accepted: detail === '', detail, code }))
+  }
+
+  /** The turn with this id, which begins to be one here if nobody has spoken in it yet. */
+  #turn(turnId: number): TurnObs {
+    let turn = this.turns.get(turnId)
+    if (turn === undefined) this.turns.set(turnId, (turn = new TurnObs({ turnId })))
+    return turn
+  }
+
+  #unit(speechId: bigint): SpeechObs | undefined {
+    return this.#turnOf.get(Number(speechId))?.unit(Number(speechId))
+  }
+
+  /**
+   * The brain takes speech back. As Voqalize, this stops all that is being said: what the turn said before it is
+   * over, and what came after it was not heard. Each piece gets its one Finalize, the oldest first, and nothing
+   * else is sent.
+   */
+  async #cut(speechId: number, atMs: number): Promise<void> {
+    const turn = this.#turnOf.get(speechId)
+    const unit = turn?.unit(speechId)
+    if (turn === undefined || unit === undefined) {
+      const message = `SpeechCancel names speech ${speechId}, which this session never opened`
+      return this.#send(new ErrorFrame({ code: ErrorCode.PROTOCOL, message, fatal: false }))
+    }
+    if (unit.cancelled || turn.finalized.has(speechId)) return
+    const cancel = (each: SpeechObs): void => {
+      each.cancelled = true
+      if (each.ended) return
+      each.ended = true
+      each.endedMs = atMs
+    }
+    cancel(unit)
+    const at = turn.units.indexOf(unit)
+    for (const earlier of turn.units.slice(0, at)) {
+      if (earlier.ended && !turn.finalized.has(earlier.speechId)) await this.#finalize(turn, earlier, this.heardOnCancel(earlier))
+    }
+    await this.#finalize(turn, unit, this.heardOnCancel(unit))
+    for (const later of turn.units.slice(at + 1)) {
+      if (turn.finalized.has(later.speechId)) continue
+      cancel(later)
+      await this.#finalize(turn, later, '')
+    }
+  }
+
+  // ─── Sending and waiting ───────────────────────────────────────────────────
+
+  async #send(frame: Frame): Promise<void> {
+    await this.#connection.sendPayload(this.#codec.serialize(frame))
+  }
+
+  /** Tells the brain what was heard of one piece of speech. */
+  async #finalize(turn: TurnObs, { speechId }: SpeechObs, heardText: string): Promise<void> {
+    turn.finalized.add(speechId)
+    await this.#send(new FinalizeFrame({ speechId: BigInt(speechId), heardText }))
+  }
+
+  /** The same for all of a turn that is over. Speech without a word has its answer too: Voqalize gives one for each. */
+  async #finalizeEnded(turn: TurnObs): Promise<void> {
+    for (const unit of turn.units) {
+      if (unit.ended && !turn.finalized.has(unit.speechId)) await this.#finalize(turn, unit, unit.text)
+    }
+  }
+
+  /** Waits for the brain's next message, or for its time to be over. Whether one came. */
+  #arrival(ms: number): Promise<boolean> {
+    return new Promise((resolve) => {
+      const done = (came: boolean): void => {
+        timer.cancel()
+        this.#waiting.delete(done)
+        resolve(came)
+      }
+      const timer = this.#clock.setTimer(() => done(false), Math.min(ms, LONGEST_TIMER_MS))
+      this.#waiting.add(done)
+    })
+  }
+
+  /** Waits until the brain has sent nothing for `quietForMs`. */
+  async #quiet(quietForMs: number, timeoutMs: number): Promise<void> {
+    const deadline = this.#clock.now() + timeoutMs
+    while (this.#clock.now() < deadline && !this.#closed) {
+      this.#checkFault()
+      if (!(await this.#arrival(quietForMs))) return
+    }
+    this.#checkFault()
+  }
+
+  // ─── Turns ─────────────────────────────────────────────────────────────────
+
+  async #startSession({
+    init, finalizeGreeting = true, greetingTimeoutMs = 3_000, quietForMs = this.quietForMs,
+  }: NonNullable<Parameters<VoqalizeDriver['startSession']>[0]>): Promise<Turn | null> {
+    const { sessionId } = this
+    await this.#send(new SessionStartFrame({
+      sessionId, turnId: BigInt(GREETING_TURN), init: init ?? {}, capabilities: new Set(this.capabilities),
+    }))
+    const greeted = (): boolean => this.turns.get(GREETING_TURN)?.units.some((unit) => unit.ended) === true
+    if (!(await this.until(greeted, greetingTimeoutMs))) return null
+    // So that nothing is still on its way.
+    await this.#quiet(quietForMs, greetingTimeoutMs)
+    const turn = this.#turn(GREETING_TURN)
+    if (finalizeGreeting) await this.#finalizeEnded(turn)
+    return new Turn({ turnId: GREETING_TURN, units: [...turn.units], completed: turn.completed })
+  }
+
+  /**
+   * Opens a turn and plays the brain's answer. The wire has no message for "the brain is done": it is when all
+   * speech that it began has ended, and it has then been quiet for a moment, in which it may begin another.
+   */
+  async #answer(
+    opening: Frame,
+    turnId: number,
+    { timeoutMs = this.defaultTimeoutMs, finalize = true, quietForMs = this.quietForMs }: {
+      readonly timeoutMs?: number | undefined
+      readonly finalize?: boolean | undefined
+      readonly quietForMs?: number | undefined
+    },
+  ): Promise<Turn> {
+    await this.#send(opening)
+    await this.until(() => this.turns.get(turnId)?.completed === true, timeoutMs)
+    await this.#quiet(quietForMs, timeoutMs)
+    const turn = this.#turn(turnId)
+    if (finalize) await this.#finalizeEnded(turn)
+    return new Turn({ turnId, units: [...turn.units], completed: turn.completed })
+  }
+
+  async #bargeIn(text: string, {
+    speakDelayMs = 150, waitForSpeech = true, waitForComplete = false, heardPrefix = null, interrupts = 1,
+    timeoutMs = this.defaultTimeoutMs,
+  }: NonNullable<Parameters<VoqalizeDriver['bargeIn']>[1]>): Promise<Turn> {
+    const turnId = this.nextTurn()
+    await this.#send(new UserMessageFrame({ turnId: BigInt(turnId), text }))
+    const some = (is: (unit: SpeechObs) => boolean): boolean => this.turns.get(turnId)?.units.some(is) === true
+    if (waitForComplete) {
+      await this.until(() => some((unit) => unit.ended), timeoutMs)
+      await this.#quiet(speakDelayMs > 0 ? speakDelayMs : 50, timeoutMs)
+    } else if (waitForSpeech) {
+      await this.until(() => some((unit) => unit.spoke), timeoutMs)
+      if (speakDelayMs > 0) await this.#quiet(speakDelayMs, speakDelayMs * 2)
+    } else {
+      // Before any sound: after a fixed time, whatever the brain does.
+      await new Promise<void>((resolve) => void this.#clock.setTimer(resolve, speakDelayMs))
+    }
+
+    // What is being said: the last speech that is still open, or else the last one.
+    const units = this.turns.get(turnId)?.units ?? []
+    const cut = units.findLast((unit) => !unit.ended) ?? units.at(-1)
+    for (let i = 0; i < Math.max(1, interrupts); i++) {
+      await this.#send(new InterruptionFrame({ throughTurn: BigInt(turnId) }))
+    }
+    // The brain does not answer an interruption. It has stopped when it is quiet.
+    await this.#quiet(this.quietForMs, timeoutMs)
+
+    const turn = this.#turn(turnId)
+    const heard = cut === undefined ? null : (heardPrefix ?? cut.text)
+    if (cut !== undefined) await this.#finalize(turn, cut, heard!)
+    return new Turn({ turnId, units: [...turn.units], completed: turn.completed, interrupted: true, heard })
+  }
+
+  async #dumpConversation(timeoutMs?: number): Promise<Record<string, unknown>> {
+    const isState = ({ command }: Record<string, unknown>): boolean => command === CONFORMANCE_STATE_ACTION
+    const before = this.uiCommands.length
+    await this.sendClientMessage(CONFORMANCE_DUMP_EVENT)
+    await this.until(() => this.uiCommands.slice(before).some(isState), timeoutMs)
+    // As in Python, an earlier answer counts when no new one came.
+    const state = this.uiCommands.findLast(isState)
+    if (state === undefined) throw named('TimeoutError', `brain did not echo ${CONFORMANCE_STATE_ACTION}`)
+    return (state['payload'] || {}) as Record<string, unknown>
   }
 }
+
+/** The longest time that a timer of Node takes. It fires at once for more. */
+const LONGEST_TIMER_MS = 2 ** 31 - 1
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)

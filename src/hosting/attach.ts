@@ -69,20 +69,25 @@ export function attachWith(
   })
   const routes = routesOf(server)
   routes.add(path, (request, socket, head, query) => {
-    upgrades.handleUpgrade(request, socket, head, (ws) => runCall(ws, request, query, options, clock))
+    upgrades.handleUpgrade(request, socket, head, (ws) => void runCall(ws, request, query, options, clock))
   })
   signal?.addEventListener('abort', () => routes.remove(path), { once: true })
 }
 
-/** One call, from the open socket to the closed one. */
-function runCall(ws: WebSocket, request: IncomingMessage, query: string, options: AttachOptions, clock: Clock): void {
+/**
+ * One call, from the open socket until it begins to close: the session is over then, `onSessionEnd` too. Never
+ * rejects. The conformance kit's `BrainServer` answers its calls with it as well. @internal
+ */
+export async function runCall(
+  ws: WebSocket, request: IncomingMessage, query: string, options: AttachOptions, clock: Clock,
+): Promise<void> {
   // For the socket's whole life: an 'error' that nobody listens to ends the process. The session logs it.
   ws.on('error', () => {})
   keepAlive(ws, clock)
   const sessionId = new URLSearchParams(query).get('session_id')
   if (!sessionId) return hangUp(ws, CLOSE_POLICY, 'expected ?session_id=', clock)
   const { signal: stop, path: _, ...rest } = options
-  runSessionWith(ws, { ...rest, sessionId, token: request.headers.authorization }, { clock, stop }).then(
+  await runSessionWith(ws, { ...rest, sessionId, token: request.headers.authorization }, { clock, stop }).then(
     () => hangUp(ws, CLOSE_NORMAL, '', clock),
     (error: unknown) => {
       if (isA(error, SessionRejected)) {

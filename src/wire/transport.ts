@@ -64,8 +64,8 @@ const RESUME_AT = 4
 /** With more than this waiting in the socket, it takes nothing more. The limit of Python's client. */
 const WRITE_LIMIT = 32 * 1024
 
-/** The other side answered the upgrade with an HTTP status. */
-class RefusedUpgrade extends Error {
+/** The other side answered the upgrade with an HTTP status. @internal */
+export class RefusedUpgrade extends Error {
   readonly status: number
   constructor(status: number) {
     super(`the server answered with HTTP ${status}`)
@@ -73,11 +73,25 @@ class RefusedUpgrade extends Error {
   }
 }
 
-/** One open socket. A text message is kept as null. */
-class Link {
+/** An attempt to connect took too long. @internal */
+export class ConnectTimeout extends Error {
+  constructor() {
+    super('timed out')
+  }
+}
+
+/** How a connection ended. `failure` is what broke it, when `ws` said so. @internal */
+export interface LinkEnd {
+  readonly code: number
+  readonly reason: string
+  readonly failure: Error | null
+}
+
+/** One open socket. A text message is kept as null. @internal */
+export class Link {
   readonly inbox: (Uint8Array | null)[] = []
   /** Set once the socket has closed. */
-  closed: { readonly code: number; readonly reason: string } | null = null
+  closed: LinkEnd | null = null
   readonly gone: Promise<void>
 
   #ws: WebSocket
@@ -104,8 +118,8 @@ class Link {
   }
 
   /** The socket has closed. */
-  ended(code: number, reason: string): void {
-    this.closed = { code, reason }
+  ended(end: LinkEnd): void {
+    this.closed = end
     this.#sending?.(false)
     this.#resolveGone()
     this.wake()
@@ -175,6 +189,52 @@ export function bytesOf(data: Buffer | ArrayBuffer | Buffer[]): Uint8Array {
 function proxyOptions(url: string): { agent?: Agent } {
   const { HTTPS_PROXY, https_proxy } = process.env
   return (HTTPS_PROXY || https_proxy) && /^(wss|https):/i.test(url) ? { agent: new Agent({ proxyEnv: process.env }) } : {}
+}
+
+/** One attempt to connect. `stop` ends it, and `link` then rejects with that error. @internal */
+export function openLink(
+  url: string,
+  headers: Readonly<Record<string, string>>,
+  clock: Clock,
+  timeoutMs = 10_000,
+): { readonly link: Promise<Link>; readonly stop: (why: Error) => void } {
+  let stop = (_why: Error): void => {}
+  const opened = new Promise<Link>((resolve, reject) => {
+    const options = {
+      headers,
+      followRedirects: true,
+      perMessageDeflate: false,
+      maxPayload: MAX_MESSAGE_BYTES,
+      // For a peer that begins to close and never ends. The types of `ws` do not know it yet.
+      closeTimeout: CLOSE_TIMEOUT_MS,
+      ...proxyOptions(url),
+    }
+    const ws = new WebSocket(url, options)
+    const link = new Link(ws, clock)
+    // The first failure says why; `terminate` adds one of its own.
+    let failure: Error | null = null
+    stop = (why) => {
+      failure ??= why
+      ws.terminate()
+    }
+    const limit = clock.setTimer(() => stop(new ConnectTimeout()), timeoutMs)
+    ws.on('open', () => {
+      limit.cancel()
+      keepAlive(ws, clock)
+      resolve(link)
+    })
+    ws.on('unexpected-response', (_request, response) => stop(new RefusedUpgrade(response.statusCode ?? 0)))
+    // For the socket's whole life: an 'error' that nobody listens to ends the process.
+    ws.on('error', (error) => {
+      failure ??= error
+    })
+    ws.on('close', (code, reason) => {
+      limit.cancel()
+      link.ended({ code, reason: reason.toString(), failure })
+      reject(failure ?? new Error('the connection closed before it was open'))
+    })
+  })
+  return { link: opened, stop: (why) => stop(why) }
 }
 
 /** Connecting, connecting again and closing, for both wires. */
@@ -352,42 +412,9 @@ class Connector {
 
   /** One attempt. */
   #open(url: string, headers: Record<string, string>): Promise<Link> {
-    return new Promise((resolve, reject) => {
-      const options = {
-        headers,
-        followRedirects: true,
-        perMessageDeflate: false,
-        maxPayload: MAX_MESSAGE_BYTES,
-        // For a peer that begins to close and never ends. The types of `ws` do not know it yet.
-        closeTimeout: CLOSE_TIMEOUT_MS,
-        ...proxyOptions(url),
-      }
-      const ws = new WebSocket(url, options)
-      const link = new Link(ws, this.#clock)
-      // The first failure says why; `terminate` adds one of its own.
-      let failure: Error | null = null
-      const stop = (why: Error): void => {
-        failure ??= why
-        ws.terminate()
-      }
-      const limit = this.#clock.setTimer(() => stop(new Error('timed out')), this.#config.connectTimeoutMs ?? 10_000)
-      this.#interrupt = () => stop(new WireClosed('Wire was closed by caller'))
-      ws.on('open', () => {
-        limit.cancel()
-        keepAlive(ws, this.#clock)
-        resolve(link)
-      })
-      ws.on('unexpected-response', (_request, response) => stop(new RefusedUpgrade(response.statusCode ?? 0)))
-      // For the socket's whole life: an 'error' that nobody listens to ends the process.
-      ws.on('error', (error) => {
-        failure ??= error
-      })
-      ws.on('close', (code, reason) => {
-        limit.cancel()
-        link.ended(code, reason.toString())
-        reject(failure ?? new Error('the connection closed before it was open'))
-      })
-    })
+    const { link, stop } = openLink(url, headers, this.#clock, this.#config.connectTimeoutMs)
+    this.#interrupt = () => stop(new WireClosed('Wire was closed by caller'))
+    return link
   }
 
   /** Waits between two attempts, unless it is closed first. */
