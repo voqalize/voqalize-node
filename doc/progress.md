@@ -4,45 +4,53 @@ The lead agent's memory. Someone new must be able to continue from this file and
 
 ## Now
 
-**Phase 2, Stage and the ready-made brains.** Phases 0 and 1 are merged. The owner has given leave to merge to `main` in this repo without asking, when the
-phase's gate passes from a clean clone (run by the lead), separate verifiers have checked it and their serious findings are
-fixed, and CI is green. Phase 1 is merged before phase 2 starts. After phase 1 go straight on to phase 2; **after phase 2,
-stop**. No phase 3, no npm, no tag, no release.
+**Phases 0, 1 and 2 are merged. Stopped here: phase 3 has not started, and starts only when the owner says so.** Nothing is on npm, and there is
+no tag and no release.
 
-Still ask first about: a new difference from Python, weakening or removing a test or marking a new exception, and a new
-runtime dependency. A question that does not block goes under "Open for the owner" and is asked at the end of the phase.
+- Phase 1: PR 3, `cb94018`. Phase 2: PR 4, `d71213f`, one commit. All work branches are deleted.
+- Phase 2 passed the gate from clean clones (3,554 tests, the bench with 0 errors, no leak in the load test), and CI on the pull request and on
+  `main`. Separate verifiers checked the voice core, the tool results and Stage, and then the fixes. No serious finding is open.
 
-**State: 2026-12-31, continued on the owner's own computer.** Phase 1 is merged (PR 3, cb94018). Phase 2 is written and joined on `phase-2`.
-Three separate verifiers checked the voice repairs, the tool results and Stage, and the fixes after each round. Left to do, in this order:
+**The next step, before anything is released:** a test with the real Gemini and OpenAI services, and one real call. The owner gives the keys; never
+commit one.
 
-1. The gate from a clean clone, with the steps of `.github/workflows/`. One new branch from `main` with the final tree as **one commit**, pull
-   request, CI, merge.
-2. Compare `main` with `phase-2`, delete the work branches of phase 2 (ask first for `p0/*` and `p1/*`), send the owner the report, **stop**. No
-   phase 3, no npm, no tag.
+The owner's standing leave: merge to `main` in this repo without asking, when the gate passes from a clean clone (run by the lead), separate
+verifiers have checked the work and their serious findings are fixed, and CI is green. Still ask first about: a new difference from Python,
+weakening or removing a test or marking a new exception, and a new runtime dependency. A question that does not block goes under "Open for the
+owner" and is asked at the end of the phase.
 
-What the verifiers found in the last round, all fixed with tests: a report went to the wrong message when speech left in another order than it
-opened; a customer's start was given to a blocked answer; a cleaned or rewritten answer was lost beside a longer line; bytes as keys of a `Map`;
-a failing promise inside a tool's result ended the process; a page message of 1 MB in a union of many kinds blocked all calls for seconds; a
-page could name a class in an INFO line. The owner approved E4 and the counting of unfilled places (below).
+## Not verified
 
-The property test in `test/voice/timing.test.ts` asks for each rare case more than 100 times again. Its filter drops words more often, so the
-rarest case came more than 220 times in each of 8 seeds. It also checks which message each word is in.
+- The real Gemini and OpenAI services, the real Voqalize service, a live call with a real page, a token from the real signer.
+- Gemini's address: the JavaScript package uses `v1` unless told, Python uses `v1beta`. Whether `v1` takes every field is not known.
+- macOS, Windows, TLS, real proxies, load through `serve`.
+- Express, Fastify, Hono, and schema libraries other than zod.
 
-More limits, minor: a schema whose own shape makes very many places ("the n-th key from the end") is slow for a page message with many large
-numbers; only the customer's schema can open this. A promise in a
-part that a limit left out is not caught.
+## Known limits of phase 2
 
-For the report: a tool name that the model made up is logged at WARNING, as in Python. A second request in the same turn, after a tool, still shows
-words that a filter blocked, as in Python. A tool result with more than a million objects blocks other calls for 3 to 5 s. An endless one
-hangs, as in Python. Object fields that E2 leaves out lose their names. The real Gemini and OpenAI are tried after phase 2 is merged and
-before any release (owner): do not wait for keys. The old commits stay as they are.
+Voice. The limits of A1 are with its answer, below.
+- A second request in the same turn, after a tool, still shows words that a filter blocked, as in Python.
+- A blocked answer that shares words with the speech of the next one may be in a request that is made before the report comes, as in Python.
+- A few unusual filters around `respond` still lose an answer that was heard: 6 of 2,304 in one set of the verifiers, 10 of about 9,000 in another.
+  Python loses the same ones.
+- Some small changes in `src/voice/awaiting.ts` are noticed by no test, such as conditions in `answersFirst`. The verifiers compared that code
+  with Python on random conversations, with scripts that are not in this repo. `test/voice/timing.test.ts` asks for each rare case more than 100
+  times, and checks which message each word is in.
 
-An early version of `parity/stage/specs/app_lodges.json` held words of a development call. The work branches hold it in their history, so
-none of their commits may reach `main` or a pull request: make a new branch from `main` with the final tree as one commit.
+Tool results.
+- One with more than a million objects can block other calls for 3 to 5 s. One without an end hangs the process, as in Python.
+- Object fields that E2 leaves out lose their names. A promise in a part that a limit left out is not caught.
+- Dates count a few characters more for E4 on Gemini than on OpenAI. Bytes that a `toJSON` returns are a list of numbers.
+
+Stage and app events.
+- A schema whose own shape makes very many places ("the n-th key from the end") is slow for a page message with many large numbers. Only the
+  customer's schema can open this.
+
+Logs. A tool name that the model made up is logged at WARNING, as in Python.
 
 ## Open for the owner
 
-- Nothing. The old branch `claude/charming-shannon-l4wqls` in voqalize/voqalize may be deleted (yes on 2026-12-31).
+- Nothing.
 
 ## The answers for phase 2 (owner, 2026-12-31)
 
@@ -268,3 +276,8 @@ Node 26.15.1 (checksum verified), Go 1.27.5, uv with Python 3.12, 4 cores, 15 GB
   interruption. Shown: the old test fails when the peer takes more, the new one does not, and a queue that is not cleared, or only
   in part, fails it.
 - 2026-12-31. The owner's answers built in, each line of them broken on purpose.
+- 2026-12-31. Phase 2: the last two fixes joined, then three verifiers. They found, and it is fixed with tests: a report on the wrong message when
+  speech left in another order than it opened; a customer's start given to a blocked answer; a rewritten answer lost beside a line; bytes as keys of
+  a `Map`; a failing promise inside a tool's result that ended the process; a 1 MB page message in a union of many kinds that blocked all calls for
+  seconds; a page that could name a class in an INFO line. The owner approved E4, the counting of unfilled places (E2) and D7.
+- 2026-12-31. Phase 2 merged as `d71213f`. Work branches deleted.
