@@ -11,7 +11,7 @@ import { WireSerializer } from '../../src/wire/serializer.ts'
 import { Capability, ErrorCode, RTVIType } from '../../src/wire/vocabulary.ts'
 import { FakeClock } from '../../parity/runners/fake/clock.ts'
 import { advance, rest } from '../support/adapter.ts'
-import { playOut } from '../support/kit.ts'
+import { driverOf, playOut, type BrainUnderTest } from '../support/kit.ts'
 import { watch } from '../support/net.ts'
 import { captureLogs } from '../support/session.ts'
 
@@ -240,6 +240,22 @@ test('it interrupts as often as it is told, and says what it is told to have hea
   const none = await talking()
   expect((await none.play(none.driver.bargeIn('go', { interrupts: 0, heardPrefix: '' }))).heard).toBe('')
   expect(none.sent.slice(1)).toEqual(['Interruption 2', 'Finalize 1 ""'])
+})
+
+test('a brain that goes on and on is interrupted after twice the pause at the latest', async () => {
+  const peer = await talking()
+  void peer.driver.bargeIn('go')
+  await rest()
+  for (let at = 100; at < 300; at += 100) {
+    await advance(peer.clock, 100)
+    await peer.tells(chunk(1, 'c '))
+  }
+  await advance(peer.clock, 99)
+  expect(peer.sent).toHaveLength(1)
+  // The limit is over, and the next words are the last that it waits for.
+  await advance(peer.clock, 1)
+  await peer.tells(chunk(1, 'c '))
+  expect(peer.sent[1]).toBe('Interruption 2')
 })
 
 test('it can interrupt before any sound, whatever the brain does', async () => {
@@ -474,6 +490,16 @@ test('close tells of rubbish that nothing has told of, and closes all the same',
   await peer.tells(RUBBISH)
   await expect(peer.driver.close()).rejects.toMatchObject({ name: 'ConformanceError' })
   await expect(peer.driver.sendCancel()).rejects.toMatchObject({ name: 'ConnectionClosedOK' })
+})
+
+test('a context closes every call, also when the first one has something to tell', async () => {
+  const under: BrainUnderTest = { tap: (line) => ({ opened: () => line.toKit(RUBBISH) }) }
+  const { driver, context, play } = await driverOf(under)
+  const second = await play(context.connect())
+  await expect(context.close()).rejects.toThrow('no message of the wire')
+  await expect(driver.sendCancel()).rejects.toMatchObject({ name: 'ConnectionClosedOK' })
+  await expect(second.sendCancel()).rejects.toMatchObject({ name: 'ConnectionClosedOK' })
+  await context.close()
 })
 
 test('what came before rubbish and after it is recorded, and the end is seen', async () => {

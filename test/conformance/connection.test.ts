@@ -1,8 +1,9 @@
 /** How the kit reaches a brain: the URL, the token, and what it says of a connection that fails. Over real sockets. */
+import dns from 'node:dns'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import type { Duplex } from 'node:stream'
-import { expect, onTestFinished, test } from 'vitest'
+import { expect, onTestFinished, test, vi } from 'vitest'
 import { DirectConnection, generateKeypair, mintTokenAt, mintVoqalizeToken } from '../../src/conformance/connection.ts'
 import { ConnectionClosed } from '../../src/conformance/errors.ts'
 import { CATALOG } from '../../src/conformance/index.ts'
@@ -109,6 +110,8 @@ test('what came before the close is read, and then it says how it was closed', a
   await expect(connection.recvPayload()).rejects.toMatchObject(closed)
   await expect(connection.sendPayload(Buffer.from('x'))).rejects.toMatchObject(closed)
   expect(connection.closeCode).toBe(4001)
+  await connection.close() // too late to be the first
+  await expect(connection.recvPayload()).rejects.toMatchObject(closed)
 })
 
 test('without a connection it says so, and has nothing to close', async () => {
@@ -137,8 +140,13 @@ async function greetingAt(url: string, clock = new FakeClock()): Promise<string 
 test('nobody listens', async () => {
   const port = await freePort()
   expect(await greetingAt(`ws://127.0.0.1:${port}`)).toBe(`ConnectionError: cannot connect to the brain: connect ECONNREFUSED 127.0.0.1:${port}`)
-  // This name can have two addresses. Node then gives an error without a message, and one for each in a list.
-  expect(await greetingAt(`ws://localhost:${port}`)).toContain('connect ECONNREFUSED')
+  // A name with two addresses: Node gives an error without a message, with the error of each in a list.
+  const both = [{ address: '127.0.0.1', family: 4 }, { address: '127.0.0.2', family: 4 }]
+  const lookup = vi.spyOn(dns, 'lookup').mockImplementation(((_: string, __: object, done: (error: null, found: object[]) => void) => done(null, both)) as never)
+  onTestFinished(() => lookup.mockRestore())
+  expect(await greetingAt(`ws://two.example:${port}`)).toBe(
+    `ConnectionError: cannot connect to the brain: connect ECONNREFUSED 127.0.0.1:${port}, connect ECONNREFUSED 127.0.0.2:${port}`,
+  )
   expect(await greetingAt('nonsense')).toMatch(/^ConnectionError: cannot connect to the brain: ./)
 })
 
