@@ -30,6 +30,10 @@ test('the message says that it is a scale and not a time', () => {
   expect(() => checkConfig({ stt: { patience: 500 } })).toThrow(/scale, not a duration/)
 })
 
+test.each([5.5, 0.1, 9.999])('%d is no whole number, and refused before anything is sent', (patience) => {
+  expect(() => checkConfig({ stt: { patience } })).toThrow(new ConfigError(`stt.patience is ${patience}, and it must be a whole number from 0 to 10.`))
+})
+
 test('patience is no language, so it needs no other side', () => {
   checkConfig({ stt: { patience: 9 } })
 })

@@ -26,6 +26,7 @@ import {
 } from './frames.ts'
 import * as pb from './gen/voqalize/frames/frames_pb.ts'
 import { pyRepr } from '../internal/py-repr.ts'
+import { refusedInit } from '../internal/refused-init.ts'
 import { errorMessage, isA } from '../internal/safe-text.ts'
 import { readJson, writeJson } from './json.ts'
 import { Capability, ErrorCode, RTVIType } from './vocabulary.ts'
@@ -424,7 +425,9 @@ export class WireSerializer {
       return decode(body.value)
     } catch (error) {
       const name = body.case.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`)
-      throw new MalformedFrameError(`Decoder for '${name}' failed: ${because(error)}`)
+      const wrong = new MalformedFrameError(`Decoder for '${name}' failed: ${because(error)}`)
+      // In a start, `init` is all that can be wrong here.
+      throw body.case === 'sessionStart' ? refusedInit(wrong) : wrong
     }
   }
 }

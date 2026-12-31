@@ -2,6 +2,7 @@ import type { Clock } from '../internal/clock.ts'
 import { runInCall, type CallContext } from '../internal/context.ts'
 import { log } from '../internal/logger.ts'
 import { handled, isStrayPromise, refusePromises } from '../internal/promises.ts'
+import { isRefusedInit } from '../internal/refused-init.ts'
 import { SessionRunner, type SessionFactory } from '../internal/runner.ts'
 import { systemClock } from '../internal/system-clock.ts'
 import { PermanentClose, WireClosed } from '../wire/errors.ts'
@@ -160,6 +161,8 @@ class CortexAgent {
       try {
         frame = this.#serializer.deserializeMessage(payload)
       } catch (error) {
+        const name = nameOf(id)
+        if (isRefusedInit(error) && (this.#sessions.get(name) ?? this.#openSession(name, id)).runner.refuse(error)) continue
         log.error('cortex: malformed payload, skipping', error)
         continue
       }
@@ -186,6 +189,7 @@ class CortexAgent {
       runInCall(context, () => log.error('cortex: the session failed; closing it', error))
       this.#sessions.delete(name)
       entry.dropped = true
+      runner.disconnected()
       const left = runner.cancel().then(() => {
         runner.release()
         this.#leaving.delete(left)
@@ -284,6 +288,7 @@ class CortexAgent {
     this.#sessions.clear()
     return entries.map((entry) => {
       entry.dropped = true
+      entry.runner.disconnected()
       return entry.runner.cancel().then(() => entry.runner.release())
     })
   }

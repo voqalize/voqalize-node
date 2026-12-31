@@ -41,6 +41,9 @@ export interface EventDefinition<Name extends string = string, Payload = unknown
  * longer one would arrive as the id of something else. An event with one is dropped, also where the
  * schema takes anything (`z.unknown()`) or text as well (`string | number`). Only a field for decimals
  * (`z.number()`) takes one, and rounds it. NaN and the infinities are dropped wherever the field has a type.
+ *
+ * An event that is sent in the same instant as the caller hangs up may not arrive. Send what must not be
+ * lost to your own server.
  */
 export function defineEvent<const Name extends string, Input, Output>(
   name: Name,

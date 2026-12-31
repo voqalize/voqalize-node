@@ -369,7 +369,7 @@ test('every order of turns, interruptions, cancels and the end keeps the rules',
       check(await play(s, p))
       await rest()
       expect(strays).toEqual([])
-      const known = /^brain: (turn \d+ (failed|stopped)|the cleanup of turn)|session s: ending|cancel_speech|the session closes while|still runs 2 s/
+      const known = /^brain: (turn \d+ (failed|stopped)|the cleanup of turn)|session s: ending|cancel_speech|the session closes while|still runs 2 s|^session: an app message of type 'client-message' was dropped: the call is ending$/
       expect(logs.lines.filter((l) => l.level !== 'DEBUG' && !known.test(l.message)).map((l) => l.message)).toEqual([])
     }),
     { numRuns: env('FC_RUNS') ?? 300, ...(seed !== undefined && { seed }), ...(path !== undefined && { path }) },

@@ -18,7 +18,7 @@ import { bindSession } from './brain-session.ts'
 import type { Clock } from './clock.ts'
 import { runInCall, type CallContext } from './context.ts'
 import { log } from './logger.ts'
-import type { Emitter, SessionAdapter } from './runner.ts'
+import { warnDroppedEvent, type Emitter, type SessionAdapter } from './runner.ts'
 import { errorMessage } from './safe-text.ts'
 import { SessionCore } from './session-core.ts'
 import { SurrogateHold } from './text.ts'
@@ -35,12 +35,14 @@ export class BrainAdapter implements SessionAdapter {
   readonly #context: CallContext
   readonly #clock: Clock
   #session: SessionCore | null = null
+  /** The connection is gone. */
+  #unreachable = false
   /** Turns that an interruption can still cut, with the promise of the end of those that started. */
   #turns = new Map<TurnRun, Promise<void> | null>()
   /** The last turn that is over because the caller interrupted. */
   #watermark = 0
   /** Turns, the greeting and app messages that wait for the feeder to rest. See `#startSoon`. */
-  #starts = new Set<{ readonly name: string; readonly start: () => void }>()
+  #starts = new Set<{ readonly name: string; readonly start: () => void; readonly event: string | null }>()
   /** Callbacks that run now, by the name to log when one is stuck. */
   #running = new Map<Promise<unknown>, string>()
   /** What went on the wire for each speech whose Finalize has not come. */
@@ -94,7 +96,7 @@ export class BrainAdapter implements SessionAdapter {
         return
       }
       case 'RTVIFrame':
-        this.#startSoon('an app message', () => this.#deliverRtvi(session, frame))
+        this.#startSoon('an app message', () => this.#deliverRtvi(session, frame), frame.type)
         return
       case 'ErrorFrame': {
         const error = { code: frame.code, message: frame.message, fatal: frame.fatal }
@@ -107,6 +109,11 @@ export class BrainAdapter implements SessionAdapter {
 
   settleResponse(frame: ResponseFrame): void {
     this.#session?.settleResponse(frame)
+  }
+
+  disconnected(): void {
+    this.#unreachable = true
+    this.#session?.disconnected()
   }
 
   close(): Promise<void> {
@@ -125,6 +132,7 @@ export class BrainAdapter implements SessionAdapter {
       start: frame, agentId: this.#context.agentId, emitter: this.#emitter, clock: this.#clock,
     })
     this.#session = session
+    if (this.#unreachable) session.disconnected()
     bindSession(this.#brain, session)
     const turnId = Number(frame.turnId)
     session.beganTurn(turnId)
@@ -278,9 +286,11 @@ export class BrainAdapter implements SessionAdapter {
    *
    * Each in a `setImmediate` of its own: Node empties the queue of promises between two of them. So of
    * two turns that start together, the first says all it can without waiting before the second begins.
+   *
+   * `event` is the type of an app's message: one that the end of the call drops is worth a warning.
    */
-  #startSoon(name: string, start: () => void): void {
-    const waiting = { name, start }
+  #startSoon(name: string, start: () => void, event: string | null = null): void {
+    const waiting = { name, start, event }
     this.#starts.add(waiting)
     setImmediate(() => {
       if (!this.#starts.delete(waiting)) return
@@ -317,7 +327,10 @@ export class BrainAdapter implements SessionAdapter {
   // ─── The end ──────────────────────────────────────────────────────────────
 
   async #close(): Promise<void> {
-    for (const { name } of this.#starts) log.debug(`brain: ${name} was not started: the session closes`)
+    for (const { name, event } of this.#starts) {
+      if (event !== null) warnDroppedEvent(event)
+      else log.debug(`brain: ${name} was not started: the session closes`)
+    }
     this.#starts.clear()
     const turns = [...this.#turns.keys()]
     this.#turns.clear()

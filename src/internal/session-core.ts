@@ -24,6 +24,7 @@ import { currentCall } from './context.ts'
 import { idForLog } from './log-text.ts'
 import { log } from './logger.ts'
 import { pyRepr } from './py-repr.ts'
+import { refusedInit } from './refused-init.ts'
 import { attempt, isAbortError, UNPRINTABLE } from './safe-text.ts'
 import type { Emitter } from './runner.ts'
 import { abortError, raceAbort } from './turn.ts'
@@ -44,13 +45,14 @@ const RTVI_TO_APP: readonly RTVIType[] = [
 
 /**
  * What the app passed, as an object of the session's own. Python throws for the same values, so a
- * session never starts on them. An empty text is an empty object there too. A list is refused here,
+ * session never starts on them; Node also closes the call. An empty text is an empty object there too. A list is refused here,
  * also an empty one or a list of pairs, which Python's `dict()` takes by accident.
  */
 function initOf(init: unknown): Record<string, unknown> {
   if (init === '') return {}
   if (typeof init !== 'object' || init === null || Array.isArray(init)) {
-    throw new TypeError(`a session's init must be a JSON object, not ${init === null ? 'null' : Array.isArray(init) ? 'an array' : `a ${typeof init}`}`)
+    const kind = init === null ? 'null' : Array.isArray(init) ? 'an array' : `a ${typeof init}`
+    throw refusedInit(new TypeError(`a session's init must be a JSON object, not ${kind}`))
   }
   return { ...init }
 }
@@ -78,6 +80,10 @@ export class SessionCore implements Session {
   readonly #emitter: Emitter
   readonly #clock: Clock
   #ended = false
+  /** The session closes: `discardPending` ran. */
+  #closing = false
+  /** No answer can arrive any more. */
+  #unreachable = false
   #speechSeq = 0
   #requestSeq = 0
   /** Speech that began and has no Finalize yet. */
@@ -162,6 +168,7 @@ export class SessionCore implements Session {
     if (!this.canRedial && config.redial?.enabled) throw new Unsupported('configure', Capability.REDIAL)
     if (!this.canLate && config.late != null) throw new Unsupported('configure', Capability.LATE)
     if (signal?.aborted) throw abortError('configure: aborted before it was sent', signal.reason)
+    if (this.#unreachable) throw abortError('configure: the connection of this call is closed, so no answer can come')
 
     const requestId = BigInt(++this.#requestSeq)
     const answer = deferred<ResponseFrame>()
@@ -204,6 +211,7 @@ export class SessionCore implements Session {
       )
     }
     if (signal?.aborted) throw abortError('cancel_speech: aborted before it was sent', signal.reason)
+    if (this.#unreachable) throw abortError('cancel_speech: the connection of this call is closed, so no answer can come')
 
     // Shared by everyone who waits for this speech; each has a time limit of its own.
     let final = this.#finals.get(speechId)
@@ -341,12 +349,23 @@ export class SessionCore implements Session {
 
   /**
    * The session closes: every wait rejects with an `AbortError`. One that begins later, in `onSessionEnd`, has its
-   * own time limit, as in Python.
+   * own time limit, as in Python, unless the connection is gone.
    */
   discardPending(): void {
+    this.#closing = true
     for (const wait of [...this.#answers.values(), ...this.#finals.values()]) wait.reject(closedError())
     this.#answers.clear()
     this.#finals.clear()
+  }
+
+  /**
+   * The connection is gone. A request that begins from now on fails at once, where Python waits for its
+   * time limit. Those that wait already fail when the session closes, after its turns were cut, or now
+   * when it closes already.
+   */
+  disconnected(): void {
+    this.#unreachable = true
+    if (this.#closing) this.discardPending()
   }
 }
 

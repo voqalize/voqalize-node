@@ -11,7 +11,7 @@ import { FLUSH_TIMEOUT_MS, hostSession, runSession, runSessionWith, STALL_TIMEOU
 import { DEFAULT_PRIORITY_MAX } from '../../src/internal/lanes.ts'
 import { SessionRunner } from '../../src/internal/runner.ts'
 import {
-  CancelFrame, EndFrame, FinalizeFrame, InterruptionFrame, RTVIFrame, SessionStartFrame, UserMessageFrame, type Frame,
+  CancelFrame, EndFrame, FinalizeFrame, InterruptionFrame, ResponseFrame, RTVIFrame, SessionStartFrame, UserMessageFrame, type Frame,
 } from '../../src/wire/frames.ts'
 import { WireSerializer } from '../../src/wire/serializer.ts'
 import { captureLogs } from '../support/session.ts'
@@ -75,6 +75,24 @@ test('a socket that closes ends the session, after onSessionEnd, and nothing is 
   await quiet(12)
   expect([over.state, brain.calls.at(-1)]).toEqual(['resolved', 'end done'])
   expectNothingLeft(socket, clock)
+})
+
+test('a request of onSessionEnd fails at once when the socket is closed, and is sent when it is open', async () => {
+  for (const [open, want] of [[false, 'AbortError'], [true, 'answered']] as const) {
+    const { socket, brain, clock, over, frames, send } = run()
+    let seen = ''
+    brain.onEnd = (session) => session.configure({}).then(() => void (seen = 'answered'), (error: Error) => void (seen = error.name))
+    await send(start())
+    if (open) {
+      await send(new EndFrame())
+      await send(new ResponseFrame({ requestId: 1n, accepted: true }))
+    } else socket.drop()
+    await quiet(12)
+    expect([seen, over.state, frames().map((f) => f.frame)]).toEqual([want, 'resolved', open ? ['ConfigureFrame'] : []])
+    if (open) socket.drop()
+    await quiet(3)
+    expectNothingLeft(socket, clock)
+  }
 })
 
 test.each([['EndFrame', new EndFrame()], ['CancelFrame', new CancelFrame()]])(

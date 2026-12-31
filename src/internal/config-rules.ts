@@ -74,6 +74,10 @@ export function checkConfig(config: Config): void {
           `${PATIENCE_MAX} waits longest. Unset takes the deployment's calibration, which is 7.`,
       )
     }
+    // The wire has no fractions. Python finds out only when it sends, and `configure` then waits for nothing.
+    if (!Number.isInteger(patience)) {
+      throw new ConfigError(`stt.patience is ${patience}, and it must be a whole number from ${PATIENCE_MIN} to ${PATIENCE_MAX}.`)
+    }
   }
   // Checked here because rounding would make true into 1.
   for (const [where, ms] of [['idle.timeoutMs', config.idle?.timeoutMs], ['late.afterMs', config.late?.afterMs]] as const) {

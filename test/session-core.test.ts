@@ -78,6 +78,12 @@ test('what is refused here is never sent, and is a rejection, not a throw', asyn
   session.discardPending()
 })
 
+test('a patience that is no whole number fails at once, where Python waits 10 s for an answer that cannot come', async () => {
+  const { session, sent, clock } = openSession()
+  expect(await failure(session.configure({ stt: { patience: 5.5 } }))).toMatchObject({ name: 'ConfigError', message: expect.stringContaining('whole number') })
+  expect([sent, clock.nextDue()]).toEqual([[], null])
+})
+
 test('a change to the settings after the call does not reach the wire, and times are whole', () => {
   const { session, sent } = openSession()
   const config = { stt: { languages: ['hi'] }, tts: { language: 'hi' }, idle: { timeoutMs: 1000.4 }, late: { afterMs: 5000.6 } }

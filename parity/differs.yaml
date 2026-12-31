@@ -55,8 +55,10 @@ frames:
   app_events_lax_numbers: {reason: "the schema is followed strictly: \"2\" is not 2"}
   app_events_parse: {reason: "the deprecated client-message form of an app event is not read"}
   app_events_whole_float: {reason: "JavaScript cannot tell 2.0 from 2: equal in value"}
-  init_empty_list: {reason: "every list is refused as init; Python's dict() takes an empty one by accident"}
-  init_list_of_pairs: {reason: "every list is refused as init; Python's dict() takes a list of pairs by accident"}
+  init_empty_list: {reason: "every list is refused as init; Python's dict() takes an empty one by accident. A refused init closes the call at once and says why"}
+  init_list_of_pairs: {reason: "every list is refused as init; Python's dict() takes a list of pairs by accident. A refused init closes the call at once and says why"}
+  init_list_refused: {reason: "a refused init closes the call at once and says why; Python leaves it open and silent"}
+  init_number_refused: {reason: "a refused init closes the call at once and says why; Python leaves it open and silent"}
   interruption_queued_speech: {reason: "on an interruption, queued text of the turns it cut is thrown away. It still counts as generated"}
   lane_outbound_drop_speech: {reason: "text that a full queue dropped does not count as generated (issue 307)"}
   session_start_fields: {reason: "a JavaScript number rounds whole numbers beyond 2^53; initJson keeps the exact text"}

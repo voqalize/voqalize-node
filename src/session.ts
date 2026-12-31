@@ -62,7 +62,8 @@ export interface Session {
   /**
    * Changes the call's settings. Resolves when Voqalize has accepted them. Rejects with
    * `ConfigError` when they cannot be right, `Unsupported` when this Voqalize is too old for them,
-   * `RequestRejected` when it refuses them, and `TimeoutError` when it does not answer.
+   * `RequestRejected` when it refuses them, `TimeoutError` when it does not answer, and an
+   * `AbortError` when the call has ended.
    *
    * With a `signal`, an abort stops the waiting; the change may still happen.
    */
@@ -74,7 +75,8 @@ export interface Session {
    * a new piece of speech in it; what you still yield for the old one is dropped.
    *
    * Rejects with `Unsupported` when `canCancelSpeech` is false, with a `RangeError` for an id this
-   * call never had, and with `TimeoutError` when Voqalize does not answer. Do not wait for another
+   * call never had, with `TimeoutError` when Voqalize does not answer, and with an `AbortError` when
+   * the call has ended. Do not wait for another
    * piece of speech inside `onFinalize` or `onError`: the answer comes after them.
    */
   cancelSpeech(

@@ -1,6 +1,7 @@
 /** The rules of the adapter that Python's tests do not name: order, cuts, what counts as said, the end. */
 import { create, toBinary } from '@bufbuild/protobuf'
-import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { BrainAdapter } from '../../src/internal/brain-adapter.ts'
 import { Brain, SpeechChunk, SpeechEnd, SpeechStart, type Finalize, type Session, type Turn, type UserMessage } from '../../src/index.ts'
 import { CLOSE_TIMEOUT_MS, STUCK_TURN_MS } from '../../src/internal/brain-adapter.ts'
 import { currentCall } from '../../src/internal/context.ts'
@@ -9,7 +10,7 @@ import {
 } from '../../src/wire/frames.ts'
 import { EnvelopeSchema } from '../../src/wire/gen/voqalize/frames/frames_pb.ts'
 import { WireSerializer } from '../../src/wire/serializer.ts'
-import { RTVIType } from '../../src/wire/vocabulary.ts'
+import { ErrorCode, RTVIType } from '../../src/wire/vocabulary.ts'
 import { names, ofKind, openAdapter, openCall, rest, startFrame, started, textOf } from '../support/adapter.ts'
 import { captureLogs } from '../support/session.ts'
 
@@ -309,17 +310,33 @@ describe('speech in the wrong place', () => {
 })
 
 describe('what waits when the session closes', () => {
-  test.each([['End', () => new EndFrame()], ['Cancel', () => new CancelFrame()]])('is told at DEBUG without its content: %s', async (_, last) => {
+  // Python drops the first of them without a word, and delivers the later ones for a moment.
+  test.each([['End', () => new EndFrame()], ['Cancel', () => new CancelFrame()]])('is told without its content, an app message at WARNING: %s', async (_, last) => {
     const brain = new Scripted()
     const { receive } = await call(brain)
-    await receive(message(2, 'PRIVATE'), rtvi('PRIVATE'), last())
+    const event = new RTVIFrame({ type: RTVIType.UI_EVENT, data: { event: 'PRIVATE', payload: 'PRIVATE' }, id: 'PRIVATE' })
+    await receive(message(2, 'PRIVATE'), event, last())
     expect(brain.seen).toEqual(['session end'])
-    const lines = logs.lines.filter((l) => l.message.includes('the session closes'))
-    expect(lines.map((l) => [l.level, l.message, l.call?.sessionId])).toEqual(
-      (_ === 'End' // a Cancel overtakes them in the queue, an End comes behind
-        ? ['brain: turn 2 was not started: the session closes', 'brain: an app message was not started: the session closes']
-        : ['session: a UserMessageFrame was not handled: the session closes', 'session: a RTVIFrame was not handled: the session closes']
-      ).map((text) => ['DEBUG', text, 's']))
+    const lines = logs.lines.filter((l) => /the session closes|the call is ending/.test(l.message))
+    expect(lines.map((l) => [l.level, l.message, l.call?.sessionId])).toEqual([
+      // A Cancel overtakes them in the queue, an End comes behind.
+      ['DEBUG', _ === 'End' ? 'brain: turn 2 was not started: the session closes' : 'session: a UserMessageFrame was not handled: the session closes', 's'],
+      ['WARNING', "session: an app message of type 'ui-event' was dropped: the call is ending", 's'],
+    ])
+    expect(JSON.stringify(logs.lines)).not.toContain('PRIVATE')
+  })
+
+  test('an app message that comes while the session closes is told too, once', async () => {
+    const brain = new Scripted()
+    const gate = Promise.withResolvers<void>()
+    brain.onSessionEnd = () => gate.promise
+    const { receive } = await call(brain)
+    await receive(new EndFrame())
+    await receive(rtvi('late'), message(2))
+    gate.resolve()
+    await rest()
+    expect(brain.seen).toEqual([])
+    expect(logged('WARNING')).toEqual(["session: an app message of type 'client-message' was dropped: the call is ending"])
   })
 })
 
@@ -419,6 +436,104 @@ describe('a request of onSessionEnd, after an End', () => {
   })
 })
 
+describe('a request when the connection is gone', () => {
+  const asks = (session: Session) => [session.configure({}), session.cancelSpeech(1)]
+  const fails = (waits: Promise<unknown>[]) => {
+    const seen: string[] = []
+    for (const wait of waits) wait.catch((e: Error) => void seen.push(`${e.name}: ${e.message}`))
+    return seen
+  }
+
+  test('fails at once in onSessionEnd, and is not sent', async () => {
+    const brain = new Scripted(() => generator(...line('a')))
+    let seen: string[] = []
+    brain.onSessionEnd = async (session) => {
+      const waits = asks(session)
+      seen = fails(waits)
+      await Promise.allSettled(waits)
+    }
+    const { runner, receive, frames, clock } = await call(brain)
+    await receive(message(2))
+    runner.disconnected()
+    await runner.cancel()
+    expect(seen).toEqual(['configure', 'cancel_speech'].map((op) => `AbortError: ${op}: the connection of this call is closed, so no answer can come`))
+    expect(names(frames)).toEqual(['SpeechStartFrame', 'SpeechChunkFrame', 'SpeechEndFrame'])
+    expect(clock.nextDue()).toBeNull()
+    expect(logged('WARNING')).toEqual([])
+  })
+
+  test('one that waits in onSessionEnd fails when the connection goes', async () => {
+    const brain = new Scripted(() => generator(...line('a')))
+    let seen: string[] = []
+    brain.onSessionEnd = async (session) => {
+      const waits = asks(session)
+      seen = fails(waits)
+      await Promise.allSettled(waits)
+    }
+    const { runner, receive, closed, clock } = await call(brain)
+    await receive(message(2))
+    await receive(new EndFrame())
+    expect([seen, closed.length]).toEqual([[], 0])
+    runner.disconnected()
+    await rest()
+    expect([seen, closed.length]).toEqual([Array(2).fill('AbortError: the session has ended'), 1])
+    expect(clock.nextDue()).toBeNull()
+  })
+
+  test('a turn that waits hears of it once it is cut, not before', async () => {
+    const seen: unknown[] = []
+    const { runner, receive } = await call(new Scripted(async (_msg, turn, session) => {
+      await session.configure({}).catch((e: Error) => seen.push(e.name, turn.signal.aborted))
+    }))
+    await receive(message(2))
+    runner.disconnected()
+    await rest()
+    expect(seen).toEqual([])
+    await runner.cancel()
+    expect(seen).toEqual(['AbortError', true])
+  })
+
+  test('also when it went before the call had begun', async () => {
+    const brain = new Scripted()
+    let seen = ''
+    brain.onSessionEnd = (session) => session.configure({}).catch((e: Error) => void (seen = e.name))
+    const { runner, clock } = openCall(brain)
+    runner.enqueueInbound(startFrame())
+    runner.disconnected()
+    await rest()
+    await runner.cancel()
+    expect([seen, clock.nextDue()]).toEqual(['AbortError', null])
+  })
+
+  test('a speech that is finalized already is still answered', async () => {
+    const brain = new Scripted(() => generator(...line('a')))
+    let heard = ''
+    brain.onSessionEnd = async (session) => void (heard = (await session.cancelSpeech(1)).heard)
+    const { runner, receive } = await call(brain)
+    await receive(message(2))
+    await receive(finalize(1, 'a'))
+    runner.disconnected()
+    await runner.cancel()
+    expect(heard).toBe('a')
+  })
+
+  test('and after the call, on a session that somebody kept', async () => {
+    const { runner, receive } = await call(new Scripted())
+    const session = await new Promise<Session>((resolve) => {
+      const brain = new Scripted()
+      brain.onSessionStart = resolve
+      void call(brain).then(async (open) => { await open.runner.cancel(); open.runner.release() })
+    })
+    await receive(new EndFrame())
+    await runner.cancel()
+    await rest()
+    const waits = asks(session)
+    const seen = fails([waits[0]!])
+    await Promise.allSettled(waits)
+    expect(seen).toEqual(['AbortError: configure: the connection of this call is closed, so no answer can come'])
+  })
+})
+
 describe('what the brain is told', () => {
   test('an error of Voqalize', async () => {
     const brain = new Scripted()
@@ -512,7 +627,17 @@ describe('an error in the brain', () => {
     [null, 'null'], [5, 'a number'], ['text', 'a string'], [true, 'a boolean'], [[], 'an array'], [[['a', 1]], 'an array'],
   ])('init %j is refused, in words', async (init, kind) => {
     await openCall(new Scripted()).receive(startFrame({ init: init as never }))
-    expect(logs.lines).toMatchObject([{ level: 'ERROR', error: { message: `a session's init must be a JSON object, not ${kind}` } }])
+    const lines = logs.lines.filter((l) => l.level !== 'DEBUG')
+    expect(lines).toMatchObject([{ level: 'ERROR', message: `session: the call is refused: a session's init must be a JSON object, not ${kind}` }])
+  })
+
+  test('another error at the start is no bad init: it is logged, and the call is left as it is', async () => {
+    const open = openCall(new Scripted())
+    vi.spyOn(BrainAdapter.prototype, 'handleFrame').mockRejectedValueOnce(new Error('a bug'))
+    await open.receive(startFrame())
+    expect([open.frames, open.closed.length]).toEqual([[], 0])
+    expect(logged()).toEqual(['session: adapter.handleFrame failed for SessionStartFrame'])
+    vi.restoreAllMocks()
   })
 
   test('an empty init is an empty object', async () => {
@@ -521,12 +646,16 @@ describe('an error in the brain', () => {
     expect(brain.session.init).toEqual({})
   })
 
-  test('an init that is no object: nothing runs and nothing is sent, not even at the end', async () => {
+  test('an init that is no object: the call is closed at once, and nothing of the brain runs', async () => {
     const brain = new Scripted()
     const open = openCall(brain)
     await open.receive(startFrame({ init: [1] }), message(2), rtvi('r'), finalize(1), new ResponseFrame(), new EndFrame())
-    expect([brain.seen, open.frames, open.closed.length]).toEqual([[], [], 1])
-    expect(logged()).toEqual(['session: adapter.handleFrame failed for SessionStartFrame'])
+    expect([brain.seen, open.closed.length]).toEqual([[], 1])
+    expect(open.frames).toEqual([
+      new ErrorFrame({ code: ErrorCode.PROTOCOL, message: "a session's init must be a JSON object, not an array", fatal: true }),
+      new EndFrame(),
+    ])
+    expect(logged()).toEqual(["session: the call is refused: a session's init must be a JSON object, not an array"])
   })
 })
 

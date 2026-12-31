@@ -167,12 +167,14 @@ the ids, and in phase 2 `VoiceCore` the turn's signal. The adapter sets it, neve
 | `settleUnit(fin)` | a `FinalizeFrame` came, before `onFinalize`: that callback may cancel the same speech |
 | `settleResponse(frame)` | through the adapter. An answer that nobody waits for is ignored |
 | `discardPending()` | the session closes: every wait rejects with an `AbortError` |
+| `disconnected()` | the connection is gone: a request from now on fails at once, and one that waits fails when the session closes |
 
 **An `init` that is not an object.** Run on 0.18.0 with `[1]`, `null`, `5`, `"x"` and `true`: `dict(init)` raises in the
 adapter, the runner logs `adapter.handle_frame failed` at ERROR and goes on. There is no session: no callback of the brain
 ever runs, `onSessionEnd` neither, and every later frame but a closing one is ignored. The peer is sent nothing, no error
-and no end; the socket stays open until the peer closes it, and `run_session` then returns without an error. Node does the
-same: `new SessionCore()` throws, `BrainAdapter.handleFrame` rejects, `SessionRunner` logs it and goes on. `""` is an empty
+and no end; the socket stays open until the peer closes it, and `run_session` then returns without an error. **Node closes the
+call at once** (the owner's decision): the error is marked by `refusedInit()`, `SessionRunner` logs why, sends a fatal `ErrorFrame`
+and an `EndFrame`, and closes as after an `EndFrame`. The same for an `init` that the codec cannot read. `""` is an empty
 object, as in Python. **Every list is refused**, also `[]` and `[["a", 1]]`, which Python's `dict()` takes by accident (the
 owner's decision 3). Turns adds frames cases: one that both refuse, and one for the lists, pinned.
 

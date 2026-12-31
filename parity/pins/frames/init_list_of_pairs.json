@@ -1,11 +1,23 @@
 {
   "name": "init_list_of_pairs",
   "steps": [
-    {},
-    {},
     {
+      "frames": [
+        {
+          "error": {
+            "code": "ERROR_CODE_PROTOCOL",
+            "message": "a session's init must be a JSON object, not an array",
+            "fatal": true
+          }
+        },
+        {
+          "end": {}
+        }
+      ],
       "returned": true
-    }
+    },
+    {},
+    {}
   ],
   "ended": "ok"
 }

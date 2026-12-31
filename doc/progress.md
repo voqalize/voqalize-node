@@ -12,33 +12,12 @@ stop**. No phase 3, no npm, no tag, no release.
 Still ask first about: a new difference from Python, weakening or removing a test or marking a new exception, and a new
 runtime dependency. A question that does not block goes under "Open for the owner" and is asked at the end of the phase.
 
-**State:** built, joined, verified; the gate passed from a clean clone of 8c1f433. The merge waits for the owner's answer to the two
-questions marked "Holds the merge". Then: record the answers under Decisions, send the phase 1 report, start phase 2.
+**State:** phase 1 is built, joined and verified, and the owner has answered every question. After the merge: the phase 1 report, then
+phase 2 (`doc/phase2-seams.md`).
 
 ## Open for the owner
 
-- `configure` or `cancelSpeech` called inside `onSessionEnd` when the socket is already closed: no answer can come. Python waits until
-  its limit runs out; Node does the same. Should it fail at once instead? Not blocking. (After an `End` with the socket still
-  open an answer can come, and both take it.)
-- `stt.patience: 5.5`: the check accepts it, but the wire holds whole numbers, so `configure` fails only after 10 s, as in Python.
-  Refuse it at once with a `ConfigError`? Not blocking; Node does as Python for now.
-- One shape used by an action and an event, with a field that may be left out but not be null: `voqalize types` stops with an
-  error that says how to fix the schema. Python has no such case. Keep the error? Not blocking.
-
-- A call for another agent is refused, and the log line names that agent's id, as Python's does. It shows a wrong setting at once.
-  Keep it, or leave the id out, as for the refused inputs? Not blocking.
-- A refused `init`: the brain never starts and the socket stays open and silent until Voqalize closes it, as in Python. Close it at
-  once instead? Not blocking.
-- **Holds the merge of phase 1.** What waits when a call ends: app events and user messages that wait for a slow `onSessionStart`
-  or `greet` (or arrive in the same instant as the end). Node drops them all, with a DEBUG line. Python drops the first and
-  delivers the later ones until their first real wait, an accident of asyncio's order. Recommended: accept.
-- **Holds the merge of phase 1.** Order inside one instant: two turns woken by the same event may take turns in another order, and
-  an interruption in the same burst as an answer cuts it a moment sooner. 40 of 9,000 random sessions. Recommended: accept.
-- **Before phase 2.** `pyRepr` and characters newer than Unicode 15.0 (10,615 of them, such as the newest emoji and rare scripts):
-  Node prints them, Python 3.12 writes an escape such as `\U0001fae9`. Python versions differ among themselves in the same way. It can
-  reach text the model reads. Recommended: accept.
-- For information, a fault that Node shares with Python: a brain takes back a piece of speech, then begins another without ending
-  the first. When Voqalize never answers the cancel, the first never gets its end. Found by the timing checks. Not blocking.
+Nothing.
 
 ## The gate of each phase
 
@@ -85,6 +64,23 @@ questions marked "Holds the merge". Then: record the answers under Decisions, se
   bad token or key refuses only that call. Each refusal logs a clear reason and the field's name, never the value. For a whole
   number above 2^53 the message says to send long ids as text, and so do the docs of app events. Each input has a bench case or
   a unit test. **Text the model reads stays Python's, except where JavaScript cannot tell 2.0 from 2** (phase 2).
+
+- 2026-12-31, owner. **Three more approved differences**, where Python's result is an accident of asyncio's order or of its Unicode table:
+  1. What waits when a call ends is dropped, all of it. Python drops the first and starts the later ones for a moment. A dropped app
+     message is logged at WARNING with its type only, never its data; other messages at DEBUG. The docs say that an event sent in
+     the same instant as the hang-up may not arrive.
+  2. Inside one instant, two turns woken by the same event may take turns in another order, and an interruption in the same burst
+     as an answer cuts it a moment sooner (40 of 9,000 random sessions).
+  3. `pyRepr` writes characters newer than Unicode 15.0 as they are; Python 3.12 writes an escape such as `\U0001fae9`. It may reach
+     text that the model reads.
+- 2026-12-31, owner. **Answers to the smaller questions.** The first three differ from Python, each with a test:
+  1. `configure` and `cancelSpeech` fail at once with an `AbortError` when the connection is closed, also inside `onSessionEnd`. One
+     that waits there fails when the connection goes. The same after the call, on a session that somebody kept.
+  2. `stt.patience` that is no whole number is a `ConfigError` at once.
+  3. A call whose `init` cannot be used (no object, no JSON, too deep) is closed at once: an ERROR line and a fatal error to Voqalize
+     say why, without the value. A bad second start does nothing to a call that runs.
+  4. `voqalize types` keeps its error for a shape shared by an action and an event with a field that may be left out but not be null.
+  5. The log line of a call for another agent keeps that agent's id, as Python's does.
 
 - 2026-12-30, lead. `attach` pings every accepted socket (20 s, 20 s timeout), or an idle call whose peer vanished would stay for
   ever. A Python brain gets this from the server it runs under. `runSession` on a customer's own socket does not ping, as in
@@ -164,3 +160,4 @@ Node 26.15.1 (checksum verified), Go 1.27.5, uv with Python 3.12, 4 cores, 15 GB
   be as small as ours, and CI's took more. It now measures the rule itself: nothing of a cut turn goes to the socket after the
   interruption. Shown: the old test fails when the peer takes more, the new one does not, and a queue that is not cleared, or only
   in part, fails it.
+- 2026-12-31. The owner's answers built in, each line of them broken on purpose.

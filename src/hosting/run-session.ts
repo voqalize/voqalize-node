@@ -7,6 +7,7 @@ import { cutId, idForLog } from '../internal/log-text.ts'
 import { log } from '../internal/logger.ts'
 import { handled, isStrayPromise, refusePromises } from '../internal/promises.ts'
 import { pyRepr } from '../internal/py-repr.ts'
+import { isRefusedInit } from '../internal/refused-init.ts'
 import { SessionRunner, type SessionFactory } from '../internal/runner.ts'
 import { systemClock } from '../internal/system-clock.ts'
 import { SocketWriter } from '../internal/writer.ts'
@@ -215,6 +216,7 @@ export async function runConnection(
     try {
       frame = serializer.deserializeMessage(payload)
     } catch (error) {
+      if (isRefusedInit(error) && runner.refuse(error)) return
       return log.error('session: malformed payload; skipping', error)
     }
     // Null: a kind of frame that this version does not know.
@@ -233,6 +235,7 @@ export async function runConnection(
       message: receive,
       closed: () => {
         gone = true
+        runner.disconnected()
         writer.stop()
         end()
       },

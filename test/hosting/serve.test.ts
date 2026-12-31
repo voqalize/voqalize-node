@@ -1,5 +1,5 @@
 /** `serve`: signing in, stopping, and what one session may not do to the others. */
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 import { WebSocket } from 'ws'
 import { FakeClock } from '../../parity/runners/fake/clock.ts'
 import { Brain, SpeechChunk, SpeechEnd, SpeechStart, type Session, type Speaking, type UserMessage } from '../../src/index.ts'
@@ -8,9 +8,12 @@ import { serve, serveWith } from '../../src/hosting/serve.ts'
 import { SessionRunner, type Emitter } from '../../src/internal/runner.ts'
 import { DEFAULT_PRIORITY_MAX } from '../../src/internal/lanes.ts'
 import {
-  EndFrame, FinalizeFrame, InterruptionFrame, SessionStartFrame, SpeechChunkFrame, UserMessageFrame, type Frame,
+  EndFrame, ErrorFrame, FinalizeFrame, InterruptionFrame, SessionStartFrame, SpeechChunkFrame, UserMessageFrame, WIRE_VERSION, type Frame,
 } from '../../src/wire/frames.ts'
 import { WireSerializer } from '../../src/wire/serializer.ts'
+import { Wire } from '../../src/wire/transport.ts'
+import { create, toBinary } from '@bufbuild/protobuf'
+import { EnvelopeSchema, SessionStartSchema } from '../../src/wire/gen/voqalize/frames/frames_pb.ts'
 import { openCall, startAgent, startCortex, TestAdapter, untilTime } from '../support/agent.ts'
 import { advance, httpServer, quiet, round, silentServer, socketServer, until, watch } from '../support/net.ts'
 import { captureLogs } from '../support/session.ts'
@@ -26,6 +29,11 @@ class Echo extends Brain {
     this.ended++
   }
 }
+
+/** A start whose `init` is this text, which our own codec would not write. */
+const startBytes = (init: string): Uint8Array => toBinary(EnvelopeSchema, create(EnvelopeSchema, {
+  body: { case: 'sessionStart', value: create(SessionStartSchema, { sessionId: 'x', turnId: 1n, init, wireVersion: WIRE_VERSION }) },
+}))
 
 const internals = () => ({ clock: new FakeClock(), random: () => 0.5 })
 let logs: ReturnType<typeof captureLogs>
@@ -244,6 +252,8 @@ test('a session that failed sends nothing more, and serve waits for its onSessio
     }
     override async onSessionEnd(session: Session): Promise<void> {
       session.sendRtvi('server-message', { late: true })
+      // Nothing goes out any more, so no answer can come. The clock does not move here.
+      await session.configure({}).catch((error: Error) => events.push(error.name))
       events.push('ending')
       await gate.promise
       events.push('ended')
@@ -260,10 +270,51 @@ test('a session that failed sends nothing more, and serve waits for its onSessio
   expect(heard.state).toBe('pending')
   stop()
   await quiet()
-  expect([over.state, events]).toEqual(['pending', ['ending']])
+  expect([over.state, events]).toEqual(['pending', ['AbortError', 'ending']])
   gate.resolve()
   await until(() => over.state === 'resolved')
-  expect(events).toEqual(['ending', 'ended'])
+  expect(events).toEqual(['AbortError', 'ending', 'ended'])
+})
+
+test('a session whose init cannot be used is closed at once with the reason, and the others go on', async () => {
+  const cortex = await startCortex()
+  const { clock } = startAgent(cortex, { brain: () => new Echo() })
+  const { voice: other } = await openCall(cortex, 'other')
+  for (const [id, init, why] of [
+    ['list', ['secret'], "a session's init must be a JSON object, not an array"],
+    ['deep', { a: Array(2_000).fill(0).reduce((inside: unknown) => [inside], 'secret') }, "Decoder for 'session_start' failed: init is nested too deeply: at most 2,000 levels are allowed"],
+  ] as const) {
+    const wire = new Wire({ url: cortex.pygatoUrl(id, 'welcome') })
+    onTestFinished(() => wire.close())
+    await wire.start()
+    const from = logs.lines.length
+    await wire.send(startBytes(JSON.stringify(init)))
+    const got = [new WireSerializer().deserialize(await wire.recv()), new WireSerializer().deserialize(await wire.recv())]
+    expect(got).toEqual([new ErrorFrame({ code: 'protocol', message: why, fatal: true }), new EndFrame()])
+    await untilTime(clock, () => logged('cortex: closed session'))
+    expect(logs.lines.slice(from).filter((line) => line.level === 'ERROR').map((line) => line.message)).toEqual([`session: the call is refused: ${why}`])
+  }
+  await other.send(new UserMessageFrame({ turnId: 2n, text: 'hi' }))
+  await other.textContaining('echo:hi')
+  expect(JSON.stringify(logs.lines)).not.toContain('secret')
+})
+
+test('a request of onSessionEnd fails at once when serve stops', async () => {
+  const cortex = await startCortex()
+  let seen = ''
+  class Asks extends Echo {
+    override onSessionEnd(session: Session): Promise<void> {
+      return session.configure({}).catch((error: Error) => void (seen = error.name))
+    }
+  }
+  const { over, stop } = startAgent(cortex, { brain: () => new Asks() })
+  await openCall(cortex, 's1')
+  await until(() => logged('opened session'))
+  await quiet()
+  stop()
+  // The clock stands still: nothing waited for a time limit.
+  await until(() => over.state === 'resolved')
+  expect(seen).toBe('AbortError')
 })
 
 test('sessions take turns on the connection', async () => {

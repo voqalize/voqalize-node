@@ -24,3 +24,8 @@ test.each<[string, string, string]>([
   ['the same above 65535', '\u{1d173}\u{e0001}\u{10ffff}', String.raw`'\U0001d173\U000e0001\U0010ffff'`],
   ['what can be read, in any script', 'नमस्ते தமிழ் 語 é 🙂\u{10000}', "'नमस्ते தமிழ் 語 é 🙂\u{10000}'"],
 ])('%s', (_name, text, expected) => expect(pyRepr(text)).toBe(expected))
+
+// Approved: Python 3.12 knows Unicode 15.0 and writes an escape for what came later; a newer Python writes other ones.
+test('a character newer than Unicode 15.0 is written as it is', () => {
+  expect(pyRepr('tired \u{1fae9}')).toBe("'tired \u{1fae9}'")
+})

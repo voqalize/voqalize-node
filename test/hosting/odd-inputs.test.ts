@@ -13,7 +13,7 @@ import { attachWith } from '../../src/hosting/attach.ts'
 import type { AttachOptions } from '../../src/hosting/options.ts'
 import type { Clock } from '../../src/internal/clock.ts'
 import { errorText } from '../../src/internal/logger.ts'
-import { Capability, RTVIFrame, RTVIType, SessionStartFrame, UserMessageFrame, WIRE_VERSION, WireSerializer, type Frame } from '../../src/wire/index.ts'
+import { Capability, EndFrame, ErrorCode, ErrorFrame, RTVIFrame, RTVIType, SessionStartFrame, UserMessageFrame, WIRE_VERSION, WireSerializer, type Frame } from '../../src/wire/index.ts'
 import { flat } from '../support/flat.ts'
 import { httpServer, until } from '../support/net.ts'
 import { captureLogs } from '../support/session.ts'
@@ -192,18 +192,47 @@ test.each([['one level more', nested(2_001)], ['with NaN', nested(2_001, 'NaN, "
   },
 )
 
-test('a deep init: that session never starts, and the other call goes on', async () => {
-  const { port } = await host({ allowUnverified: true })
+test.each([
+  ['too deep', `{"a":${nested(2_000)}}`, "Decoder for 'session_start' failed: init is nested too deeply: at most 2,000 levels are allowed"],
+  ['no JSON', '{"a": secret}', "Decoder for 'session_start' failed: init is not valid JSON"],
+  ['a list', '["secret"]', "a session's init must be a JSON object, not an array"],
+])('an init that cannot be used closes its call at once, and the other call goes on: %s', async (_name, json, why) => {
+  const { port, brains } = await host({ allowUnverified: true })
   const other = await new Call(port, 'other').begin()
   await other.say('one')
   const bad = await new Call(port, 'bad').open()
-  bad.ws.send(rawFrame('init', `{"a":${nested(2_000)}}`))
+  bad.ws.send(rawFrame('init', json))
   bad.send(new UserMessageFrame({ turnId: 2n, text: 'hello?' }))
-  await until(() => logs.lines.some((line) => line.level === 'ERROR'))
+  await until(() => bad.closed !== null)
   expect(kinds(await other.say('two'))).toEqual(ANSWER)
-  expect(bad.frames).toEqual([])
-  expect(written()).toEqual([
-    { level: 'ERROR', message: 'session: malformed payload; skipping', why: "MalformedFrameError: Decoder for 'session_start' failed: init is nested too deeply: at most 2,000 levels are allowed", session: 'bad' },
+  expect(bad.closed).toEqual({ code: 1000, reason: '' })
+  expect(bad.frames).toEqual([new ErrorFrame({ code: ErrorCode.PROTOCOL, message: why, fatal: true }), new EndFrame()])
+  expect(brains.map((brain) => brain.heard)).toEqual([[], []])
+  // The message behind it is dropped, at DEBUG, if it came in time.
+  expect(written().filter((line) => line.level !== 'DEBUG')).toEqual([
+    { level: 'ERROR', message: `session: the call is refused: ${why}`, why: null, session: 'bad' },
+  ])
+  expect(everything()).not.toContain('secret')
+})
+
+test('an app message that cannot be read, before the start, refuses no call', async () => {
+  const { port } = await host({ allowUnverified: true })
+  const call = await new Call(port, 'a').open()
+  call.ws.send(rawFrame('data', '{"a": no}'))
+  await call.begin()
+  expect(kinds(await call.say('hi'))).toEqual(ANSWER)
+  expect(written().map(({ level, message }) => [level, message])).toEqual([['ERROR', 'session: malformed payload; skipping']])
+})
+
+test('a second start with a bad init does nothing to a call that has begun', async () => {
+  const { port } = await host({ allowUnverified: true })
+  const call = await new Call(port, 'a').begin()
+  call.ws.send(rawFrame('init', '[1]'))
+  call.ws.send(rawFrame('init', '{"a": no}'))
+  expect(kinds(await call.say('still here'))).toEqual(ANSWER)
+  expect(call.closed).toBeNull()
+  expect(written().map(({ level, message }) => [level, message])).toEqual([
+    ['ERROR', 'session: malformed payload; skipping'], ['ERROR', 'session: adapter.handleFrame failed for SessionStartFrame'],
   ])
 })
 

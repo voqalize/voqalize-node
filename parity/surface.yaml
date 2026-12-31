@@ -39,7 +39,7 @@ items:
   voqalize.sdk.Brain.greet: {status: same, node: voqalize.Brain.greet}
   voqalize.sdk.Brain.on_error: {status: same, node: voqalize.Brain.onError}
   voqalize.sdk.Brain.on_finalize: {status: same, node: voqalize.Brain.onFinalize}
-  voqalize.sdk.Brain.on_rtvi: {status: same, node: voqalize.Brain.onRtvi}
+  voqalize.sdk.Brain.on_rtvi: {status: differs, node: voqalize.Brain.onRtvi, reason: "messages that wait when the call ends are all dropped, each with a WARNING that names its type; Python drops the first and starts the later ones for a moment"}
   voqalize.sdk.Brain.on_session_end: {status: same, node: voqalize.Brain.onSessionEnd}
   voqalize.sdk.Brain.on_session_start: {status: same, node: voqalize.Brain.onSessionStart}
   voqalize.sdk.Brain.on_user_idle: {status: differs, node: voqalize.Brain.onUserIdle, reason: "takes a third argument, turn: its signal aborts on an interruption, because JavaScript cannot stop code that waits"}
@@ -96,13 +96,13 @@ items:
   voqalize.sdk.Session.can_late: {status: same, node: voqalize.Session.canLate}
   voqalize.sdk.Session.can_redial: {status: same, node: voqalize.Session.canRedial}
   voqalize.sdk.Session.can_report_steps: {status: same, node: voqalize.Session.canReportSteps}
-  voqalize.sdk.Session.cancel_speech: {status: same, node: voqalize.Session.cancelSpeech}
+  voqalize.sdk.Session.cancel_speech: {status: differs, node: voqalize.Session.cancelSpeech, reason: "when the connection of the call is closed, as in onSessionEnd, it fails at once with an AbortError; Python waits for its 10 s"}
   voqalize.sdk.Session.capabilities: {status: same, node: voqalize.Session.capabilities}
-  voqalize.sdk.Session.configure: {status: differs, node: voqalize.Session.configure, reason: "true for a whole number is refused; Python takes it as 1"}
+  voqalize.sdk.Session.configure: {status: differs, node: voqalize.Session.configure, reason: "true for a whole number is refused; Python takes it as 1. When the connection of the call is closed, as in onSessionEnd, it fails at once with an AbortError; Python waits for its 10 s"}
   voqalize.sdk.Session.dispatch: {status: same, node: voqalize.Session.dispatch}
   voqalize.sdk.Session.end: {status: same, node: voqalize.Session.end}
   voqalize.sdk.Session.id: {status: same, node: voqalize.Session.id}
-  voqalize.sdk.Session.init: {status: differs, node: voqalize.Session.init, reason: "every list is refused as init; Python's dict() takes an empty list and a list of pairs"}
+  voqalize.sdk.Session.init: {status: differs, node: voqalize.Session.init, reason: "every list is refused as init; Python's dict() takes an empty list and a list of pairs. A call whose init cannot be used is closed at once with the reason; Python leaves it open and silent"}
   voqalize.sdk.Session.report_step: {status: differs, node: voqalize.Session.reportStep, reason: "a step with true for a whole number is logged and not sent; Python takes it as 1"}
   voqalize.sdk.Session.send_rtvi: {status: same, node: voqalize.Session.sendRtvi}
   voqalize.sdk.SessionRejected: {status: same, node: voqalize.SessionRejected}
@@ -277,7 +277,7 @@ items:
   voqalize.sdk.wire.SttConfig.language: {status: left_out, reason: "deprecated: use languages, whose first entry is what language was"}
   voqalize.sdk.wire.SttConfig.languages: {status: differs, node: voqalize.SttConfig.languages, reason: "a string only: the Language enum is deprecated"}
   voqalize.sdk.wire.SttConfig.model: {status: same, node: voqalize.SttConfig.model}
-  voqalize.sdk.wire.SttConfig.patience: {status: same, node: voqalize.SttConfig.patience}
+  voqalize.sdk.wire.SttConfig.patience: {status: differs, node: voqalize.SttConfig.patience, reason: "a number that is not whole is a ConfigError at once; Python cannot send it, and configure waits for its 10 s"}
   voqalize.sdk.wire.TtsConfig: {status: differs, node: voqalize.TtsConfig, reason: "a plain object: Session.configure checks it, where Python's constructor does"}
   voqalize.sdk.wire.TtsConfig.language: {status: differs, node: voqalize.TtsConfig.language, reason: "a string only: the Language enum is deprecated"}
   voqalize.sdk.wire.TtsConfig.voice: {status: differs, node: voqalize.TtsConfig.voice, reason: "a string only: the Voice enum is deprecated"}
@@ -713,7 +713,7 @@ items:
   voqalize.sdk.voice.VoiceCore.model: {status: pending, phase: 2, node: voqalize/voice.VoiceCore.model}
   voqalize.sdk.voice.VoiceCore.on_error: {status: same, node: voqalize/voice.VoiceCore.onError}
   voqalize.sdk.voice.VoiceCore.on_finalize: {status: pending, phase: 2, node: voqalize/voice.VoiceCore.onFinalize}
-  voqalize.sdk.voice.VoiceCore.on_rtvi: {status: same, node: voqalize/voice.VoiceCore.onRtvi}
+  voqalize.sdk.voice.VoiceCore.on_rtvi: {status: differs, node: voqalize/voice.VoiceCore.onRtvi, reason: "messages that wait when the call ends are all dropped, each with a WARNING that names its type; Python drops the first and starts the later ones for a moment"}
   voqalize.sdk.voice.VoiceCore.on_session_end: {status: same, node: voqalize/voice.VoiceCore.onSessionEnd}
   voqalize.sdk.voice.VoiceCore.on_session_start: {status: same, node: voqalize/voice.VoiceCore.onSessionStart}
   voqalize.sdk.voice.VoiceCore.on_user_idle: {status: differs, node: voqalize/voice.VoiceCore.onUserIdle, reason: "takes a third argument, turn: its signal aborts on an interruption, because JavaScript cannot stop code that waits"}
@@ -759,7 +759,7 @@ items:
   voqalize.sdk.gemini.GeminiBrain.model: {status: pending, phase: 2, node: voqalize/gemini.GeminiBrain.model}
   voqalize.sdk.gemini.GeminiBrain.on_error: {status: same, node: voqalize/gemini.GeminiBrain.onError}
   voqalize.sdk.gemini.GeminiBrain.on_finalize: {status: pending, phase: 2, node: voqalize/gemini.GeminiBrain.onFinalize}
-  voqalize.sdk.gemini.GeminiBrain.on_rtvi: {status: same, node: voqalize/gemini.GeminiBrain.onRtvi}
+  voqalize.sdk.gemini.GeminiBrain.on_rtvi: {status: differs, node: voqalize/gemini.GeminiBrain.onRtvi, reason: "messages that wait when the call ends are all dropped, each with a WARNING that names its type; Python drops the first and starts the later ones for a moment"}
   voqalize.sdk.gemini.GeminiBrain.on_session_end: {status: same, node: voqalize/gemini.GeminiBrain.onSessionEnd}
   voqalize.sdk.gemini.GeminiBrain.on_session_start: {status: same, node: voqalize/gemini.GeminiBrain.onSessionStart}
   voqalize.sdk.gemini.GeminiBrain.on_user_idle: {status: differs, node: voqalize/gemini.GeminiBrain.onUserIdle, reason: "takes a third argument, turn: its signal aborts on an interruption, because JavaScript cannot stop code that waits"}
@@ -797,7 +797,7 @@ items:
   voqalize.sdk.openai.OpenAIBrain.model: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain.model}
   voqalize.sdk.openai.OpenAIBrain.on_error: {status: same, node: voqalize/openai.OpenAIBrain.onError}
   voqalize.sdk.openai.OpenAIBrain.on_finalize: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain.onFinalize}
-  voqalize.sdk.openai.OpenAIBrain.on_rtvi: {status: same, node: voqalize/openai.OpenAIBrain.onRtvi}
+  voqalize.sdk.openai.OpenAIBrain.on_rtvi: {status: differs, node: voqalize/openai.OpenAIBrain.onRtvi, reason: "messages that wait when the call ends are all dropped, each with a WARNING that names its type; Python drops the first and starts the later ones for a moment"}
   voqalize.sdk.openai.OpenAIBrain.on_session_end: {status: same, node: voqalize/openai.OpenAIBrain.onSessionEnd}
   voqalize.sdk.openai.OpenAIBrain.on_session_start: {status: same, node: voqalize/openai.OpenAIBrain.onSessionStart}
   voqalize.sdk.openai.OpenAIBrain.on_user_idle: {status: differs, node: voqalize/openai.OpenAIBrain.onUserIdle, reason: "takes a third argument, turn: its signal aborts on an interruption, because JavaScript cannot stop code that waits"}
@@ -827,7 +827,7 @@ items:
   voqalize.conformance.ConformanceBrain.messages: {status: same, node: voqalize/conformance.ConformanceBrain.messages}
   voqalize.conformance.ConformanceBrain.on_error: {status: same, node: voqalize/conformance.ConformanceBrain.onError}
   voqalize.conformance.ConformanceBrain.on_finalize: {status: same, node: voqalize/conformance.ConformanceBrain.onFinalize}
-  voqalize.conformance.ConformanceBrain.on_rtvi: {status: same, node: voqalize/conformance.ConformanceBrain.onRtvi}
+  voqalize.conformance.ConformanceBrain.on_rtvi: {status: differs, node: voqalize/conformance.ConformanceBrain.onRtvi, reason: "messages that wait when the call ends are all dropped, each with a WARNING that names its type; Python drops the first and starts the later ones for a moment"}
   voqalize.conformance.ConformanceBrain.on_session_end: {status: same, node: voqalize/conformance.ConformanceBrain.onSessionEnd}
   voqalize.conformance.ConformanceBrain.on_session_start: {status: same, node: voqalize/conformance.ConformanceBrain.onSessionStart}
   voqalize.conformance.ConformanceBrain.on_user_idle: {status: differs, node: voqalize/conformance.ConformanceBrain.onUserIdle, reason: "takes a third argument, turn: its signal aborts on an interruption, because JavaScript cannot stop code that waits"}

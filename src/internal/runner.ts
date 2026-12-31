@@ -2,12 +2,15 @@
  * One session's queues and the loop that feeds the brain: Python's `engine.py`. It knows frames,
  * not brains, and no socket: the host delivers what arrives and takes what leaves.
  */
-import { ErrorFrame, type Frame, type ResponseFrame, type SpeechChunkFrame } from '../wire/frames.ts'
+import { EndFrame, ErrorFrame, type Frame, type ResponseFrame, type SpeechChunkFrame } from '../wire/frames.ts'
 import { ErrorCode } from '../wire/vocabulary.ts'
 import type { Clock } from './clock.ts'
 import { runInCall, type CallContext } from './context.ts'
 import { DEFAULT_BULK_MAX, DEFAULT_PRIORITY_MAX, Lanes } from './lanes.ts'
 import { log } from './logger.ts'
+import { pyRepr } from './py-repr.ts'
+import { isRefusedInit } from './refused-init.ts'
+import { errorMessage } from './safe-text.ts'
 
 /** How the brain's side sends. */
 export interface Emitter {
@@ -33,6 +36,8 @@ export interface SessionAdapter {
   handleFrame(frame: Frame): Promise<void>
   /** Voqalize answered a request. Called as the frame arrives, not through the queue. Never throws. */
   settleResponse(frame: ResponseFrame): void
+  /** The connection is gone: no answer can come any more. May be called again. Never throws. */
+  disconnected?(): void
   /** Cuts every turn, ends every wait and runs `onSessionEnd`, for 5 seconds at most. Never rejects. */
   close(): Promise<void>
 }
@@ -40,11 +45,16 @@ export interface SessionAdapter {
 /** Makes the adapter of one session. The session's id comes later, in its first frame. */
 export type SessionFactory = (emitter: Emitter) => SessionAdapter
 
+/** An app's message that the brain never gets because the call is ending. Its type only: what it holds is private. */
+export function warnDroppedEvent(type: string): void {
+  log.warning(`session: an app message of type ${pyRepr(type)} was dropped: the call is ending`)
+}
+
 /** What carries the session: one socket (`runSession`) or the shared connection (`serve`). */
 export interface RunnerHost {
   /** The outbound queue went from empty to not empty: come and take. Called synchronously. */
   signalReady(runner: SessionRunner): void
-  /** An `EndFrame` or a `CancelFrame` arrived and the session has closed, `onSessionEnd` included. */
+  /** An `EndFrame` or a `CancelFrame` arrived, or the call was refused, and the session has closed, `onSessionEnd` included. */
   closeSession(runner: SessionRunner): void
 }
 
@@ -68,6 +78,8 @@ export class SessionRunner implements Emitter {
   readonly #adapter: SessionAdapter
   /** At this depth or below, a queue that was full is no longer called congested. */
   readonly #lowWatermark: number
+  /** The first `SessionStartFrame`. Only that one can refuse the call. */
+  #first: Frame | null = null
   #inCongested = false
   #outCongested = false
   /** Wakes the feeder. Replaced each time it waits. */
@@ -104,7 +116,11 @@ export class SessionRunner implements Emitter {
       if (!this.#over) this.#adapter.settleResponse(frame)
       return
     }
-    if (this.#closing !== null) return
+    if (this.#closing !== null) {
+      if (frame.frame === 'RTVIFrame') warnDroppedEvent(frame.type)
+      return
+    }
+    if (frame.frame === 'SessionStartFrame') this.#first ??= frame
     if (this.#in.put(frame)) {
       this.#arrived.resolve()
     } else if (!this.#inCongested) {
@@ -154,12 +170,28 @@ export class SessionRunner implements Emitter {
   }
 
   /**
+   * A `SessionStartFrame` arrived whose `init` cannot be read. Tells Voqalize, closes the session and then the
+   * host's side, as an `EndFrame` does. False: the session has begun already, and nothing was done.
+   */
+  refuse(error: Error): boolean {
+    if (this.#first !== null || this.#closing !== null) return false
+    runInCall(this.#context, () => this.#refuse(error))
+    return true
+  }
+
+  /** The socket is gone: a request that waits for an answer, or begins now, would wait for nothing. */
+  disconnected(): void {
+    this.#adapter.disconnected?.()
+  }
+
+  /**
    * The host is done with this session, after `cancel()`: nothing more is sent. What still waits is
    * let go, because a brain that somebody keeps leads here, and would keep what the call said.
    */
   release(): void {
     this.#over = true
     this.#out.clear()
+    this.disconnected()
   }
 
   async #feed(): Promise<void> {
@@ -175,19 +207,33 @@ export class SessionRunner implements Emitter {
       // Both end the session. An `EndFrame` waited behind what was queued, a `CancelFrame` did not.
       if (frame.frame !== 'EndFrame' && frame.frame !== 'CancelFrame') continue
       if (this.#closing !== null) return // the socket closed meanwhile, and the host knows
-      await this.#close()
-      try {
-        this.#host.closeSession(this)
-      } catch (error) {
-        log.error('session: host.closeSession threw', error)
-      }
+      await this.#finish()
     }
+  }
+
+  async #finish(): Promise<void> {
+    await this.#close()
+    try {
+      this.#host.closeSession(this)
+    } catch (error) {
+      log.error('session: host.closeSession threw', error)
+    }
+  }
+
+  /** Python leaves such a call open and silent, until the caller gives up. */
+  #refuse(error: Error): void {
+    const why = errorMessage(error)
+    log.error(`session: the call is refused: ${why}`)
+    this.send(new ErrorFrame({ code: ErrorCode.PROTOCOL, message: why, fatal: true }))
+    this.send(new EndFrame())
+    void this.#finish()
   }
 
   async #deliver(frame: Frame): Promise<void> {
     try {
       await this.#adapter.handleFrame(frame)
     } catch (error) {
+      if (frame === this.#first && isRefusedInit(error) && this.#closing === null) return this.#refuse(error)
       log.error(`session: adapter.handleFrame failed for ${frame.frame}`, error)
     }
   }
@@ -217,7 +263,10 @@ export class SessionRunner implements Emitter {
   }
 
   async #closeAdapter(): Promise<void> {
-    for (const { frame } of this.#in.clear()) log.debug(`session: a ${frame} was not handled: the session closes`)
+    for (const frame of this.#in.clear()) {
+      if (frame.frame === 'RTVIFrame') warnDroppedEvent(frame.type)
+      else log.debug(`session: a ${frame.frame} was not handled: the session closes`)
+    }
     try {
       await this.#adapter.close()
     } catch (error) {
