@@ -6,12 +6,12 @@
 //	make selfcheck        (after make generate)
 //
 // Layer 7 has no Python results of its own yet, so its file here is made up:
-// it checks how the judge reads one, not Python. Layer 6 has no
-// rule in the judge yet.
+// it checks how the judge reads one, not Python.
 package main
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -90,6 +90,29 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	failed += more
+
+	// The same, with the Stage's lines that hold words of the page as Node writes them.
+	quiet := filepath.Join(work, "quiet")
+	if err := os.CopyFS(quiet, os.DirFS(clean)); err != nil {
+		return err
+	}
+	if err := hush(quiet); err != nil {
+		return err
+	}
+	if code, out, err = judge(bin, quiet); err != nil {
+		return err
+	}
+	if code != 0 {
+		return fmt.Errorf("Python without the page's words: exit %d, want 0\n%s", code, out)
+	}
+	if n, err = allSame(filepath.Join(quiet, "verdicts.json")); err != nil {
+		return err
+	}
+	fmt.Printf("Without the page's words above DEBUG, and its rule: exit 0, %s\n", n)
+	if more, err = spoil(bin, work, quiet, quietMutations()); err != nil {
+		return err
+	}
 	if failed += more; failed > 0 {
 		return fmt.Errorf("%d spoiled runs were not judged right", failed)
 	}
@@ -164,7 +187,7 @@ func allSame(path string) (string, error) {
 		return "", err
 	}
 	var counts []string
-	for _, layer := range []string{"surface", "wire", "frames", "stage", "contract", "calls"} {
+	for _, layer := range []string{"surface", "wire", "frames", "stage", "contract", "schemas", "calls"} {
 		if len(v[layer]) == 0 {
 			return "", fmt.Errorf("layer %s has no verdicts", layer)
 		}
@@ -250,8 +273,8 @@ func relabel(dir string) error {
 		return err
 	}
 
-	// Layers 3 to 5: Python's own results.
-	for _, name := range []string{"frames.json", "stage.json", "contract.json"} {
+	// Layers 3 to 6: Python's own results.
+	for _, name := range []string{"frames.json", "stage.json", "contract.json", "schemas.json"} {
 		b, err := os.ReadFile(filepath.Join("..", "generated", "results", name))
 		if err != nil {
 			return fmt.Errorf("%w (make generate writes it)", err)
@@ -361,6 +384,7 @@ func mutations() []mutation {
 	}
 	const (
 		wire, frames, stage, con, calls = "results/wire.json", "results/frames.json", "results/stage.json", "results/contract.json", "results/calls.json"
+		tools                           = "results/schemas.json"
 	)
 	// one item of the interface
 	item := func(id string, f func(it object)) func(string) error {
@@ -452,6 +476,28 @@ func mutations() []mutation {
 		{"contract: a key in capitals", con, replace(`"source":`, `"SOURCE":`), "unknown field", 0},
 		{"contract: the file gone", con, os.Remove, "contract.json is absent", 1},
 
+		{"schemas: a result deleted", tools, edit(dropFirst("cases")), "missing tool schema", 1},
+		{"schemas: a default gone", tools, argument("DefInt", "openai", func(v object) { delete(v, "default") }), "tool schema differs", 1},
+		{"schemas: a null default gone", tools, argument("DefNone", "gemini", func(v object) { delete(v, "default") }), "tool schema differs", 1},
+		{"schemas: another default", tools, argument("DefStr", "gemini", func(v object) { v["default"] = "others" }), "tool schema differs", 1},
+		{"schemas: a limit gone", tools, argument("IntGeLe", "gemini", func(v object) { delete(v, "minimum") }), "tool schema differs", 1},
+		{"schemas: zod's limit in place of a real one", tools, argument("IntGeLe", "openai", func(v object) { v["maximum"] = json.Number("9007199254740991") }), "tool schema differs", 1},
+		{"schemas: a description gone", tools, argument("Described", "openai", func(v object) { delete(v, "description") }), "tool schema differs", 1},
+		{"schemas: an enum value gone", tools, argument("ReqLit", "gemini", func(v object) { v["enum"] = []any{"soft"} }), "tool schema differs", 1},
+		{"schemas: the names of a map gone", tools, argument("KeyLit", "openai", func(v object) { v["propertyNames"] = object{"type": "string"} }), "tool schema differs", 1},
+		{"schemas: one name of a map gone", tools, argument("KeyLit", "gemini", func(v object) { v["propertyNames"] = object{"type": "string", "enum": []any{"soft"}} }), "tool schema differs", 1},
+		{"schemas: names of another type", tools, argument("KeyEvent", "openai", func(v object) { v["propertyNames"].(object)["type"] = "string" }), "tool schema differs", 1},
+		{"schemas: other fields allowed", tools, declared("Act", "openai", func(d object) { d["parameters"].(object)["additionalProperties"] = object{} }), "tool schema differs", 1},
+		{"schemas: other fields not refused", tools, declared("Act", "openai", func(d object) { delete(d["parameters"].(object), "additionalProperties") }), "tool schema differs", 1},
+		{"schemas: any value no longer taken", tools, argument("KeyLitOne", "gemini", func(v object) { v["additionalProperties"] = object{"type": "string"} }), "tool schema differs", 1},
+		{"schemas: null no longer taken", tools, argument("ReqOptLit", "openai", func(v object) { v["anyOf"] = v["anyOf"].([]any)[:1] }), "tool schema differs", 1},
+		{"schemas: no longer required", tools, declared("ReqLit", "openai", func(d object) { delete(d["parameters"].(object), "required") }), "tool schema differs", 1},
+		{"schemas: another name for the tool", tools, declared("ReqLit", "gemini", func(d object) { d["name"] = "shows" }), "tool schema differs", 1},
+		{"schemas: a tool that could not be declared", tools, edit(func(m object) { first(m, "cases")["gemini"] = "[runner] Error: no such type" }), "runner trouble", 1},
+		{"schemas: one API not told", tools, edit(func(m object) { delete(first(m, "cases"), "openai") }), "tool schema differs", 1},
+		{"schemas: a key nothing reads", tools, edit(func(m object) { first(m, "cases")["openAI"] = object{} }), "unknown field", 0},
+		{"schemas: the file gone", tools, os.Remove, "schemas.json is absent", 1},
+
 		{"calls: a result deleted", calls, edit(func(m object) {
 			g := first(m, "groups")
 			g["scenarios"] = g["scenarios"].([]any)[:17]
@@ -484,6 +530,28 @@ func mutations() []mutation {
 			return errors.Join(err, f.Close())
 		}, "pending but has results", 1},
 	}
+}
+
+// declared changes what one API is told of one tool of layer 6.
+func declared(name, api string, f func(declaration object)) func(string) error {
+	return edit(func(m object) {
+		for _, x := range m["cases"].([]any) {
+			if c := x.(object); c["name"] == name {
+				f(c[api].(object))
+			}
+		}
+	})
+}
+
+// argument changes the schema of such a tool's one field, v.
+func argument(name, api string, f func(v object)) func(string) error {
+	return declared(name, api, func(d object) {
+		parameters := d["parameters"]
+		if api == "gemini" {
+			parameters = d["parametersJsonSchema"].(object)["properties"].(object)["args"]
+		}
+		f(parameters.(object)["properties"].(object)["v"].(object))
+	})
 }
 
 // respell takes the spaces out of the JSON text of every app message written
@@ -548,6 +616,128 @@ func spelledMutations() []mutation {
 		}), "case differs", 1},
 		{"frames: text that is no JSON", frames, one(`{"n":1`), "case differs", 1},
 	}
+}
+
+// hushed are the lines of the Stage cases page_words and no_mirror that hold
+// words of the page, and what a language with the rule writes above DEBUG. By
+// hand, so that they do not come from the rule that they check.
+var hushed = map[string]string{
+	"WARNING stage: the page runs contract 7 (r) this brain 9), this brain 1":                                      "WARNING stage: the page runs another contract, this brain 1",
+	`WARNING stage: no event "it's an 'event'" in the spec; ignored`:                                               "WARNING stage: no such event in the spec; ignored",
+	"WARNING stage: cart.changed came with no mirror to fold it into":                                              "WARNING stage: an event came with no mirror to fold it into",
+	"INFO stage: c1 answered as my.move, minted for core.show":                                                     "INFO stage: c1 answered as another move, minted for core.show",
+	"INFO stage: result for c1); x (move) unknown; ignored) unknown; ignored":                                      "INFO stage: result for an unknown call; ignored",
+	"INFO stage: result for c1 (my.move) after it was answered; ignored":                                           "INFO stage: result for c1 after it was answered; ignored",
+	`INFO stage: c1 core.show -> refused refused ["it's] [0 ms", 'b'] [3 ms acting; clock; sent to answered 0 ms]`: "INFO stage: c1 core.show -> refused refused arguments [3 ms acting; clock; sent to answered 0 ms]",
+	"INFO stage: c2 core.show -> partial (late) refused ['target'] [0 ms acting]":                                  "INFO stage: c2 core.show -> partial (late) refused arguments [0 ms acting]",
+}
+
+// hushedToo are the same lines of the other cases.
+var hushedToo = map[string]string{
+	"INFO stage: c1 answered as core.page, minted for core.show":                   "INFO stage: c1 answered as another move, minted for core.show",
+	"INFO stage: c1 answered as other.move, minted for core.page":                  "INFO stage: c1 answered as another move, minted for core.page",
+	"INFO stage: c4 answered as core.page, minted for core.show":                   "INFO stage: c4 answered as another move, minted for core.show",
+	"INFO stage: result for c1 (core.page) after it was answered; ignored":         "INFO stage: result for c1 after it was answered; ignored",
+	"INFO stage: result for c1 (shop.filter) after it was answered; ignored":       "INFO stage: result for c1 after it was answered; ignored",
+	"INFO stage: result for c2 (core.show) after it was answered; ignored":         "INFO stage: result for c2 after it was answered; ignored",
+	"INFO stage: result for c2 (core.show) unknown; ignored":                       "INFO stage: result for an unknown call; ignored",
+	"INFO stage: result for c3 (core.show) after it was answered; ignored":         "INFO stage: result for c3 after it was answered; ignored",
+	"INFO stage: result for c4 (core.show) after it was answered; ignored":         "INFO stage: result for c4 after it was answered; ignored",
+	"INFO stage: result for c9 (core.show) unknown; ignored":                       "INFO stage: result for an unknown call; ignored",
+	"WARNING stage: no event 'nope' in the spec; ignored":                          "WARNING stage: no such event in the spec; ignored",
+	"WARNING stage: no event 'nope.changed' in the spec; ignored":                  "WARNING stage: no such event in the spec; ignored",
+	"WARNING stage: the page runs contract -1 (older), this brain 1":               "WARNING stage: the page runs another contract, this brain 1",
+	"WARNING stage: the page runs contract -1 (r), this brain 1":                   "WARNING stage: the page runs another contract, this brain 1",
+	"WARNING stage: the page runs contract 0 (old), this brain 1":                  "WARNING stage: the page runs another contract, this brain 1",
+	"WARNING stage: the page runs contract 0 (r), this brain 1":                    "WARNING stage: the page runs another contract, this brain 1",
+	"WARNING stage: the page runs contract 2 (new), this brain 1":                  "WARNING stage: the page runs another contract, this brain 1",
+	"WARNING stage: the page runs contract 2 (old), this brain 1":                  "WARNING stage: the page runs another contract, this brain 1",
+	"WARNING stage: the page runs contract 2 (Ünï 1.0 😀), this brain 1":            "WARNING stage: the page runs another contract, this brain 1",
+	"WARNING stage: the page runs contract 99999999999999999999 (r), this brain 1": "WARNING stage: the page runs another contract, this brain 1",
+}
+
+// hush writes the lines of layer 4 without the page's words, and turns the rule
+// on that accepts it.
+func hush(dir string) error {
+	f, err := os.OpenFile(filepath.Join(dir, "differs.yaml"), os.O_APPEND|os.O_WRONLY, 0)
+	if err != nil {
+		return err
+	}
+	_, err = f.WriteString("rules:\n  page_words_at_debug: {reason: \"no words of the page above DEBUG\"}\n")
+	if err := errors.Join(err, f.Close()); err != nil {
+		return err
+	}
+	return stageLog(func(log []any) []any {
+		out := []any{}
+		for _, line := range log {
+			short := cmp.Or(hushed[line.(string)], hushedToo[line.(string)])
+			if short == "" {
+				out = append(out, line)
+				continue
+			}
+			_, text, _ := strings.Cut(line.(string), " ")
+			out = append(out, short, "DEBUG "+text)
+		}
+		return out
+	})(filepath.Join(dir, "results", "stage.json"))
+}
+
+// stageLog changes the log of every step of layer 4.
+func stageLog(f func([]any) []any) func(string) error {
+	return edit(func(m object) {
+		for _, c := range m["cases"].([]any) {
+			for _, s := range c.(object)["steps"].([]any) {
+				if log, ok := s.(object)["log"].([]any); ok {
+					s.(object)["log"] = f(log)
+				}
+			}
+		}
+	})
+}
+
+// quietMutations spoil what hush made: the rule takes the page's words out,
+// and nothing else.
+func quietMutations() []mutation {
+	const stage = "results/stage.json"
+	all := []mutation{
+		{"stage: no words of the page, without the rule", "differs.yaml", replace("page_words_at_debug", "spoken_text_at_debug"), "case differs", -1},
+	}
+	// One line of the case page_words becomes these: none, to leave it out.
+	one := func(name, line string, to ...any) mutation {
+		return mutation{"stage: " + name, stage, func(path string) error {
+			found := false
+			err := stageLog(func(log []any) []any {
+				at := slices.Index(log, any(line))
+				if at < 0 || found {
+					return log
+				}
+				found = true
+				return slices.Replace(slices.Clone(log), at, at+1, to...)
+			})(path)
+			if err == nil && !found {
+				return fmt.Errorf("no log line %q", line)
+			}
+			return err
+		}, "case differs", 1}
+	}
+	for full, short := range hushed {
+		level, text, _ := strings.Cut(short, " ")
+		_, words, _ := strings.Cut(full, " ")
+		debug := "DEBUG " + words
+		other := map[string]string{"INFO": "WARNING", "WARNING": "INFO"}[level]
+		cut := text[:strings.LastIndex(text, " ")]
+		all = append(all,
+			one("the page's words are back: "+text, short, full),
+			one("another level: "+text, short, other+" "+text),
+			one("at DEBUG: "+text, short, "DEBUG "+text),
+			one("a word less: "+text, short, level+" "+cut),
+			one("the line is gone: "+text, short),
+			one("the line at DEBUG is gone: "+text, debug),
+			one("the line at DEBUG lost the words: "+text, debug, "DEBUG "+text),
+			one("the line at DEBUG comes first: "+text, short, debug, short),
+		)
+	}
+	return all
 }
 
 // replace changes the first of some text in a file; the text must be there.

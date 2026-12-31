@@ -93,10 +93,10 @@ export function levelsOf(value: unknown): number {
   }
 }
 
-/** Throws a `TooDeepError` with the name of the first field that makes its message too deep. */
-export function checkFields(fields: unknown): void {
+/** Throws a `TooDeepError` with the name of the first field that makes its message too deep. `shown` writes the name. */
+export function checkFields(fields: unknown, shown: (name: string) => string = pyRepr): void {
   for (const [name, field] of Object.entries(fields ?? {})) {
-    if (levelsOf(field) + AROUND_A_FIELD > MAX_LEVELS) throw tooDeep(pyRepr(name))
+    if (levelsOf(field) + AROUND_A_FIELD > MAX_LEVELS) throw tooDeep(shown(name))
   }
 }
 

@@ -150,9 +150,13 @@ type Result struct {
 	// Layer 4 (Stage cases): as layer 3.
 	StagePythonRun bool
 	StageTargetRun bool
-	StageRows      []StageRow
-	StageCounts    map[string]int
-	StageNotes     []string
+	// Layer 6.
+	SchemaPythonRun, SchemaTargetRun bool
+	SchemaCounts                     map[string]int
+	SchemaNotes                      []string
+	StageRows                        []StageRow
+	StageCounts                      map[string]int
+	StageNotes                       []string
 
 	// Layer 7: nil when calls.json is absent.
 	Calls *calltrace.Results

@@ -1,0 +1,136 @@
+{
+  "name": "refusal_equality",
+  "steps": [
+    {
+      "events": [
+        "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"shop.filter\", \"args\": {\"facet\": \"n\", \"value\": 1}, \"when\": \"now\"}",
+        "return \"c1\""
+      ],
+      "log": [
+        "DEBUG stage: c1 move shop.filter {'facet': 'n', 'value': 1} (now)"
+      ]
+    },
+    {
+      "events": [
+        "return {\"error\": \"refused\", \"move\": \"shop.filter\", \"call_ref\": \"c1\", \"why\": \"running\", \"message\": \"shop.filter is already running (c1)\"}"
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "return {\"error\": \"refused\", \"move\": \"shop.filter\", \"call_ref\": \"c1\", \"why\": \"running\", \"message\": \"shop.filter is already running (c1)\"}"
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "return null"
+      ],
+      "log": [
+        "INFO stage: shop.filter queued behind shop.filter (c1)"
+      ]
+    },
+    {
+      "events": [
+        "return null"
+      ],
+      "log": [
+        "INFO stage: cart.add replaces shop.filter in the queue",
+        "INFO stage: cart.add queued behind shop.filter (c1)"
+      ]
+    },
+    {
+      "events": [
+        "return {\"error\": \"refused\", \"move\": \"cart.add\", \"call_ref\": null, \"why\": \"queued\", \"message\": \"cart.add is already queued\"}"
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "return null"
+      ],
+      "log": [
+        "INFO stage: cart.add replaces cart.add in the queue",
+        "INFO stage: cart.add queued behind shop.filter (c1)"
+      ]
+    },
+    {
+      "events": [
+        "return null"
+      ],
+      "log": [
+        "INFO stage: cart.add replaces cart.add in the queue",
+        "INFO stage: cart.add queued behind shop.filter (c1)"
+      ]
+    },
+    {
+      "events": [
+        "return {\"error\": \"refused\", \"move\": \"cart.add\", \"call_ref\": null, \"why\": \"queued\", \"message\": \"cart.add is already queued\"}"
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "return {\"error\": \"refused\", \"move\": \"cart.add\", \"call_ref\": null, \"why\": \"queued\", \"message\": \"cart.add is already queued\"}"
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "return null"
+      ],
+      "log": [
+        "INFO stage: cart.add replaces cart.add in the queue",
+        "INFO stage: cart.add queued behind shop.filter (c1)"
+      ]
+    },
+    {
+      "events": [
+        "return null"
+      ],
+      "log": [
+        "INFO stage: cart.add replaces cart.add in the queue",
+        "INFO stage: cart.add queued behind shop.filter (c1)"
+      ]
+    },
+    {
+      "events": [
+        "return null"
+      ],
+      "log": [
+        "INFO stage: shop.filter replaces cart.add in the queue",
+        "INFO stage: shop.filter queued behind shop.filter (c1)"
+      ]
+    },
+    {
+      "events": [
+        "return null"
+      ],
+      "log": [
+        "INFO stage: shop.filter replaces shop.filter in the queue",
+        "INFO stage: shop.filter queued behind shop.filter (c1)"
+      ]
+    },
+    {
+      "events": [
+        "return null"
+      ],
+      "log": [
+        "INFO stage: shop.filter replaces shop.filter in the queue",
+        "INFO stage: shop.filter queued behind shop.filter (c1)"
+      ]
+    },
+    {
+      "events": [
+        "return {\"error\": \"refused\", \"move\": \"shop.filter\", \"call_ref\": null, \"why\": \"queued\", \"message\": \"shop.filter is already queued\"}"
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "return {\"busy\": \"shop.filter\", \"queued\": \"shop.filter\", \"next_deadline_ms\": 20000, \"lines_waiting\": false, \"hello\": null, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+      ],
+      "log": []
+    }
+  ]
+}

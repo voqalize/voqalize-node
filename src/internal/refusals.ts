@@ -4,8 +4,9 @@
  * only names that the schema declares are written, and `*` for a key that the app chose.
  */
 import { run, type Steps } from './depth.ts'
+import { pathTo, type Place } from './place.ts'
 import { pyRepr } from './py-repr.ts'
-import { isNode, list, resolve, type JsonSchema } from './standard-schema.ts'
+import { ANYTHING, isNode, list, resolve, type JsonSchema } from './standard-schema.ts'
 
 const LONG = 'a whole number beyond 2^53, which JavaScript cannot hold exactly: send long ids as text'
 const NOT_FINITE = 'NaN or an infinity, which is not a number that can be used'
@@ -56,7 +57,56 @@ function below(nodes: readonly JsonSchema[], key: string, inArray: boolean): { n
   return { nodes: found, declared }
 }
 const POINTS = ['$ref', 'anyOf', 'oneOf', 'allOf']
-const ANYTHING: JsonSchema = {}
+
+/** All that the schema says about one place of a value. */
+interface Spot {
+  /** The types that a value may have here; null when any may be, or when the schema has no such place. */
+  readonly kinds: ReadonlySet<string> | null
+  readonly isKnown: boolean
+  /** What it says one level further down. */
+  under(key: string, inArray: boolean): Spot
+}
+
+/**
+ * The place at the top. Each place is worked out once, however often a value comes by: a page can send a hundred
+ * thousand numbers, each in a union of many options.
+ */
+function spotAt(root: JsonSchema): Spot {
+  const ids = new Map<JsonSchema, number>()
+  const spots = new Map<string, Spot>()
+  const idOf = (node: JsonSchema): number => {
+    if (!ids.has(node)) ids.set(node, ids.size)
+    return ids.get(node)!
+  }
+  const spotOf = (given: readonly JsonSchema[]): Spot => {
+    const near = [...new Set(given)]
+    const id = near.map(idOf).join()
+    const known = spots.get(id)
+    if (known !== undefined) return known
+    const nodes = spread(near, root)
+    // Keys that the schema does not name all lead to one place, and so do the items after those that it lists.
+    const names = new Set(nodes.flatMap((node) => (isNode(node['properties']) ? Object.keys(node['properties']) : [])))
+    const listed = Math.max(...nodes.map((node) => list(node['prefixItems']).length), 0)
+    const items = new Map<string, Spot>()
+    const fields = new Map<string, Spot>()
+    let others: Spot | undefined
+    const spot: Spot = {
+      kinds: near.length === 0 ? null : either(near.map((node) => kindsOf(node, root))),
+      isKnown: near.length > 0,
+      under(key, inArray) {
+        if (!inArray && !names.has(key)) return (others ??= spotOf(below(nodes, key, false).nodes))
+        const places = inArray ? items : fields
+        const at = inArray && Number(key) >= listed ? String(listed) : key
+        let found = places.get(at)
+        if (found === undefined) places.set(at, (found = spotOf(below(nodes, at, inArray).nodes)))
+        return found
+      },
+    }
+    spots.set(id, spot)
+    return spot
+  }
+  return spotOf([root])
+}
 
 /** The types that the schema allows here; empty when it does not say. */
 const typesOf = (nodes: readonly JsonSchema[]): Set<string> =>
@@ -91,6 +141,20 @@ const typeName = (value: unknown): string =>
 
 const isLong = (value: unknown): boolean => Number.isInteger(value) && !Number.isSafeInteger(value)
 
+const isBad = (value: unknown): value is number => typeof value === 'number' && (isLong(value) || !Number.isFinite(value))
+
+/** Whether there is anything to look up in the schema, which takes much longer: a page can send half a million lists. */
+function holdsBadNumber(value: object): boolean {
+  const open: object[] = [value]
+  for (let at = open.pop(); at !== undefined; at = open.pop()) {
+    for (const item of Array.isArray(at) ? at : Object.values(at)) {
+      if (isBad(item)) return true
+      if (typeof item === 'object' && item !== null) open.push(item)
+    }
+  }
+  return false
+}
+
 /** A path as text, with only the names that the schema declares. */
 function written(path: Path, value: unknown, root: JsonSchema): string {
   let nodes = [root]
@@ -114,25 +178,29 @@ function written(path: Path, value: unknown, root: JsonSchema): string {
  * `kept` is what the library made of the value. Call again with it: a number where the schema has no
  * field is nothing to refuse, unless the library passed it on.
  */
-export function badNumber(value: unknown, root: JsonSchema, kept?: unknown): string | null {
-  function* search(at: unknown, near: readonly JsonSchema[], path: Path, left: unknown): Steps<string | null> {
-    if (typeof at === 'number') {
-      const kinds = near.length === 0 ? null : either(near.map((node) => kindsOf(node, root)))
-      const decimal = kinds !== null && kinds.has('number') && !kinds.has('integer') && !kinds.has('string')
-      const passes = near.length === 0 && left !== at
-      const why = isLong(at) && !decimal && !passes ? LONG : !Number.isFinite(at) && kinds !== null ? notFinite(kinds) : null
-      return why === null ? null : `${pyRepr(written(path, value, root))} is ${why}`
-    }
-    if (typeof at !== 'object' || at === null) return null
-    const nodes = spread(near, root)
+export function badNumber(value: object, root: JsonSchema, kept?: unknown): string | null {
+  const reason = (bad: number, { kinds, isKnown }: Spot, left: unknown): string | null => {
+    if (!isLong(bad)) return kinds === null ? null : notFinite(kinds)
+    const decimal = kinds !== null && kinds.has('number') && !kinds.has('integer') && !kinds.has('string')
+    return decimal || (!isKnown && left !== bad) ? null : LONG
+  }
+  function* search(at: object, spot: Spot, up: Place | null, left: unknown): Steps<string | null> {
     for (const [key, item] of Object.entries(at)) {
+      const isNumber = isBad(item)
+      if (!isNumber && (typeof item !== 'object' || item === null)) continue
+      const inside = spot.under(key, Array.isArray(at))
       const was = typeof left === 'object' && left !== null && Object.hasOwn(left, key) ? (left as Record<string, unknown>)[key] : undefined
-      const found = yield search(item, below(nodes, key, Array.isArray(at)).nodes, [...path, key], was)
-      if (found !== null) return found as string
+      if (!isNumber) {
+        const found = yield search(item as object, inside, { key, up }, was)
+        if (found !== null) return found as string
+        continue
+      }
+      const why = reason(item, inside, was)
+      if (why !== null) return `${pyRepr(written(pathTo({ key, up }), value, root))} is ${why}`
     }
     return null
   }
-  return run(search(value, [root], [], kept))
+  return holdsBadNumber(value) ? run(search(value, spotAt(root), null, kept)) : null
 }
 
 /** What is wrong at one place of a value that the schema refused. */

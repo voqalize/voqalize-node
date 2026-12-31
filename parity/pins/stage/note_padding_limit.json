@@ -1,0 +1,39 @@
+{
+  "name": "note_padding_limit",
+  "steps": [
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"form\", \"version\": 1, \"note\": \"[A]\", \"changed\": true, \"ask\": null}}"
+      ],
+      "log": [
+        "INFO stage: form.one by visitor -> form v1"
+      ]
+    },
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"form\", \"version\": 2, \"note\": \"[Ab abc]\", \"changed\": true, \"ask\": null}}"
+      ],
+      "log": [
+        "INFO stage: form.two by visitor -> form v2"
+      ]
+    },
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"form\", \"version\": 3, \"note\": null, \"changed\": true, \"ask\": null}}"
+      ],
+      "log": [
+        "ERROR stage: form.two: its note cannot be written: more padding in all than the limit of 1,048,576 characters",
+        "INFO stage: form.two by visitor -> form v3"
+      ]
+    },
+    {
+      "events": [
+        "return {\"slices\": [\"form\"], \"version\": 3, \"value\": \"{\\\"label\\\": \\\"ab\\\", \\\"n\\\": 2}\", \"read\": \"The form, as the page last reported it (version 3):\\nlabel: ab\\nn: 2\"}"
+      ],
+      "log": []
+    }
+  ]
+}

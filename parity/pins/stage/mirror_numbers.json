@@ -1,0 +1,108 @@
+{
+  "name": "mirror_numbers",
+  "steps": [
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"form\", \"version\": 1, \"note\": \"[A \\u2192 100000 by 'The visitor' 'a' a{ x }]\", \"changed\": true, \"ask\": \"Say     a     100000**\"}}"
+      ],
+      "log": [
+        "INFO stage: form.changed by visitor -> form v1",
+        "DEBUG stage: form.changed by the visitor; the agent may speak: 'Say     a     100000**'"
+      ]
+    },
+    {
+      "events": [
+        "return {\"slices\": [\"cart\", \"form\"], \"version\": 1, \"value\": \"{\\\"label\\\": \\\"a\\\", \\\"n\\\": 100000}\", \"read\": \"The form, as the page last reported it (version 1):\\nlabel: a\\nn: 100000\"}"
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "parsed none"
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "return {\"slices\": [\"cart\", \"form\"], \"version\": 1, \"value\": \"{\\\"label\\\": \\\"a\\\", \\\"n\\\": 100000}\", \"read\": \"The form, as the page last reported it (version 1):\\nlabel: a\\nn: 100000\"}"
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "parsed none"
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "return {\"slices\": [\"cart\", \"form\"], \"version\": 1, \"value\": \"{\\\"label\\\": \\\"a\\\", \\\"n\\\": 100000}\", \"read\": \"The form, as the page last reported it (version 1):\\nlabel: a\\nn: 100000\"}"
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"form\", \"version\": 2, \"note\": \"[A \\u2192 -0.0 by 'The visitor' 'a' a{ x }]\", \"changed\": true, \"ask\": \"Say     a     -0.0****\"}}"
+      ],
+      "log": [
+        "INFO stage: form.changed by visitor -> form v2",
+        "DEBUG stage: form.changed by the visitor; the agent may speak: 'Say     a     -0.0****'"
+      ]
+    },
+    {
+      "events": [
+        "return {\"slices\": [\"cart\", \"form\"], \"version\": 2, \"value\": \"{\\\"label\\\": \\\"a\\\", \\\"n\\\": -0.0}\", \"read\": \"The form, as the page last reported it (version 2):\\nlabel: a\\nn: -0.0\"}"
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"form\", \"version\": 2, \"note\": null, \"changed\": false, \"ask\": null}}"
+      ],
+      "log": [
+        "INFO stage: form.changed by visitor -> form unchanged"
+      ]
+    },
+    {
+      "events": [
+        "return {\"slices\": [\"cart\", \"form\"], \"version\": 2, \"value\": \"{\\\"label\\\": \\\"a\\\", \\\"n\\\": -0.0}\", \"read\": \"The form, as the page last reported it (version 2):\\nlabel: a\\nn: -0.0\"}"
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"form\", \"version\": 3, \"note\": \"[A \\u2192 5e-324 by 'The visitor' 'a' a{ x }]\", \"changed\": true, \"ask\": \"Say     a     5e-324**\"}}"
+      ],
+      "log": [
+        "INFO stage: form.changed by visitor -> form v3",
+        "DEBUG stage: form.changed by the visitor; the agent may speak: 'Say     a     5e-324**'"
+      ]
+    },
+    {
+      "events": [
+        "return {\"slices\": [\"cart\", \"form\"], \"version\": 3, \"value\": \"{\\\"label\\\": \\\"a\\\", \\\"n\\\": 5e-324}\", \"read\": \"The form, as the page last reported it (version 3):\\nlabel: a\\nn: 5e-324\"}"
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"form\", \"version\": 4, \"note\": \"[A \\u2192 0.30000000000000004 by 'The visitor' 'a' a{ x }]\", \"changed\": true, \"ask\": \"Say     a     0.30000000000000004\"}}"
+      ],
+      "log": [
+        "INFO stage: form.changed by visitor -> form v4",
+        "DEBUG stage: form.changed by the visitor; the agent may speak: 'Say     a     0.30000000000000004'"
+      ]
+    },
+    {
+      "events": [
+        "return {\"slices\": [\"cart\", \"form\"], \"version\": 4, \"value\": \"{\\\"label\\\": \\\"a\\\", \\\"n\\\": 0.30000000000000004}\", \"read\": \"The form, as the page last reported it (version 4):\\nlabel: a\\nn: 0.30000000000000004\"}"
+      ],
+      "log": []
+    }
+  ]
+}

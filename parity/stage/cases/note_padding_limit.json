@@ -1,0 +1,126 @@
+{
+  "name": "note_padding_limit",
+  "about": "The most padding of a note, and one character more. The zeros in front of a precision count, so the notes stay short.",
+  "topics": [
+    "notes",
+    "mirror"
+  ],
+  "spec": {
+    "stage": 1,
+    "id": "shop",
+    "moves": [
+      {
+        "id": "core.show",
+        "verb": "show",
+        "class": "look",
+        "args": [
+          {
+            "name": "target"
+          }
+        ]
+      }
+    ],
+    "slices": [
+      {
+        "id": "form",
+        "fields": [
+          {
+            "name": "label"
+          },
+          {
+            "name": "n",
+            "type": "integer"
+          }
+        ]
+      }
+    ],
+    "events": [
+      {
+        "id": "form.one",
+        "slice": "form",
+        "op": "set",
+        "note": "{label:.{n:0>1048576}}"
+      },
+      {
+        "id": "form.two",
+        "slice": "form",
+        "op": "set",
+        "note": "{label:.{n:0>1048576}}{label:>4}"
+      }
+    ]
+  },
+  "mirror": true,
+  "steps": [
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "form.one",
+          "data": {
+            "label": "abc",
+            "n": 1
+          }
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"form\", \"version\": 1, \"note\": \"[A]\", \"changed\": true, \"ask\": null}}"
+        ],
+        "log": [
+          "INFO stage: form.one by visitor -> form v1"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "form.two",
+          "data": {
+            "label": "abc",
+            "n": 2
+          }
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"form\", \"version\": 2, \"note\": \"[Ab abc]\", \"changed\": true, \"ask\": null}}"
+        ],
+        "log": [
+          "INFO stage: form.two by visitor -> form v2"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "form.two",
+          "data": {
+            "label": "ab",
+            "n": 2
+          }
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"form\", \"version\": 3, \"note\": \"[Ab  ab]\", \"changed\": true, \"ask\": null}}"
+        ],
+        "log": [
+          "INFO stage: form.two by visitor -> form v3"
+        ]
+      }
+    },
+    {
+      "mirror": "form",
+      "expect": {
+        "events": [
+          "return {\"slices\": [\"form\"], \"version\": 3, \"value\": \"{\\\"label\\\": \\\"ab\\\", \\\"n\\\": 2}\", \"read\": \"The form, as the page last reported it (version 3):\\nlabel: ab\\nn: 2\"}"
+        ]
+      }
+    }
+  ]
+}

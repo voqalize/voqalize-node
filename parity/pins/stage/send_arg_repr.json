@@ -1,0 +1,50 @@
+{
+  "name": "send_arg_repr",
+  "steps": [
+    {
+      "events": [
+        "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"core.show\", \"args\": {\"a\": 10000000000000000, \"b\": 1e-05, \"c\": -0.0, \"d\": 123456789012345680, \"e\": 1.5e+300, \"f\": 0.1, \"g\": 100, \"h\": -7}, \"when\": \"now\"}",
+        "return \"c1\""
+      ],
+      "log": [
+        "DEBUG stage: c1 move core.show {'a': 10000000000000000, 'b': 1e-05, 'c': -0.0, 'd': 123456789012345680, 'e': 1.5e+300, 'f': 0.1, 'g': 100, 'h': -7} (now)"
+      ]
+    },
+    {
+      "events": [
+        "dispatch stage_move {\"call_ref\": \"c2\", \"move\": \"core.show\", \"args\": {\"it's\": \"\\\"quoted\\\" 'both'\", \"\\u043a\\u043b\\u044e\\u0447\": \"\\u0437\\u043d\\u0430\\u0447\\u0435\\u043d\\u0438\\u0435\", \"emoji\": \"\\ud83d\\ude00\\u200b\", \"nl\": \"a\\nb\\tc\\\\\", \"ctl\": \"\\u0001\\u007f\\u0085\"}, \"when\": \"now\"}",
+        "return \"c2\""
+      ],
+      "log": [
+        "DEBUG stage: c2 move core.show {\"it's\": '\"quoted\" \\'both\\'', 'ключ': 'значение', 'emoji': '😀\\u200b', 'nl': 'a\\nb\\tc\\\\', 'ctl': '\\x01\\x7f\\x85'} (now)"
+      ]
+    },
+    {
+      "events": [
+        "dispatch stage_move {\"call_ref\": \"c3\", \"move\": \"core.show\", \"args\": {\"lst\": [\"x\", \"\\u00fc\", \"'\"], \"empty\": [], \"t\": true, \"f\": false, \"n\": null}, \"when\": \"now\"}",
+        "return \"c3\""
+      ],
+      "log": [
+        "DEBUG stage: c3 move core.show {'lst': ['x', 'ü', \"'\"], 'empty': [], 't': True, 'f': False, 'n': None} (now)"
+      ]
+    },
+    {
+      "events": [
+        "dispatch stage_move {\"call_ref\": \"c4\", \"move\": \"core.show\", \"args\": {\"k\": 2, \"z\": 0}, \"when\": \"now\"}",
+        "return \"c4\""
+      ],
+      "log": [
+        "DEBUG stage: c4 move core.show {'k': 2, 'z': 0} (now)"
+      ]
+    },
+    {
+      "events": [
+        "dispatch stage_move {\"call_ref\": \"c5\", \"move\": \"core.show\", \"args\": {\"big\": 12345678901234567000}, \"when\": \"now\"}",
+        "return \"c5\""
+      ],
+      "log": [
+        "DEBUG stage: c5 move core.show {'big': 12345678901234567000} (now)"
+      ]
+    }
+  ]
+}

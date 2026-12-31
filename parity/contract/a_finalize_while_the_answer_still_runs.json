@@ -1,0 +1,66 @@
+{
+  "name": "a_finalize_while_the_answer_still_runs",
+  "about": "The finalize of a unit comes while the model still writes it, as after a cancelled speech. Voqalize speaks nothing of the unit after that and sends no second finalize. Python keeps the later words in the context as if they were heard.",
+  "clause": "8",
+  "hops": [
+    [
+      {
+        "say": [
+          "Let me look. "
+        ]
+      },
+      {
+        "wait": "g"
+      },
+      {
+        "say": [
+          "It is on your screen now. "
+        ]
+      },
+      {
+        "call": "show",
+        "args": {
+          "name": "glucose"
+        }
+      },
+      {
+        "say": [
+          "Anything else?"
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": "Let me"
+      }
+    },
+    {
+      "open": "g"
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "requests",
+      "equals": 2
+    },
+    {
+      "check": "unanswered"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "send_arg_values",
+  "steps": [
+    {
+      "events": [
+        "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"cart.add\", \"args\": {\"a\": 1, \"b\": 2.5, \"c\": true, \"d\": null, \"e\": [\"x\", \"y\"], \"f\": 3, \"g\": \"\\u00fc\"}, \"when\": \"now\"}",
+        "return \"c1\""
+      ],
+      "log": [
+        "DEBUG stage: c1 move cart.add {'a': 1, 'b': 2.5, 'c': True, 'd': None, 'e': ['x', 'y'], 'f': 3, 'g': 'ü'} (now)"
+      ]
+    }
+  ]
+}

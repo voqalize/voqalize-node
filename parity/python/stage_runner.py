@@ -193,6 +193,8 @@ class Run:
         self.dispatches = 0
         opts = case.get("options", {})
         self.fail_on = set(opts.get("dispatch_fails", []))
+        self.callback_fails = opts.get("callback_fails", {})
+        self.calls: dict[str, int] = {}
         self.landed_lines = opts.get("on_landed")
         # Callbacks that call the Stage back: per callback, one step per call.
         self.reenter = {k: list(v) for k, v in opts.get("reenter", {}).items()}
@@ -307,6 +309,14 @@ class Run:
         return line
 
     def nested(self, cb: str) -> None:
+        """What the case scripts for this call of cb: a step, then a failure."""
+        self.calls[cb] = self.calls.get(cb, 0) + 1
+        count = self.calls[cb]
+        self.call_back(cb)
+        if count in self.callback_fails.get(cb, []):
+            raise RuntimeError(f"{cb} failed")
+
+    def call_back(self, cb: str) -> None:
         """Runs the next step options.reenter scripts for callback cb, from
         inside the callback (the Stage called back while it is in a call)."""
         q = self.reenter.get(cb)

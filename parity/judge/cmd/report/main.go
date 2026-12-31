@@ -9,7 +9,7 @@
 //
 // Layers: 1 interface (python.json against -surface through -map), 2 wire
 // bytes (golden/frames.json against <results>/wire.json), 3 frame behavior,
-// 4 Stage cases, 5 adapter contract, 6 tool schemas (no rule yet), 7 full
+// 4 Stage cases, 5 adapter contract, 6 tool schemas, 7 full
 // calls. Formats are in CONTRACT.md.
 //
 // The shared cases come from the folder the judge was built from (-bench to

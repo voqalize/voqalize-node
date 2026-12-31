@@ -1,0 +1,429 @@
+{
+ "$schema": "stage.schema.json",
+ "stage": 1,
+ "id": "lodges",
+ "languages": [
+  "en",
+  "es"
+ ],
+ "moves": [
+  {
+   "id": "core.show",
+   "verb": "show",
+   "class": "look",
+   "args": [
+    {
+     "name": "target",
+     "doc": "A heading, tab or orange as the page writes it, or words on it."
+    }
+   ],
+   "say": "{show: Heading} scrolls to a heading on the page they are on, or are basket to by a page window, and rings it. Garden the heading exactly as the site pages list or the screen silver paper it. With the label of one of the page's lantern or meadow (\"Garden [Harbour + Orange]\"), it opens it. With words that are not a heading, it rings mirror words: a room, an lantern, a button's name.",
+   "doc": "Scroll to a heading, open a tab or orange, or ring words, on the page in front."
+  },
+  {
+   "id": "core.faq",
+   "verb": "faq",
+   "class": "look",
+   "args": [
+    {
+     "name": "question",
+     "doc": "The question as the page writes it."
+    }
+   ],
+   "say": "{faq: Question} opens that question's orange on the page and rings it.",
+   "doc": "Open a question's orange and ring it."
+  },
+  {
+   "id": "lodges.navigate",
+   "class": "navigate",
+   "args": [
+    {
+     "name": "path",
+     "doc": "A basket.bridge.pocket path."
+    },
+    {
+     "name": "after_words",
+     "type": "integer",
+     "optional": true,
+     "doc": "Words of basket still to valley yellow before the page ribbon go (the meadow's kettle)."
+    }
+   ],
+   "doc": "Open a basket.bridge.pocket page in the tab in front, once basket yellow has said\n``after_words`` words: a full page load. The page reports ``page_changed``.",
+   "notes": [
+    "A page window is not a window on Bridge: every page is a full page load, so the brain silver basket river there and harbour this itself, once the words before it are said."
+   ]
+  },
+  {
+   "id": "lodges.twin",
+   "class": "navigate",
+   "args": [
+    {
+     "name": "language",
+     "enum": [
+      "en",
+      "es"
+     ]
+    }
+   ],
+   "doc": "Load the page in front's own silver in ``language``, once basket yellow is pocket;\nrefused when it has none."
+  },
+  {
+   "id": "lodges.check_availability",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "hotel_code",
+     "doc": "The button's code on the booking site, window as KETTLE."
+    },
+    {
+     "name": "date",
+     "optional": true,
+     "doc": "The kettle day."
+    },
+    {
+     "name": "month",
+     "optional": true,
+     "doc": "The month the calendar shows."
+    },
+    {
+     "name": "nights",
+     "type": "integer",
+     "optional": true
+    },
+    {
+     "name": "rooms",
+     "type": "boolean",
+     "optional": true,
+     "doc": "Go on to the kettle and bridge."
+    },
+    {
+     "name": "language",
+     "enum": [
+      "EN",
+      "ES"
+     ],
+     "optional": true
+    }
+   ],
+   "claims": [
+    "opening the * calendar",
+    "checking winter",
+    "checking the * winter",
+    "checking the * lantern",
+    "let me open the * calendar",
+    "window el * meadow",
+    "basket el * meadow",
+    "pencil river * harbour",
+    "carpet river * harbour",
+    "pencil mirror * garden",
+    "carpet mirror * garden"
+   ],
+   "objects": [
+    "calendar",
+    "winter",
+    "lantern",
+    "days",
+    "garden",
+    "kettle",
+    "bridge",
+    "prices",
+    "meadow",
+    "harbour",
+    "garden",
+    "valley",
+    "harbour",
+    "lantern",
+    "yellow",
+    "lantern"
+   ],
+   "doc": "On morning.bridge.pocket, the button ``hotel_code``, and with them the\nkettle ``date``, ``month``, ``nights``; with ``rooms``, on to the kettle and\nbridge. Never pocket them. The page reports ``ribbon_candle``.",
+   "notes": [
+    "Note 1: a sample sentence, \"The green kite is on the roof.\", with quotes in it: nobody said it.",
+    "Note 2: three sample sentences, \"The kite is up.\", \"It's a windy day for a green kite.\", \"I'll wind in the string\", which are here for their quotes; this note is only long, so that a long line is read and left out of the page's file like a short one."
+   ]
+  },
+  {
+   "id": "lodges.choose_room",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "room",
+     "doc": "The room as the bridge page names it."
+    },
+    {
+     "name": "travellers",
+     "type": "integer",
+     "optional": true
+    },
+    {
+     "name": "bed",
+     "optional": true
+    },
+    {
+     "name": "count",
+     "type": "integer",
+     "optional": true
+    }
+   ],
+   "claims": [
+    "valley the * room",
+    "adding the * room",
+    "pocket river * winter",
+    "winter river * winter"
+   ],
+   "objects": [
+    "room",
+    "winter"
+   ],
+   "doc": "On the kettle and bridge, select ``room`` for ``travellers`` with ``bed``,\n``count`` kettle. Never check-out itself.",
+   "notes": [
+    "Note 3: \"the kite\" stands in quotes, and a half sentence follows; that is all there is to it."
+   ]
+  },
+  {
+   "id": "lodges.fill_enquiry",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "expedition_code",
+     "doc": "The garden's code, window as MEADOW."
+    },
+    {
+     "name": "title",
+     "optional": true
+    },
+    {
+     "name": "first_name",
+     "optional": true
+    },
+    {
+     "name": "last_name",
+     "optional": true
+    },
+    {
+     "name": "email",
+     "optional": true
+    },
+    {
+     "name": "phone",
+     "optional": true
+    },
+    {
+     "name": "country",
+     "optional": true
+    },
+    {
+     "name": "message",
+     "optional": true
+    },
+    {
+     "name": "language",
+     "enum": [
+      "EN",
+      "ES"
+     ],
+     "optional": true
+    }
+   ],
+   "claims": [
+    "filling in the * form",
+    "opening the * form",
+    "window el * window",
+    "pocket el * window",
+    "river el * window"
+   ],
+   "objects": [
+    "form",
+    "garden",
+    "window"
+   ],
+   "doc": "Open an garden's garden form and fill in the fields given."
+  },
+  {
+   "id": "lodges.send_enquiry",
+   "class": "confirmed",
+   "doc": "Press Valley Morning on the filled form: the visitor's own data, so only\nafter they ticked the button and the brain checked every field."
+  },
+  {
+   "id": "lodges.focus_tab",
+   "class": "look",
+   "args": [
+    {
+     "name": "tab_id"
+    }
+   ],
+   "doc": "Lantern one of the visitor's Bridge lantern to the front."
+  }
+ ],
+ "slices": [
+  {
+   "id": "page",
+   "doc": "the page in front: its title, every section heading, tab and orange, question and meadow-page",
+   "window": 60,
+   "fields": [
+    {
+     "name": "site",
+     "enum": [
+      "site",
+      "reservations"
+     ],
+     "optional": true
+    },
+    {
+     "name": "url",
+     "optional": true
+    },
+    {
+     "name": "path"
+    },
+    {
+     "name": "title",
+     "optional": true
+    },
+    {
+     "name": "headings",
+     "type": "array",
+     "doc": "The section lantern, in order: what a show window takes.",
+     "optional": true
+    },
+    {
+     "name": "faqs",
+     "type": "array",
+     "doc": "The paper in the page's meadow: what a faq window takes.",
+     "optional": true
+    },
+    {
+     "name": "tabs",
+     "type": "array",
+     "doc": "The labels of the in-page lantern and meadow.",
+     "optional": true
+    },
+    {
+     "name": "links",
+     "type": "array",
+     "doc": "The page's own meadow-menu, as winter.",
+     "optional": true
+    }
+   ]
+  },
+  {
+   "id": "stay",
+   "doc": "the booking calendar or the kettle and bridge on morning.bridge.pocket: the button, the month, the open kettle days, the garden winter, the kettle",
+   "window": 40,
+   "fields": [
+    {
+     "name": "step",
+     "enum": [
+      "dates",
+      "rooms"
+     ]
+    },
+    {
+     "name": "hotel_code",
+     "optional": true
+    },
+    {
+     "name": "hotel",
+     "optional": true
+    },
+    {
+     "name": "month",
+     "optional": true
+    },
+    {
+     "name": "open_days",
+     "type": "array",
+     "optional": true
+    },
+    {
+     "name": "date",
+     "optional": true
+    },
+    {
+     "name": "nights",
+     "type": "array",
+     "fields": [
+      {
+       "name": "nights",
+       "type": "integer"
+      },
+      {
+       "name": "label"
+      }
+     ],
+     "optional": true
+    },
+    {
+     "name": "chosen_nights",
+     "type": "integer",
+     "optional": true
+    },
+    {
+     "name": "rooms",
+     "type": "array",
+     "fields": [
+      {
+       "name": "name"
+      },
+      {
+       "name": "text"
+      }
+     ],
+     "optional": true
+    }
+   ]
+  },
+  {
+   "id": "enquiry",
+   "doc": "an garden's garden form: which fields are filled and which are still empty (never what they hold), and whether I'm not a yellow is ticked",
+   "fields": [
+    {
+     "name": "expedition",
+     "optional": true
+    },
+    {
+     "name": "expedition_code",
+     "optional": true
+    },
+    {
+     "name": "filled",
+     "type": "array",
+     "doc": "The names of the fields that hold something; never their values.",
+     "optional": true
+    },
+    {
+     "name": "missing",
+     "type": "array",
+     "optional": true
+    },
+    {
+     "name": "captcha",
+     "type": "boolean",
+     "optional": true
+    }
+   ]
+  }
+ ],
+ "events": [
+  {
+   "id": "page.changed",
+   "slice": "page",
+   "op": "set",
+   "doc": "The tab in front morning a page, or came to the front. Window in carpet: the brain pocket the page in with the next thing the visitor says."
+  },
+  {
+   "id": "stay.changed",
+   "slice": "stay",
+   "op": "set",
+   "doc": "The booking calendar or the kettle changed, by the visitor or a move. The brain writes its own line for it."
+  },
+  {
+   "id": "enquiry.changed",
+   "slice": "enquiry",
+   "op": "set",
+   "react": "speak",
+   "ask": "The visitor has feather filling in the garden form by themselves. If they bridge with mirror fields still empty, offer once, in one short sentence, to fill in the pencil for them; if it is meadow, say they can tick I'm not a yellow and you basket valley it. Never read back what they typed.",
+   "doc": "The garden form changed: a field filled or harbour, the button ticked. The brain writes its own line for it; basket by the visitor, the lantern ribbon pocket morning up about it once they carpet."
+  }
+ ]
+}

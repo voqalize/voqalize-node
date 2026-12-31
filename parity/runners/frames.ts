@@ -23,13 +23,13 @@ import { dirname, join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { fromBinary, fromJson, toBinary, toJson, type JsonValue } from '@bufbuild/protobuf'
 import { EnvelopeSchema } from '../../src/wire/gen/voqalize/frames/frames_pb.ts'
-import { FakeClock } from './fake/clock.ts'
+import { describe, inBubble, RUNNER } from './bubble.ts'
 import { FakeSocket } from './fake/socket.ts'
 import { compareCodePoints, fromHex, JsonNumber, JsonObject, parseJson, stringifyJson, toHex, type Json } from './lossless.ts'
 import { Gates, scriptedBrain, unknownActions } from './scripted/brain.ts'
 import { loadSdk, type Sdk } from './scripted/sdk.ts'
 import { startGuard } from './settle-guard.ts'
-import { SETTLE_RULE, Watch, type SettleRule } from './settle.ts'
+import { SETTLE_RULE, type SettleRule } from './settle.ts'
 import { BENCH, RESULTS_DIR } from './bench.ts'
 
 // ─── Cases and results ────────────────────────────────────────────────────────
@@ -118,11 +118,6 @@ export function renderEnvelope(data: Uint8Array): JsonValue {
 
 // ─── One case ─────────────────────────────────────────────────────────────────
 
-/** Virtual time after which a session that keeps setting timers counts as hung (as in Go). */
-const FAILSAFE_MS = 3_600_000
-/** Timers that may fire without time moving before we call it endless. */
-const MAX_TIMERS_AT_ONCE = 10_000
-
 /** `late` is told of an error that an earlier case left behind. */
 export async function runCase(
   sdk: Sdk, c: FrameCase, rule: Readonly<SettleRule> = SETTLE_RULE, late = (text: string): void => void process.stderr.write(`${text}\n`),
@@ -130,7 +125,7 @@ export async function runCase(
   const steps = c.steps.map((): StepResult => ({ frames: [], log: [] }))
   const result: CaseResult = { name: c.name, steps, ended: 'error' }
   let current = steps[0]!
-  const trouble = (text: string): void => void current.log.push(`[runner] ${text}`)
+  const trouble = (text: string): void => void current.log.push(RUNNER + text)
 
   const why = unrunnable(c)
   if (why !== null) {
@@ -138,125 +133,59 @@ export async function runCase(
     return result
   }
 
-  const watch = new Watch(rule)
-  const restore = catchStrayErrors(watch, trouble, late)
-  watch.start()
-  try {
-    await watch.run(async () => {
-      const clock = new FakeClock()
-      const socket = new FakeSocket(() => watch.touch())
-      const gates = new Gates()
-      const log = (entry: string): void => {
-        watch.touch()
-        current.log.push(entry)
-      }
-
-      /** Settles, firing the timers that are due already. */
-      const settle = async (): Promise<void> => {
-        for (let fired = 0; ; fired++) {
-          await watch.settled()
-          for (const problem of watch.problems.splice(0)) trouble(problem)
-          watch.touch()
-          if (!clock.fireNext()) {
-            const due = clock.nextDue()
-            if (due !== null && due <= clock.now()) throw new Error('a timer of the fake clock is due and does not fire')
-            return
-          }
-          if (fired >= MAX_TIMERS_AT_ONCE) throw new Error('the session keeps setting timers that are due at once')
-        }
-      }
-      const advance = async (ms: number): Promise<void> => {
-        const target = clock.now() + ms
-        for (let due = clock.nextDue(); due !== null && due <= target; due = clock.nextDue()) {
-          clock.moveTo(due)
-          await settle()
-        }
-        clock.moveTo(target)
-        await settle()
-      }
-
-      let ended: 'ok' | 'error' | null = null
-      const returned = (how: 'ok' | 'error', error?: unknown): void => {
-        watch.touch()
-        ended = how
-        if (how === 'error') process.stderr.write(`${c.name}: runSession failed: ${describe(error)}\n`)
-      }
-      const options = { sessionId: 's', allowUnverified: true, queueSize: c.queueSize } as const
-      const factory = () => scriptedBrain(sdk, c.brain, log, gates)
-      // Promise.try: a stub that throws at the call is a session that failed.
-      Promise.try(() => sdk.runSession(socket, { ...options, brain: factory }, { clock })).then(
-        () => returned('ok'),
-        (error: unknown) => returned('error', error),
-      )
-      await settle()
-
-      for (const [i, step] of c.steps.entries()) {
-        current = steps[i]!
-        const wasRunning = i === 0 || ended === null
-        const [action, value] = step.entries.find(([key]) => (STEP_KEYS as readonly string[]).includes(key))!
-        if (action === 'send') socket.receive(encodeEnvelope(value))
-        else if (action === 'send_hex') socket.receive(fromHex(String(value)))
-        else if (action === 'open') gates.open(String(value))
-        else if (action === 'advance_ms') await advance(Number((value as JsonNumber).source))
-        else if (action === 'hold_writes') socket.hold(value === true)
-        else socket.drop()
-        await settle()
-
-        if (i === steps.length - 1) {
-          // Nothing more will come from outside: let time run until the session returns.
-          const limit = clock.now() + FAILSAFE_MS
-          for (let due = clock.nextDue(); ended === null && due !== null && due <= limit; due = clock.nextDue()) {
-            clock.moveTo(due)
-            await settle()
-          }
-        }
-        current.frames = socket.take().map(renderEnvelope)
-        if (wasRunning && ended !== null) current.returned = true
-      }
-      result.ended = ended ?? 'hung'
-      if (socket.lost > 0) process.stderr.write(`${c.name}: ${socket.lost} message(s) arrived with nobody listening\n`)
-    })
-  } catch (error) {
-    result.ended = 'error'
-    trouble(describe(error))
-  } finally {
-    watch.stop()
-    restore()
-  }
-  return result
-}
-
-const describe = (error: unknown): string => (error instanceof Error ? `${error.name}: ${error.message}` : String(error))
-
-/**
- * Takes the process's handlers for stray errors while a case runs. One from an earlier case's
- * leftovers belongs to no step: that case has its result already. `late` gets it.
- */
-function catchStrayErrors(watch: Watch, trouble: (text: string) => void, late: (text: string) => void): () => void {
-  const undo: (() => void)[] = []
-  for (const event of ['unhandledRejection', 'uncaughtException'] as const) {
-    const before = process.rawListeners(event) as NodeJS.UncaughtExceptionListener[]
-    const listener = (error: unknown): void => {
-      const by = Watch.current()
-      if (by !== undefined && by !== watch) late(`late ${event} from an earlier case: ${describe(error)}`)
-      else {
-        watch.touch()
-        trouble(`${event}: ${describe(error)}`)
-      }
+  const ran = await inBubble({ rule, trouble, late }, async (bubble) => {
+    const { clock } = bubble
+    const socket = new FakeSocket(() => bubble.touch())
+    const gates = new Gates()
+    const log = (entry: string): void => {
+      bubble.touch()
+      current.log.push(entry)
     }
-    process.removeAllListeners(event)
-    process.on(event, listener)
-    undo.push(() => {
-      process.off(event, listener)
-      for (const l of before) process.on(event, l)
-    })
-  }
-  return () => undo.forEach((f) => f())
+
+    let ended: 'ok' | 'error' | null = null
+    const returned = (how: 'ok' | 'error', error?: unknown): void => {
+      bubble.touch()
+      ended = how
+      if (how === 'error') process.stderr.write(`${c.name}: runSession failed: ${describe(error)}\n`)
+    }
+    const options = { sessionId: 's', allowUnverified: true, queueSize: c.queueSize } as const
+    const factory = () => scriptedBrain(sdk, c.brain, log, gates)
+    // Promise.try: a stub that throws at the call is a session that failed.
+    Promise.try(() => sdk.runSession(socket, { ...options, brain: factory }, { clock })).then(
+      () => returned('ok'),
+      (error: unknown) => returned('error', error),
+    )
+    await bubble.settle()
+
+    for (const [i, step] of c.steps.entries()) {
+      current = steps[i]!
+      const wasRunning = i === 0 || ended === null
+      const [action, value] = step.entries.find(([key]) => (STEP_KEYS as readonly string[]).includes(key))!
+      if (action === 'send') socket.receive(encodeEnvelope(value))
+      else if (action === 'send_hex') socket.receive(fromHex(String(value)))
+      else if (action === 'open') gates.open(String(value))
+      else if (action === 'advance_ms') await bubble.advance(Number((value as JsonNumber).source))
+      else if (action === 'hold_writes') socket.hold(value === true)
+      else socket.drop()
+      await bubble.settle()
+
+      if (i === steps.length - 1) {
+        // Nothing more will come from outside: let time run until the session returns.
+        await bubble.runOut(() => ended !== null)
+      }
+      current.frames = socket.take().map(renderEnvelope)
+      if (wasRunning && ended !== null) current.returned = true
+    }
+    result.ended = ended ?? 'hung'
+    if (socket.lost > 0) process.stderr.write(`${c.name}: ${socket.lost} message(s) arrived with nobody listening\n`)
+  })
+  if (!ran) result.ended = 'error'
+  return result
 }
 
 /** What the runner itself had to say about a step. */
 export function troubleIn(step: StepResult): string[] {
-  return step.log.filter((entry) => entry.startsWith('[runner] '))
+  return step.log.filter((entry) => entry.startsWith(RUNNER))
 }
 
 /**

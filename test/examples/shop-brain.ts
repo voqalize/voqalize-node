@@ -9,7 +9,7 @@ declare const SPEC: StageSpec
 export class ShopBrain extends GeminiBrain {
   stage = new Stage({ dispatch: a => this.session.dispatch(a), moves: SPEC.moveSet(), mirror: new Mirror(SPEC) })
 
-  constructor() { super({ client: new GoogleGenAI({}), systemInstruction: 'You run a shop.' }) }
+  constructor() { super({ client: new GoogleGenAI({ apiVersion: 'v1beta' }), systemInstruction: 'You run a shop.' }) }
 
   override respond(session: Session) { return this.stage.cued(super.respond(session)) }
 

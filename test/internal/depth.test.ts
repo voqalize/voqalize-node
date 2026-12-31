@@ -69,6 +69,16 @@ describe('an app event', () => {
     expect(new AppEvents(defineEvent('moved', usesUpTheStack)).parse(event(nested(9)))).toBeNull()
     expect(logs.lines).toMatchObject([{ level: 'ERROR', message: "app event 'moved' is dropped: the stack ran out on 'tree', which has 9 levels", error: undefined }])
   })
+  test('and without its name when the schema does not have it: the app chose it', () => {
+    const open = { type: 'object', properties: { title: {} }, additionalProperties: true }
+    const Open = defineEvent('moved', {
+      '~standard': { ...usesUpTheStack['~standard'], jsonSchema: { input: () => open, output: () => open } },
+    } as typeof usesUpTheStack)
+    expect(new AppEvents(Open).parse(event(nested(9)))).toBeNull()
+    expect(logs.lines.map(({ level, message }) => `${level} ${message}`)).toEqual([
+      "ERROR app event 'moved' is dropped: the stack ran out on a field that the event does not have, which has 9 levels",
+    ])
+  })
   test('an asynchronous answer is a used-up stack only when the fields are deep, as zod answers one so', () => {
     const later = new AppEvents(defineEvent('moved', schemaWith(async () => ({ value: {} }))))
     expect(later.parse(event(nested(600)))).toBeNull()

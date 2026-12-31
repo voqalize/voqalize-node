@@ -244,24 +244,6 @@ func listsDiffer(got, want []string) string {
 	return strings.Join(out, ", ")
 }
 
-// analyzeSchemas is layer 6, which has no format and no rule yet: phase 2 of
-// the Node SDK decides them. Until then no language can have results for it,
-// and the report says that nobody is judged.
-func analyzeSchemas(in *Inputs, r *Result, add addFunc) {
-	if in.SchemasFound {
-		add(LayerSchemas, ClassLayerUndefined, "", "schemas.json is there, but this judge has no rule for layer 6 yet: nothing was compared")
-	}
-}
-
-func schemasSection(r *Result) section {
-	sec := section{title: "Layer 6: tool schemas", list: problemLines(r, LayerSchemas)}
-	sec.lines = []string{"Not judged for any language: the bench has no cases, format or rule for this layer yet."}
-	if _, pending := r.Pending[LayerSchemas]; pending {
-		sec.lines = append(sec.lines, pendingLine(r, LayerSchemas))
-	}
-	return sec
-}
-
 func oneLine(s string) string {
 	return strings.Join(strings.Fields(strings.ReplaceAll(s, "\n", " / ")), " ")
 }

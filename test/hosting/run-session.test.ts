@@ -8,6 +8,7 @@ import { SessionRejected } from '../../src/errors.ts'
 import type { Channel, SessionSocket } from '../../src/hosting/channel.ts'
 import type { RunSessionOptions } from '../../src/hosting/options.ts'
 import { FLUSH_TIMEOUT_MS, hostSession, runSession, runSessionWith, STALL_TIMEOUT_MS } from '../../src/hosting/run-session.ts'
+import { currentCall } from '../../src/internal/context.ts'
 import { DEFAULT_PRIORITY_MAX } from '../../src/internal/lanes.ts'
 import { SessionRunner } from '../../src/internal/runner.ts'
 import {
@@ -61,6 +62,28 @@ let logs: ReturnType<typeof captureLogs>
 beforeEach(() => void (logs = captureLogs()))
 afterEach(() => logs.stop())
 const logged = (text: string) => logs.lines.filter((line) => line.message.includes(text))
+
+test('the context of a call says that it is over: after its turns were cut, before onSessionEnd', async () => {
+  const seen: string[] = []
+  class Watches extends Talker {
+    override onSessionStart() {
+      const signal = currentCall()!.over!.signal
+      seen.push(String(signal.aborted))
+      signal.addEventListener('abort', () => void seen.push((signal.reason as Error).name))
+    }
+    override async *onUserMessage(): Speaking {
+      const { signal } = currentCall()!.turn!
+      await new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve(void seen.push('turn cut'))))
+    }
+    override async onSessionEnd() { seen.push('end') }
+  }
+  const { send } = run({ brain: new Watches() })
+  await send(start(), new UserMessageFrame({ turnId: 2n, text: 'hi' }))
+  expect(seen).toEqual(['false'])
+  await send(new EndFrame())
+  await quiet()
+  expect(seen).toEqual(['false', 'turn cut', 'AbortError', 'end'])
+})
 
 test('a socket that closes ends the session, after onSessionEnd, and nothing is left', async () => {
   const { socket, brain, clock, over, frames, send } = run()

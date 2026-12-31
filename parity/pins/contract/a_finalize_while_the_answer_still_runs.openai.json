@@ -1,0 +1,262 @@
+{
+  "name": "a_finalize_while_the_answer_still_runs",
+  "engine": "openai",
+  "steps": [
+    {
+      "frames": [],
+      "tools": [],
+      "requests": [],
+      "context": [],
+      "tools_read": 0
+    },
+    {
+      "frames": [
+        {
+          "speech_start": {
+            "speech_id": "1",
+            "turn_id": "2"
+          }
+        },
+        {
+          "speech_chunk": {
+            "speech_id": "1",
+            "text": "Let me look. "
+          }
+        }
+      ],
+      "tools": [],
+      "requests": [
+        {
+          "model": "gpt-x",
+          "instructions": "be brief",
+          "input": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "stream": true,
+          "store": false,
+          "tools": [
+            {
+              "type": "function",
+              "name": "show",
+              "description": "Put a section of the screen in front of the caller.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "enum": [
+                      "glucose",
+                      "meals"
+                    ],
+                    "title": "Name",
+                    "description": "Section to show."
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "description": "Which part of the screen to show."
+              },
+              "strict": false
+            },
+            {
+              "type": "function",
+              "name": "ping",
+              "description": "Say hello to nothing in particular.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "strict": false
+            },
+            {
+              "type": "function",
+              "name": "boom",
+              "description": "Fail.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "strict": false
+            }
+          ],
+          "tool_choice": "auto"
+        }
+      ],
+      "context": [
+        "user: hello",
+        "model: Let me look. "
+      ],
+      "tools_read": 1
+    },
+    {
+      "frames": [],
+      "tools": [],
+      "requests": [],
+      "context": [
+        "user: hello",
+        "model: Let me"
+      ],
+      "tools_read": 0
+    },
+    {
+      "frames": [
+        {
+          "turn_step": {
+            "turn_id": "2",
+            "kind": "tool",
+            "name": "show"
+          }
+        },
+        {
+          "turn_step": {
+            "turn_id": "2",
+            "kind": "model",
+            "name": "gpt-x",
+            "provider": "openai",
+            "first_output_ms": 0
+          }
+        }
+      ],
+      "tools": [
+        "show {\"name\":\"glucose\"} session=true"
+      ],
+      "requests": [],
+      "context": [
+        "user: hello",
+        "model: Let me",
+        "call: show{\"name\": \"glucose\"}",
+        "result: show -> shown"
+      ],
+      "tools_read": 0
+    },
+    {
+      "frames": [
+        {
+          "speech_start": {
+            "speech_id": "2",
+            "turn_id": "3"
+          }
+        },
+        {
+          "speech_chunk": {
+            "speech_id": "2",
+            "text": "Ok."
+          }
+        },
+        {
+          "speech_end": {
+            "speech_id": "2"
+          }
+        },
+        {
+          "turn_step": {
+            "turn_id": "3",
+            "kind": "model",
+            "name": "gpt-x",
+            "provider": "openai",
+            "first_output_ms": 0
+          }
+        }
+      ],
+      "tools": [],
+      "requests": [
+        {
+          "model": "gpt-x",
+          "instructions": "be brief",
+          "input": [
+            {
+              "role": "user",
+              "content": "hello"
+            },
+            {
+              "role": "assistant",
+              "content": "Let me"
+            },
+            {
+              "type": "function_call",
+              "call_id": "call_3_show",
+              "name": "show",
+              "arguments": "{\"name\":\"glucose\"}"
+            },
+            {
+              "type": "function_call_output",
+              "call_id": "call_3_show",
+              "output": "{\"result\":\"shown\"}"
+            },
+            {
+              "role": "user",
+              "content": "again"
+            }
+          ],
+          "stream": true,
+          "store": false,
+          "tools": [
+            {
+              "type": "function",
+              "name": "show",
+              "description": "Put a section of the screen in front of the caller.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "enum": [
+                      "glucose",
+                      "meals"
+                    ],
+                    "title": "Name",
+                    "description": "Section to show."
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "description": "Which part of the screen to show."
+              },
+              "strict": false
+            },
+            {
+              "type": "function",
+              "name": "ping",
+              "description": "Say hello to nothing in particular.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "strict": false
+            },
+            {
+              "type": "function",
+              "name": "boom",
+              "description": "Fail.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "strict": false
+            }
+          ],
+          "tool_choice": "auto"
+        }
+      ],
+      "context": [
+        "user: hello",
+        "model: Let me",
+        "call: show{\"name\": \"glucose\"}",
+        "result: show -> shown",
+        "user: again",
+        "model: Ok."
+      ],
+      "tools_read": 1
+    }
+  ],
+  "ended": "ok"
+}

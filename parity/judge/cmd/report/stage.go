@@ -141,7 +141,10 @@ func analyzeStage(in *Inputs, r *Result, add addFunc) {
 			default:
 				want := c
 				if in.Overlay.rule(RuleSpokenText) {
-					want = spokenAtDebug(c)
+					want = spokenAtDebug(want)
+				}
+				if in.Overlay.rule(RulePageWords) {
+					want = pageWordsAtDebug(want)
 				}
 				diffs := stagecases.Compare(want, res)
 				switch {

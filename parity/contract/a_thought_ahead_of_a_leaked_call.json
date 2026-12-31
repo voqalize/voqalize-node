@@ -1,0 +1,53 @@
+{
+  "name": "a_thought_ahead_of_a_leaked_call",
+  "about": "A thought with text, then only a call written as text: nothing is spoken, and what stays of the reply.",
+  "clause": "1",
+  "engines": [
+    "gemini"
+  ],
+  "hops": [
+    [
+      {
+        "thought": "The user wants rooms."
+      },
+      {
+        "say": [
+          "{\"name\": \"ping\"}"
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Three are free."
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": "Three are free."
+      }
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

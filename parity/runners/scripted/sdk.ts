@@ -37,6 +37,7 @@
  *    strict reader refuses; `decodeLenient` returns null for a body it does not know. Bare NaN and
  *    Infinity in JSON text are read, as Python reads them.
  */
+import { existsSync } from 'node:fs'
 import packageJson from '../../../package.json' with { type: 'json' }
 import { defineAction } from '../../../src/actions.ts'
 import { AppEvents, defineEvent } from '../../../src/app-events.ts'
@@ -46,7 +47,7 @@ import type { SessionSocket } from '../../../src/hosting/channel.ts'
 import type { RunSessionOptions } from '../../../src/hosting/options.ts'
 import { runSessionWith } from '../../../src/hosting/run-session.ts'
 import type { Clock } from '../../../src/internal/clock.ts'
-import { setLogSink } from '../../../src/internal/logger.ts'
+import { setLogSink, type LogLevel } from '../../../src/internal/logger.ts'
 import type { Frame } from '../../../src/wire/frames.ts'
 import { WireSerializer } from '../../../src/wire/serializer.ts'
 
@@ -67,6 +68,7 @@ export type { Schema } from '../../../src/schema.ts'
 export type { Session } from '../../../src/session.ts'
 export type { Config } from '../../../src/wire/config.ts'
 export type { Capability, ErrorCode, RTVIType } from '../../../src/wire/vocabulary.ts'
+export type * as StageTypes from '../../../src/stage/index.ts'
 export type { AppEvents, Brain, Frame, RunSessionOptions, SessionSocket }
 
 /** Never part of the public interface; see point 1 above. */
@@ -98,11 +100,13 @@ export interface Sdk {
   silence(): void
 }
 
+const SOURCE = `${packageJson.name} ${packageJson.version}`
+
 /** The SDK in `src/`. */
 export async function loadSdk(): Promise<Sdk> {
   const serializer = new WireSerializer()
   return {
-    source: `${packageJson.name} ${packageJson.version}`,
+    source: SOURCE,
     Brain,
     SpeechStart,
     SpeechChunk,
@@ -118,4 +122,59 @@ export async function loadSdk(): Promise<Sdk> {
       decodeLenient: (data) => serializer.deserializeMessage(data),
     },
   }
+}
+
+type Stage = typeof import('../../../src/stage/index.ts')
+
+/** What the Stage runner needs. Everything but `source` and `capture` is a public name of `./stage`. */
+export interface StageSdk
+  extends Pick<Stage, 'landedAsk' | 'loadSpec' | 'matchLabel' | 'Mirror' | 'Move' | 'MoveSet' | 'Stage' | 'StagePageEvents'> {
+  readonly source: string
+  readonly SpeechStart: typeof SpeechStart
+  readonly SpeechChunk: typeof SpeechChunk
+  readonly SpeechEnd: typeof SpeechEnd
+  /** Gives every line that the SDK logs to `sink`; null throws them away. */
+  capture(sink: ((level: LogLevel, message: string) => void) | null): void
+}
+
+const capture: StageSdk['capture'] = (sink) => setLogSink(({ level, message }) => sink?.(level, message))
+
+export async function loadStageSdk(): Promise<StageSdk> {
+  const stage = await import('../../../src/stage/index.ts')
+  return { ...stage, source: SOURCE, SpeechStart, SpeechChunk, SpeechEnd, capture }
+}
+
+/** What the runner of the ready-made brains needs. */
+export interface BrainSdk extends Pick<Sdk, 'source' | 'runSession' | 'silence'> {
+  readonly GeminiBrain: typeof import('../../../src/gemini/index.ts').GeminiBrain
+  readonly OpenAIBrain: typeof import('../../../src/openai/index.ts').OpenAIBrain
+  readonly tool: typeof import('../../../src/voice/index.ts').tool
+  readonly ToolChoice: typeof import('../../../src/voice/index.ts').ToolChoice
+  /** The conversation of a brain, turn by turn. */
+  historyOf(brain: Brain): readonly unknown[]
+  setVoiceClock(brain: Brain, clock: Clock): void
+}
+
+/** `src/voice/internals.ts` (doc/phase2-seams.md). No `index.ts` exports it. */
+type VoiceInternals = Pick<BrainSdk, 'historyOf' | 'setVoiceClock'>
+
+/** Until the file is there, the first use of it fails, and with it every case. */
+async function voiceInternals(): Promise<VoiceInternals> {
+  const file = new URL('../../../src/voice/internals.ts', import.meta.url)
+  if (existsSync(file)) return (await import(file.href)) as VoiceInternals
+  const missing = (): never => {
+    throw new Error('src/voice/internals.ts is not written yet: it comes in phase 2')
+  }
+  return { historyOf: missing, setVoiceClock: missing }
+}
+
+export async function loadBrainSdk(): Promise<BrainSdk> {
+  const [{ GeminiBrain }, { OpenAIBrain }, { tool, ToolChoice }, { historyOf, setVoiceClock }] = await Promise.all([
+    import('../../../src/gemini/index.ts'),
+    import('../../../src/openai/index.ts'),
+    import('../../../src/voice/index.ts'),
+    voiceInternals(),
+  ])
+  const { source, runSession, silence } = await loadSdk()
+  return { source, runSession, silence, GeminiBrain, OpenAIBrain, tool, ToolChoice, historyOf, setVoiceClock }
 }

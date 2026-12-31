@@ -1,6 +1,6 @@
 import { declared } from './internal/declared.ts'
 import { checkFields } from './internal/depth.ts'
-import { complete, depthReason, objectSchema, pathOf, unknownFields, validateNow, type JsonSchema } from './internal/standard-schema.ts'
+import { complete, depthReason, objectSchema, problems, unknownFields, validateNow, type JsonSchema } from './internal/standard-schema.ts'
 import { pyRepr } from './internal/py-repr.ts'
 import { MalformedFrameError } from './wire/errors.ts'
 import type { Schema } from './schema.ts'
@@ -51,10 +51,7 @@ export function defineAction<const Name extends string, Input, Output>(
     // Many libraries drop an unknown field without a word, and it would never reach the screen.
     if (unknown !== undefined) throw new TypeError(`${name}: there is no field ${pyRepr(unknown)}`)
     const result = validateNow(schema as Schema<unknown, Output>, fields)
-    if (result.issues !== undefined) {
-      const reasons = result.issues.map((issue) => [pathOf(issue), issue.message].filter((part) => part !== '').join(': '))
-      throw new TypeError(`${name}: ${reasons.join('; ')}`)
-    }
+    if (result.issues !== undefined) throw new TypeError(`${name}: ${problems(result.issues)}`)
     try {
       const payload = complete(result.value, output, output) as Record<string, unknown>
       return { type: 'action', command: name, payload }

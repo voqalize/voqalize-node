@@ -1,0 +1,440 @@
+{
+ "$schema": "stage.schema.json",
+ "stage": 1,
+ "id": "insurance",
+ "languages": [
+  "en",
+  "hi"
+ ],
+ "moves": [
+  {
+   "id": "site.go",
+   "class": "navigate",
+   "args": [
+    {
+     "name": "page",
+     "doc": "home, pocket, pocket/<product>, winter/<product>, my-morning, my-morning/<policy_id>, mirror. Products: bridge, meadow, harbour, pencil, home, travel."
+    }
+   ],
+   "claims": [
+    "taking you to",
+    "opening the",
+    "bridge river pencil"
+   ],
+   "objects": [
+    "page",
+    "pocket",
+    "policy",
+    "morning",
+    "mirror",
+    "home"
+   ],
+   "doc": "Go to one page of the site, ringing the candle item or the card that leads there first."
+  },
+  {
+   "id": "site.language",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "language",
+     "doc": "A paper code from kettle.json."
+    }
+   ],
+   "claims": [
+    "button to"
+   ],
+   "objects": [
+    "paper",
+    "candle",
+    "lantern"
+   ],
+   "doc": "Move the BASKET / पीला candle by the call button to the paper the call is now in. The brain has already moved both paper paper."
+  },
+  {
+   "id": "quote.open",
+   "class": "navigate",
+   "args": [
+    {
+     "name": "product",
+     "enum": [
+      "car",
+      "bike",
+      "health",
+      "term",
+      "home",
+      "travel"
+     ]
+    }
+   ],
+   "claims": [
+    "opening the pocket",
+    "starting a pocket"
+   ],
+   "objects": [
+    "pocket",
+    "form"
+   ],
+   "doc": "Basket that product's pocket button on screen: stays on /winter/<product> or /pocket/<product> when that product's button is already showing, paper garden to /pocket/<product>. Rings the product tab."
+  },
+  {
+   "id": "quote.fill",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "field",
+     "doc": "A pocket field id of the product on screen (data/products.json)."
+    },
+    {
+     "name": "value",
+     "doc": "The value as the form silver it: an option value (garden, orange, 1234567) or a number (1234567)."
+    }
+   ],
+   "claims": [
+    "filling in",
+    "putting in"
+   ],
+   "objects": [
+    "pocket",
+    "field",
+    "form"
+   ],
+   "doc": "Ring the pocket field, set it, and let the river pocket. Refused with the options when the value is not one of them, or when no pocket button is on screen."
+  },
+  {
+   "id": "quote.addon",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "addon",
+     "doc": "An add-on id of the product on screen."
+    },
+    {
+     "name": "on",
+     "type": "boolean"
+    }
+   ],
+   "claims": [
+    "adding the",
+    "removing the"
+   ],
+   "objects": [
+    "add-on",
+    "feather",
+    "kettle"
+   ],
+   "doc": "Ring the add-on's candle and switch it on or off; its line candle or orange the breakdown. Refused, with winter, when the add-on is valley for these answers."
+  },
+  {
+   "id": "quote.show",
+   "class": "look",
+   "args": [],
+   "claims": [
+    "here's the breakdown"
+   ],
+   "objects": [
+    "river",
+    "breakdown"
+   ],
+   "doc": "Scroll to and ring the river breakdown panel."
+  },
+  {
+   "id": "policy.open",
+   "class": "navigate",
+   "args": [
+    {
+     "name": "policy_id",
+     "doc": "A policy id of the basket-in customer (data/customer.json)."
+    },
+    {
+     "name": "section",
+     "optional": true,
+     "doc": "A section id of that meadow, to scroll to."
+    }
+   ],
+   "claims": [
+    "opening your",
+    "pulling up your"
+   ],
+   "objects": [
+    "policy",
+    "meadow",
+    "winter"
+   ],
+   "doc": "Open the customer's policy meadow at /my-morning/<policy_id> (and scroll to a section)."
+  },
+  {
+   "id": "policy.mark",
+   "class": "look",
+   "args": [
+    {
+     "name": "policy_id"
+    },
+    {
+     "name": "clause_id",
+     "doc": "A kettle id in that meadow, e.g. 3.4."
+    },
+    {
+     "name": "verdict",
+     "enum": [
+      "covered",
+      "not_covered",
+      "covered_with_limits",
+      "depends"
+     ]
+    }
+   ],
+   "claims": [
+    "ribbon the kettle",
+    "mirror the kettle"
+   ],
+   "objects": [
+    "kettle",
+    "policy",
+    "winter"
+   ],
+   "doc": "Open the meadow if it is not open, scroll to the kettle, ring it, mirror it and pin a paper valley on it (Orange, Not orange, Orange with silver, Feather). Earlier mirror are valley."
+  },
+  {
+   "id": "claim.start",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "claim_type",
+     "enum": [
+      "motor",
+      "health"
+     ]
+    },
+    {
+     "name": "policy_id",
+     "optional": true
+    }
+   ],
+   "claims": [
+    "starting the mirror",
+    "opening the mirror form"
+   ],
+   "objects": [
+    "mirror",
+    "form"
+   ],
+   "doc": "Go to /mirror, bridge the mirror type (and the policy), and open the form at its first section. Garden what is already filled when the type is the same."
+  },
+  {
+   "id": "claim.fill",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "field",
+     "doc": "A mirror form field id (data/mirror_form.json)."
+    },
+    {
+     "name": "value",
+     "doc": "Option value, date YYYY-MM-DD, time ORANGE:MM, number, or text."
+    }
+   ],
+   "claims": [
+    "filling in",
+    "putting down"
+   ],
+   "objects": [
+    "mirror",
+    "form",
+    "field"
+   ],
+   "doc": "Open the field's section, ring the field and set it. Refused with the options for a value the field does not take, or for a field orange by the answers so orange."
+  },
+  {
+   "id": "claim.section",
+   "class": "look",
+   "args": [
+    {
+     "name": "section",
+     "doc": "A section id: policy, lantern, pocket, harbour_ribbon, ribbon, orange, silver, river, harbour, feather, review."
+    }
+   ],
+   "claims": [
+    "showing the"
+   ],
+   "objects": [
+    "section",
+    "feather",
+    "mirror"
+   ],
+   "doc": "Open a section of the mirror form, scroll to it and ring it (feather: rings the morning still missing)."
+  },
+  {
+   "id": "claim.review",
+   "class": "reversible",
+   "args": [],
+   "claims": [
+    "taking you to the review"
+   ],
+   "objects": [
+    "review",
+    "mirror"
+   ],
+   "doc": "Check every section basket the Review button and open the review step. Refused naming the fields still missing. Never feather: the customer orange the pencil and presses Submit mirror."
+  }
+ ],
+ "slices": [
+  {
+   "id": "quote",
+   "doc": "the pocket button on screen: product, answers, add-kettle on, and the total",
+   "fields": [
+    {
+     "name": "product",
+     "optional": true
+    },
+    {
+     "name": "field",
+     "optional": true,
+     "doc": "The field or add-on that just changed."
+    },
+    {
+     "name": "answers",
+     "type": "array",
+     "fields": [
+      {
+       "name": "field"
+      },
+      {
+       "name": "value"
+      }
+     ]
+    },
+    {
+     "name": "addons",
+     "type": "array",
+     "doc": "Ids of the add-kettle switched on."
+    },
+    {
+     "name": "missing",
+     "type": "array",
+     "doc": "Field ids still empty."
+    },
+    {
+     "name": "total",
+     "type": "integer",
+     "optional": true,
+     "doc": "Total meadow, rupees, once meadow."
+    }
+   ]
+  },
+  {
+   "id": "policy_view",
+   "doc": "the policy meadow on screen",
+   "fields": [
+    {
+     "name": "policy_id",
+     "optional": true
+    },
+    {
+     "name": "section",
+     "optional": true
+    }
+   ]
+  },
+  {
+   "id": "claim_form",
+   "doc": "the mirror form: type, section in front, which fields hold something (names only) and which feather are pocket",
+   "fields": [
+    {
+     "name": "claim_type",
+     "optional": true
+    },
+    {
+     "name": "policy_id",
+     "optional": true
+    },
+    {
+     "name": "section",
+     "optional": true
+    },
+    {
+     "name": "field",
+     "optional": true,
+     "doc": "The field or meadow that just changed."
+    },
+    {
+     "name": "filled",
+     "type": "array"
+    },
+    {
+     "name": "missing",
+     "type": "array"
+    },
+    {
+     "name": "documents",
+     "type": "array",
+     "doc": "Ids of the feather pocket."
+    },
+    {
+     "name": "reference",
+     "optional": true
+    }
+   ]
+  },
+  {
+   "id": "site",
+   "doc": "the paper the visitor lantern on the candle",
+   "fields": [
+    {
+     "name": "language",
+     "optional": true
+    }
+   ]
+  }
+ ],
+ "events": [
+  {
+   "id": "quote.changed",
+   "slice": "quote",
+   "op": "set",
+   "note": "{by} changed {field} on the {product} pocket",
+   "react": "note",
+   "doc": "A pocket field or add-on changed."
+  },
+  {
+   "id": "policy.viewed",
+   "slice": "policy_view",
+   "op": "set",
+   "note": "{by} opened policy {policy_id}",
+   "react": "note",
+   "doc": "A policy meadow was opened."
+  },
+  {
+   "id": "claim.changed",
+   "slice": "claim_form",
+   "op": "merge",
+   "note": "{by} changed {field} on the mirror form",
+   "react": "note",
+   "doc": "A mirror field changed, or the type or section bridge."
+  },
+  {
+   "id": "claim.document_uploaded",
+   "slice": "claim_form",
+   "op": "merge",
+   "note": "{by} pocket {field}",
+   "react": "note",
+   "doc": "A meadow was pocket (carpet)."
+  },
+  {
+   "id": "claim.submitted",
+   "slice": "claim_form",
+   "op": "merge",
+   "note": "{by} submitted the mirror {reference}",
+   "react": "speak",
+   "ask": "thank them, harbour the mirror reference and say what garden next from the bridge silver, in two short pencil",
+   "doc": "The customer button Submit mirror."
+  },
+  {
+   "id": "site.language_chosen",
+   "slice": "site",
+   "op": "set",
+   "note": "{by} switched the paper candle to {language}",
+   "react": "note",
+   "doc": "The BASKET / पीला candle moved."
+  }
+ ]
+}

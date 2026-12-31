@@ -33,10 +33,9 @@ const maxPhase = 4
 
 // Overlay error classes.
 const (
-	ClassOverlay        = "overlay"
-	ClassStaleOverlay   = "stale overlay key"
-	ClassPendingRun     = "pending but has results"
-	ClassLayerUndefined = "layer without rules"
+	ClassOverlay      = "overlay"
+	ClassStaleOverlay = "stale overlay key"
+	ClassPendingRun   = "pending but has results"
 )
 
 // Overlay is a language's own list of accepted differences (its
@@ -61,6 +60,8 @@ type Overlay struct {
 	// <pins>/contract/<name>.<engine>.json, or leaves the script out
 	// (the key left_out).
 	Contract map[string]map[string]Accepted `yaml:"contract"`
+	// Schemas accepts a tool's difference, pinned in <pins>/schemas/<name>.json.
+	Schemas map[string]Accepted `yaml:"schemas"`
 }
 
 // partOwnKit is the one part of a layer that may be pending by itself: the runs

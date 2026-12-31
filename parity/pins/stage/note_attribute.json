@@ -1,0 +1,31 @@
+{
+  "name": "note_attribute",
+  "steps": [
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"form\", \"version\": 1, \"note\": null, \"changed\": true, \"ask\": null}}"
+      ],
+      "log": [
+        "ERROR stage: form.exists: its note cannot be written: an attribute of a field, which is text",
+        "INFO stage: form.exists by visitor -> form v1"
+      ]
+    },
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"form\", \"version\": 2, \"note\": null, \"changed\": true, \"ask\": null}}"
+      ],
+      "log": [
+        "ERROR stage: form.lacks: its note cannot be written: an attribute of a field, which is text",
+        "INFO stage: form.lacks by visitor -> form v2"
+      ]
+    },
+    {
+      "events": [
+        "return {\"slices\": [\"form\"], \"version\": 2, \"value\": \"{\\\"label\\\": \\\"b\\\"}\", \"read\": \"The form, as the page last reported it (version 2):\\nlabel: b\"}"
+      ],
+      "log": []
+    }
+  ]
+}

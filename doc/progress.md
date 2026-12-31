@@ -4,7 +4,7 @@ The lead agent's memory. Someone new must be able to continue from this file and
 
 ## Now
 
-**Phase 1, the core.** Phase 0 is merged. The owner has given leave to merge to `main` in this repo without asking, when the
+**Phase 2, Stage and the ready-made brains.** Phases 0 and 1 are merged. The owner has given leave to merge to `main` in this repo without asking, when the
 phase's gate passes from a clean clone (run by the lead), separate verifiers have checked it and their serious findings are
 fixed, and CI is green. Phase 1 is merged before phase 2 starts. After phase 1 go straight on to phase 2; **after phase 2,
 stop**. No phase 3, no npm, no tag, no release.
@@ -12,12 +12,117 @@ stop**. No phase 3, no npm, no tag, no release.
 Still ask first about: a new difference from Python, weakening or removing a test or marking a new exception, and a new
 runtime dependency. A question that does not block goes under "Open for the owner" and is asked at the end of the phase.
 
-**State:** phase 1 is built, joined and verified, and the owner has answered every question. After the merge: the phase 1 report, then
-phase 2 (`doc/phase2-seams.md`).
+**State: 2026-12-31, continued on the owner's own computer.** Phase 1 is merged (PR 3, cb94018). Phase 2 is written and joined on `phase-2`.
+Three separate verifiers checked the voice repairs, the tool results and Stage, and the fixes after each round. Left to do, in this order:
+
+1. The gate from a clean clone, with the steps of `.github/workflows/`. One new branch from `main` with the final tree as **one commit**, pull
+   request, CI, merge.
+2. Compare `main` with `phase-2`, delete the work branches of phase 2 (ask first for `p0/*` and `p1/*`), send the owner the report, **stop**. No
+   phase 3, no npm, no tag.
+
+What the verifiers found in the last round, all fixed with tests: a report went to the wrong message when speech left in another order than it
+opened; a customer's start was given to a blocked answer; a cleaned or rewritten answer was lost beside a longer line; bytes as keys of a `Map`;
+a failing promise inside a tool's result ended the process; a page message of 1 MB in a union of many kinds blocked all calls for seconds; a
+page could name a class in an INFO line. The owner approved E4 and the counting of unfilled places (below).
+
+The property test in `test/voice/timing.test.ts` asks for each rare case more than 100 times again. Its filter drops words more often, so the
+rarest case came more than 220 times in each of 8 seeds. It also checks which message each word is in.
+
+More limits, minor: a schema whose own shape makes very many places ("the n-th key from the end") is slow for a page message with many large
+numbers; only the customer's schema can open this. A promise in a
+part that a limit left out is not caught.
+
+For the report: a tool name that the model made up is logged at WARNING, as in Python. A second request in the same turn, after a tool, still shows
+words that a filter blocked, as in Python. A tool result with more than a million objects blocks other calls for 3 to 5 s. An endless one
+hangs, as in Python. Object fields that E2 leaves out lose their names. The real Gemini and OpenAI are tried after phase 2 is merged and
+before any release (owner): do not wait for keys. The old commits stay as they are.
+
+An early version of `parity/stage/specs/app_lodges.json` held words of a development call. The work branches hold it in their history, so
+none of their commits may reach `main` or a pull request: make a new branch from `main` with the final tree as one commit.
 
 ## Open for the owner
 
-Nothing.
+- Nothing. The old branch `claude/charming-shannon-l4wqls` in voqalize/voqalize may be deleted (yes on 2026-12-31).
+
+## The answers for phase 2 (owner, 2026-12-31)
+
+Approved differences from Python 0.18.0. Each has a test or a bench case.
+
+**Repairs: faults of Python that Node does not copy.**
+- A1. Speech whose start was never sent waits for no report of what was heard, and leaves the history. In Python every later report of the call
+  then goes to the message before the right one.
+  When words of it did go out, under the start of a line that the model does not learn of, only those stay, from the end of the turn. Under the
+  start of another answer our own chunks of it stay, and the rest is in the report of that answer. So a blocked answer leaves, and what the
+  caller heard is kept. Speech whose start was sent is as in Python: the model's text stays until the report.
+  A start that the customer's code made stands for ours: for the answer whose words are in it. Our own chunks tell whose they are, and else the
+  same letters (at least half of the speech). An answer goes before a line that the model does not learn of, so that what was heard is not lost with the line.
+  When such a line has a speech whose words nobody knows, the answer that waits keeps the words of that speech.
+  When nobody's words are known, it is for the first answer without a start, as in Python.
+  Limit: so a filter that blocks one answer, and speaks the next in other words, all made anew, has its report on the blocked one, whose words
+  stay until then. Python does the same.
+  Limit: a blocked answer that shares words with the speech of the next one may be in a request that is made before the report comes, as in Python.
+  Limit: `VoiceCore` cannot tell what a filter did in a speech that holds an answer and lines, all in other words and cut in single letters.
+  Reports are taken in the order in which speech went out, as in Python, not in the order in which it opened.
+  Limit: when the customer's code speaks two answers of one turn under the start of one, passed on as it came, the report goes to that one, and the
+  other keeps its text, as in Python. So the model reads those words twice.
+  Limit: another request in the same turn, after a tool, still shows words that are held or were dropped, as in Python.
+- A2. Two sockets on one brain (a redial): a report changes only messages of its own call.
+- A3. A report that comes while the answer still runs: what the answer says after it does not count as heard until a report says so, and a call
+  written as text does not bring the full text back.
+- A4. A tool's result is kept as a copy. A later change by the tool does not change what the model was told.
+
+**What the bench showed.**
+- B1. When the model sends wrong arguments it reads our schema library's words, and the brain's class in place of the defining one.
+- B2. `-0.0` in a tool's result reaches Gemini as `0`: Google's package writes it with `JSON.stringify`. Everywhere else `-0` stays `-0.0`.
+- B3. A record whose keys are numbers: the model is told the keys as text, which is what JSON has (`KeyLitInt`, `KeyEvent`).
+- B4. `a_sync_tool_is_refused` does not apply: JavaScript cannot tell a function that will return a promise.
+
+**Smaller differences.**
+- C1. A tool result that JSON cannot hold becomes the nearest thing it has: a `Map` an object, a `Set` a list, an `Error` its message, at last a text.
+- C2. In the error text of a failed tool, nested data prints as an object, without the name of a class.
+- C3. An error of a model's package goes on with its name, status and code. Its text is at DEBUG, without the key.
+- C4. An error of `onLanded` or `onProgress` inside `handle` is logged at ERROR, and the page's result counts.
+- C5. `tool()` refuses at once a name that no model API takes, and an input that is not an object with named fields.
+- C6. A Stage spec's errors have our heading, and the place inside a kit (`kits.0…`).
+- C7. A note template that asks for an attribute (`{name.x}`) is refused: the event counts, the note is left out, ERROR.
+- C8. `tool()` has the option `output`, the schema of the result, told to Gemini only.
+- C9. A tool input that contains itself: as in Python on Gemini, a clear error on OpenAI, where Python has a RecursionError.
+- C10. OpenAI's keep-alive comments do not extend the timeout between two events.
+
+**Changes.**
+- D1. `maxToolHops` that is negative or no whole number is refused in the constructor. In Python there is then no limit.
+- D2. A width or precision above 1,048,576 in a note template is refused, as in Go.
+- D3. No Stage log line above DEBUG holds words that the page chose. The level stays.
+- D4. The API's own text of a failed OpenAI answer is at DEBUG; its code stays at ERROR.
+- D5. On OpenAI too, an odd tool result becomes text and does not fail the turn; half an emoji becomes U+FFFD.
+- D7 (owner, 2026-12-31). Bytes in a tool's result (`Buffer`, `Uint8Array`, `ArrayBuffer`) are their text on Gemini too, as on OpenAI, and count for
+  E4. They were a list of numbers. Python has base64 for bytes that are the whole result, and fails for others.
+- D6. The same on Gemini: half an emoji in a tool's result becomes U+FFFD. Python sends it as it is, `\ud83d`, with httpx and with
+  aiohttp (measured with google-genai 3.9.0). Of a result that contains itself the rest is kept, as on OpenAI; in Python every
+  later turn then fails.
+  What is left out of a result, on both brains (D5 and D6), has a sentence in its place, and a line at DEBUG:
+  - an object inside itself, and from there on each one that was told before: `[left out: already shown elsewhere in this result]`;
+  - a field whose getter throws, and what else throws when it is read: `[left out: it could not be read]`.
+
+**Limits against overload.** Each has a test at the limit and just above it, and a warning in the log that names the tool or the note and the
+limit, never the content. What the model reads in place of a part says that something was left out.
+- E1. All padding in one Stage note together: 1,048,576 characters. Above it the note is left out, with an ERROR.
+- E2. A tool's result, both brains: each list and object that comes after a million values, lists and objects counted, is left out, with
+  a WARNING. Plain values of a list or an object that is being read already stay, as in Python: a flat list of 1,200,000 numbers is
+  told whole. The model reads `[left out: the result has more than 1,000,000 values]`, once for neighbours in a list, and once in an
+  object, as its field `[left out]`, or `[left out 2]` and so on when the object has a field of that name itself.
+  Places of an array that nobody filled (`rows[id] = row`) count as well, and after the million the rest of such an array is left out (owner,
+  2026-12-31). A full list still goes out whole.
+- E4 (owner, 2026-12-31). A tool's result, both brains: 16,000,000 characters of text, names of fields included. Each text that is longer than
+  what is left is left out, with a WARNING; a shorter one after it stays. The model reads
+  `[left out: the result has more than 16,000,000 characters of text]`, once for neighbours in a list; for names that are too long, once in an
+  object. Without it rows that share one long text end the process, or every later turn of the call.
+- E3. A tool's result: 254 levels with the response around it, on Gemini as on OpenAI. Deeper lists and objects are left out, with a
+  WARNING. The model reads `[left out: nested too deeply]`; neighbours in a list share one.
+
+**Not changed.** A new message or an idle notice while a tool still runs, with no interruption before it, would put a call without its result
+into a request, as in Python. Voqalize always sends an Interruption before each one, so this does not happen (owner). Pull requests are not
+watched.
 
 ## The gate of each phase
 
@@ -57,6 +162,8 @@ Nothing.
 
 - 2026-12-30, owner. **Numbers and odd inputs: two more approved differences.**
   1. How plain numbers look, equal in value: `2.0` is `2`, `-0` stays `-0`, and `voqalize types` writes `1.0` as `1`.
+     The JSON text `-0` in a field for any number is the int 0 in Python, and the model reads `0`. Here it reads `-0.0`, because
+     `JSON.parse` gives the same number for `-0` and `-0.0`. A field for whole numbers has 0 in both.
   2. Node refuses these, which Python takes: a token whose JSON is UTF-16 or UTF-32; a public key marked for RSA-PSS; `true` for
      a whole number in a wire frame; JSON nested more than 2,000 levels deep; an app event with a whole number above 2^53, or with
      `NaN` or an infinity in a field for decimals.
@@ -75,7 +182,7 @@ Nothing.
      text that the model reads.
 - 2026-12-31, owner. **Answers to the smaller questions.** The first three differ from Python, each with a test:
   1. `configure` and `cancelSpeech` fail at once with an `AbortError` when the connection is closed, also inside `onSessionEnd`. One
-     that waits there fails when the connection goes. The same after the call, on a session that somebody kept.
+     that waits fails when the connection goes, under `serve` too, whose calls end only when it is back. The same after the call, on a session that somebody kept.
   2. `stt.patience` that is no whole number is a `ConfigError` at once.
   3. A call whose `init` cannot be used (no object, no JSON, too deep) is closed at once: an ERROR line and a fatal error to Voqalize
      say why, without the value. A bad second start does nothing to a call that runs.

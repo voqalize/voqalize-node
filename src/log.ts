@@ -67,14 +67,7 @@ export function sessionContext<T>(
   fn: () => T,
   options: { readonly agentId?: string | undefined } = {},
 ): T {
-  const call = currentCall()
-  return runInCall(
-    {
-      sessionId,
-      agentId: options.agentId || (call?.agentId ?? null),
-      turnId: call?.turnId ?? null,
-      turn: call?.turn ?? null,
-    },
-    fn,
-  )
+  const call = currentCall() ?? { agentId: null, turnId: null, turn: null, sent: null, over: null }
+  // All the rest stays: the code inside is still in its call and its turn.
+  return runInCall({ ...call, sessionId, agentId: options.agentId || call.agentId }, fn)
 }

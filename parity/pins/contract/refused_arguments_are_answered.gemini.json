@@ -1,0 +1,106 @@
+{
+  "name": "refused_arguments_are_answered",
+  "engine": "gemini",
+  "steps": [
+    {
+      "frames": [],
+      "tools": [],
+      "requests": [],
+      "context": [],
+      "tools_read": 0
+    },
+    {
+      "frames": [
+        {
+          "turn_step": {
+            "turn_id": "2",
+            "kind": "tool",
+            "name": "show"
+          }
+        },
+        {
+          "turn_step": {
+            "turn_id": "2",
+            "kind": "model",
+            "name": "gemini-3.5-flash",
+            "provider": "google",
+            "first_output_ms": 0
+          }
+        }
+      ],
+      "tools": [],
+      "requests": [
+        {
+          "model": "gemini-3.5-flash",
+          "contents": [
+            {
+              "role": "user",
+              "parts": [
+                {
+                  "text": "hello"
+                }
+              ]
+            }
+          ],
+          "config": {
+            "systemInstruction": "be brief",
+            "tools": [
+              {
+                "name": "show",
+                "description": "Put a section of the screen in front of the caller.",
+                "parametersJsonSchema": {
+                  "type": "object",
+                  "properties": {
+                    "args": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "enum": [
+                            "glucose",
+                            "meals"
+                          ],
+                          "title": "Name",
+                          "description": "Section to show."
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "description": "Which part of the screen to show.",
+                      "title": "_Section"
+                    }
+                  },
+                  "required": [
+                    "args"
+                  ]
+                },
+                "responseJsonSchema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "ping",
+                "description": "Say hello to nothing in particular."
+              },
+              {
+                "name": "boom",
+                "description": "Fail."
+              }
+            ],
+            "thinkingConfig": {
+              "thinkingLevel": "MINIMAL"
+            }
+          }
+        }
+      ],
+      "context": [
+        "user: hello",
+        "call: show{\"args\": {\"name\": \"sleep\"}}",
+        "result: show -> Failed to parse parameter args for function show from function call part because function call argument value {'name': 'sleep'} is not compatible with parameter annotation <class '_Section'>, due to error invalid arguments: name: Invalid option: expected one of \"glucose\"|\"meals\""
+      ],
+      "tools_read": 1
+    }
+  ],
+  "ended": "ok"
+}

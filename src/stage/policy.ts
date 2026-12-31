@@ -1,5 +1,5 @@
 /** How much a move changes, from nothing to something the person owns. The class decides the rest. */
-export const MoveClass = {
+export const MoveClass = Object.freeze({
   /** Changes only what is in view: scrolls to, rings, opens a tab. */
   LOOK: 'look',
   /** Opens another page or item. */
@@ -8,7 +8,7 @@ export const MoveClass = {
   REVERSIBLE: 'reversible',
   /** Changes something the person owns, after they said yes: adds to the cart, books. */
   CONFIRMED: 'confirmed',
-} as const
+} as const)
 export type MoveClass = (typeof MoveClass)[keyof typeof MoveClass]
 
 /**
@@ -34,40 +34,40 @@ export interface Policy {
 }
 
 /** The policy of each class. */
-export const POLICY: Readonly<Record<MoveClass, Policy>> = {
-  look: {
-    deliveries: ['cue', 'tool'],
+export const POLICY: Readonly<Record<MoveClass, Policy>> = Object.freeze({
+  look: Object.freeze({
+    deliveries: Object.freeze(['cue', 'tool'] as const),
     retries: 0,
     needsEffect: false,
     needsUndo: false,
     tellsModel: 'on_failure',
     serial: false,
-  },
-  navigate: {
-    deliveries: ['cue', 'tool'],
+  }),
+  navigate: Object.freeze({
+    deliveries: Object.freeze(['cue', 'tool'] as const),
     retries: 1,
     needsEffect: false,
     needsUndo: false,
     tellsModel: 'always',
     serial: true,
-  },
-  reversible: {
-    deliveries: ['cue', 'tool'],
+  }),
+  reversible: Object.freeze({
+    deliveries: Object.freeze(['cue', 'tool'] as const),
     retries: 1,
     needsEffect: true,
     needsUndo: true,
     tellsModel: 'always',
     serial: true,
-  },
-  confirmed: {
-    deliveries: ['tool'],
+  }),
+  confirmed: Object.freeze({
+    deliveries: Object.freeze(['tool'] as const),
     retries: 0,
     needsEffect: true,
     needsUndo: false,
     tellsModel: 'talk_through',
     serial: true,
-  },
-}
+  }),
+})
 
 /** Whether a move of this class may be written inside a reply. */
 export function cueable(moveClass: MoveClass): boolean {

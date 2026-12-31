@@ -4,7 +4,7 @@ import { attachWith } from '../../src/hosting/attach.ts'
 import { runSession } from '../../src/hosting/run-session.ts'
 import { verifyToken } from '../../src/hosting/token.ts'
 import { Brain, configureLogging, SpeechStart, type Speaking } from '../../src/index.ts'
-import { runInCall } from '../../src/internal/context.ts'
+import { newCall, runInCall } from '../../src/internal/context.ts'
 import { idForLog, oneLine } from '../../src/internal/log-text.ts'
 import { log, setLogSink } from '../../src/internal/logger.ts'
 import { FakeClock } from '../../parity/runners/fake/clock.ts'
@@ -42,7 +42,7 @@ test.each(FORMATS)('one line stays one line, with the id cut and escaped: %s', (
   configure()
   for (const id of [EVIL, `${EVIL}${'y'.repeat(12_000)}`]) {
     written = []
-    runInCall({ sessionId: id, agentId: null, turnId: null, turn: null }, () => log.info(`about ${id.slice(0, 50)}`))
+    runInCall(newCall(id, null), () => log.info(`about ${id.slice(0, 50)}`))
     expect(written).toHaveLength(1)
     expect(written[0]!.slice(0, -1)).not.toMatch(ANY_BREAK)
     expect(written[0]!.length).toBeLessThan(700)

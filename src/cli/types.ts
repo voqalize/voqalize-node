@@ -15,13 +15,24 @@ import { pyStrip } from '../internal/py-space.ts'
 import { errorMessage } from '../internal/safe-text.ts'
 import { isNode, list, objectSchema, resolve, shapeOf, type JsonSchema } from '../internal/standard-schema.ts'
 import type { Schema } from '../schema.ts'
+import { byCodePoint } from '../stage/spec-json.ts'
+import { generate } from './stage.ts'
 import { CliError, type CliArguments, type CliOutput } from './commands.ts'
 
 export async function runTypes(args: CliArguments, output: CliOutput): Promise<number> {
   const text = (name: string): string | undefined => args.flags[name] as string | undefined
+  // As in Python, one that is empty is as if it were not there.
+  const out = text('out') || undefined
+  const scene = text('scene')
+  if (scene) {
+    if (!out) {
+      output.stderr('voqalize types --scene: say where with -o\n')
+      return 1
+    }
+    return generate(scene, { brain: out }, output)
+  }
   const [target] = args.positionals['module'] ?? []
-  if (target === undefined) throw new CliError('name the module that declares your actions')
-  const out = text('out')
+  if (!target) throw new CliError('name the module that declares your actions')
   const { actions, events } = definitionsIn(await load(target))
   if (actions.length === 0 && events.length === 0) {
     throw new CliError(`${target} exports nothing that defineAction or defineEvent returned`)
@@ -119,8 +130,6 @@ function doc(text: unknown, indent: string): string[] {
   if (lines.length === 1) return [`${indent}/** ${lines[0]} */`]
   return [`${indent}/**`, ...lines.map((line) => `${indent} *${pyStrip(`x${line}`) === 'x' ? '' : ` ${pyStrip(`x${line}`).slice(1)}`}`), `${indent} */`]
 }
-
-const byCodePoint = (a: string, b: string): number => Buffer.compare(Buffer.from(a), Buffer.from(b))
 
 /** `UiAction` → `UI_ACTION`. */
 const upperSnake = (name: string): string =>
@@ -275,7 +284,8 @@ export function render(actions: readonly Named[], events: readonly Named[], { un
     const own: Shapes = new Map()
     const text = declare(name, resolve(root, root), { root, name, total }, own)
     add(name, text)
-    lines.push(...text, '')
+    for (const line of text) lines.push(line)
+    lines.push('')
     // The same name must mean the same shape in every schema.
     for (const [nested, found] of own) {
       const known = shapes.get(nested)
@@ -302,8 +312,8 @@ export function render(actions: readonly Named[], events: readonly Named[], { un
   if (fresh.length > 0) {
     lines.push('// ── Shapes used by the messages above ──────────────────────────────', '', ...fresh)
   }
-  if (actions.length > 0) lines.push(...actionHelpers(actions, union))
-  if (events.length > 0) lines.push(...eventHelpers(events, eventUnion))
+  if (actions.length > 0) for (const line of actionHelpers(actions, union)) lines.push(line)
+  if (events.length > 0) for (const line of eventHelpers(events, eventUnion)) lines.push(line)
   return lines.join('\n')
 }
 

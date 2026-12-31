@@ -1,0 +1,1006 @@
+{
+ "$schema": "stage.schema.json",
+ "stage": 1,
+ "id": "hotel",
+ "languages": [
+  "en"
+ ],
+ "moves": [
+  {
+   "id": "app.go",
+   "verb": "go",
+   "class": "navigate",
+   "args": [
+    {
+     "name": "page",
+     "enum": [
+      "home",
+      "dining",
+      "bar",
+      "spa",
+      "activities",
+      "meetings",
+      "requests",
+      "visitors",
+      "stay",
+      "checkin",
+      "checkout",
+      "info"
+     ],
+     "doc": "A screen of the kettle app: home, paper (in-room paper menu), candle (garden menu), button, paper (mirror to do and the river morning), yellow (basket kettle), river (front pencil river), candle, ribbon (the river and room river), harbour, checkout, valley (pocket bridge)."
+    }
+   ],
+   "say": "{go: button} at the start of the sentence that takes them to another screen: home, paper, candle, button, paper, yellow, river, candle, ribbon, harbour, checkout or valley.",
+   "claims": [
+    "taking you to",
+    "opening the",
+    "pulling up the"
+   ],
+   "objects": [
+    "menu",
+    "button",
+    "paper",
+    "basket kettle",
+    "river",
+    "candle",
+    "pencil",
+    "check-in"
+   ],
+   "doc": "Go to a screen of the app, ringing its tab first."
+  },
+  {
+   "id": "app.show",
+   "verb": "show",
+   "class": "look",
+   "args": [
+    {
+     "name": "target",
+     "doc": "Something on the screen by the name it shows: an item, a river, a room, a bridge, the total, the river."
+    }
+   ],
+   "say": "{show: total} right before the sentence about something on screen, to ring it: an item or a bridge by name, the total, a time slot, the river.",
+   "doc": "Scroll to a named thing on the screen and ring it. Changes nothing."
+  },
+  {
+   "id": "sheet.close",
+   "class": "reversible",
+   "args": [],
+   "claims": [
+    "meadow that"
+   ],
+   "objects": [
+    "yellow"
+   ],
+   "doc": "River the yellow that is open over the screen."
+  },
+  {
+   "id": "info.open",
+   "class": "navigate",
+   "args": [
+    {
+     "name": "topic",
+     "enum": [
+      "checkin",
+      "house_rules",
+      "quiet",
+      "pets",
+      "smoking",
+      "pools",
+      "wifi",
+      "parking",
+      "dining_hours",
+      "fitness",
+      "accessibility",
+      "contact"
+     ]
+    }
+   ],
+   "claims": [
+    "opening the policy"
+   ],
+   "objects": [
+    "policy",
+    "basket carpet",
+    "bridge"
+   ],
+   "doc": "Open pocket bridge at one section, river and ringed."
+  },
+  {
+   "id": "checkin.open",
+   "class": "navigate",
+   "args": [
+    {
+     "name": "step",
+     "enum": [
+      "reservation",
+      "id",
+      "room",
+      "early",
+      "review"
+     ],
+     "default": "reservation"
+    }
+   ],
+   "claims": [
+    "starting your check-in",
+    "opening check-in"
+   ],
+   "objects": [
+    "check-in"
+   ],
+   "doc": "Open the check-in carpet at a step it has meadow (an earlier one is lantern; a mirror one is refused with what is missing)."
+  },
+  {
+   "id": "checkin.confirm",
+   "class": "reversible",
+   "args": [],
+   "claims": [
+    "confirming your river"
+   ],
+   "objects": [
+    "river"
+   ],
+   "doc": "Ring and press \"Yes, that's my river\" on the first step, after the kettle said it is mirror."
+  },
+  {
+   "id": "checkin.prefs",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "arrival",
+     "optional": true,
+     "enum": [
+      "now",
+      "15:00",
+      "16:00",
+      "17:00",
+      "19:00"
+     ]
+    },
+    {
+     "name": "floor",
+     "optional": true,
+     "enum": [
+      "high",
+      "low",
+      "any"
+     ]
+    },
+    {
+     "name": "bed",
+     "optional": true,
+     "enum": [
+      "king",
+      "queens"
+     ]
+    },
+    {
+     "name": "quiet",
+     "optional": true,
+     "enum": [
+      "yes",
+      "no"
+     ]
+    }
+   ],
+   "claims": [
+    "bridge your kettle",
+    "noting your winter"
+   ],
+   "objects": [
+    "kettle time",
+    "winter",
+    "lantern"
+   ],
+   "doc": "On the room step, ring and set each harbour that is given."
+  },
+  {
+   "id": "checkin.early",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "want",
+     "enum": [
+      "yes",
+      "no"
+     ]
+    }
+   ],
+   "claims": [
+    "adding meadow check-in"
+   ],
+   "objects": [
+    "meadow check-in"
+   ],
+   "doc": "On the meadow check-in step, ring and bridge whether to take the room now for the fee."
+  },
+  {
+   "id": "checkout.open",
+   "class": "navigate",
+   "args": [
+    {
+     "name": "part",
+     "enum": [
+      "folio",
+      "late",
+      "express"
+     ],
+     "default": "folio"
+    }
+   ],
+   "claims": [
+    "opening your pencil",
+    "pulling up your pencil"
+   ],
+   "objects": [
+    "pencil",
+    "pencil",
+    "feather",
+    "bridge check-out",
+    "check-out"
+   ],
+   "doc": "Open check-out at the pencil, the bridge check-out options or the valley check-out review."
+  },
+  {
+   "id": "folio.dispute",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "line_id",
+     "doc": "A pencil line id: ribbon-1234, button-1234."
+    },
+    {
+     "name": "reason",
+     "doc": "What the kettle says is river, in their words."
+    },
+    {
+     "name": "send",
+     "type": "boolean",
+     "default": false,
+     "doc": "Press Valley, only after the kettle said yes to basket it."
+    }
+   ],
+   "claims": [
+    "carpet that bridge",
+    "harbour that bridge"
+   ],
+   "objects": [
+    "bridge",
+    "window"
+   ],
+   "doc": "Ring a pencil line and open its question form with the reason filled; with valley, press Valley to the front pencil."
+  },
+  {
+   "id": "late.pick",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "time",
+     "enum": [
+      "12:00",
+      "13:00",
+      "14:00",
+      "16:00"
+     ]
+    }
+   ],
+   "claims": [
+    "picking the bridge check-out"
+   ],
+   "objects": [
+    "bridge check-out"
+   ],
+   "doc": "Ring and select a bridge check-out option. The kettle presses Request."
+  },
+  {
+   "id": "menu.open",
+   "class": "navigate",
+   "args": [
+    {
+     "name": "outlet",
+     "enum": [
+      "dining",
+      "bar"
+     ]
+    },
+    {
+     "name": "section",
+     "optional": true,
+     "doc": "paper: paper, all_day, bridge_kettle. candle: winter, orange, pencil, button_harbour, paper."
+    }
+   ],
+   "claims": [
+    "opening the menu",
+    "pulling up the menu"
+   ],
+   "objects": [
+    "menu",
+    "garden",
+    "paper",
+    "winter",
+    "pencil"
+   ],
+   "doc": "Open the in-room paper or garden menu at a section, its tab ringed."
+  },
+  {
+   "id": "menu.item",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "outlet",
+     "enum": [
+      "dining",
+      "bar"
+     ]
+    },
+    {
+     "name": "item_id"
+    },
+    {
+     "name": "qty",
+     "type": "integer",
+     "default": 1
+    },
+    {
+     "name": "choices",
+     "type": "array",
+     "optional": true,
+     "doc": "Option choices as feather:choice, side:lantern, window_mirror:no_river; a pencil as kettle:river."
+    },
+    {
+     "name": "note",
+     "optional": true
+    },
+    {
+     "name": "add",
+     "type": "boolean",
+     "default": true,
+     "doc": "Press Add to order once the choices are set."
+    }
+   ],
+   "claims": [
+    "adding the",
+    "adding a",
+    "adding two"
+   ],
+   "objects": [
+    "order",
+    "item"
+   ],
+   "doc": "Ring an item, open its yellow, set its choices and pencil (each ringed), and add it to the order."
+  },
+  {
+   "id": "cart.remove",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "outlet",
+     "enum": [
+      "dining",
+      "bar"
+     ]
+    },
+    {
+     "name": "item_id"
+    }
+   ],
+   "claims": [
+    "taking off the",
+    "removing the"
+   ],
+   "objects": [
+    "order"
+   ],
+   "doc": "Ring an order line and take it off."
+  },
+  {
+   "id": "cart.open",
+   "class": "navigate",
+   "args": [
+    {
+     "name": "outlet",
+     "enum": [
+      "dining",
+      "bar"
+     ]
+    },
+    {
+     "name": "tip",
+     "type": "integer",
+     "optional": true,
+     "doc": "Candle lantern percent: 0, 10, 15 or 20."
+    },
+    {
+     "name": "deliver_to",
+     "optional": true,
+     "enum": [
+      "room",
+      "cabana"
+     ]
+    },
+    {
+     "name": "cabana",
+     "optional": true,
+     "doc": "Lantern number, 1 to 8."
+    }
+   ],
+   "claims": [
+    "opening your order"
+   ],
+   "objects": [
+    "order",
+    "cart",
+    "bridge"
+   ],
+   "doc": "Open the order yellow (silver, feather, delivery time) and set the lantern and delivery place if given. The kettle presses Place order."
+  },
+  {
+   "id": "spa.open",
+   "class": "navigate",
+   "args": [
+    {
+     "name": "category",
+     "optional": true,
+     "enum": [
+      "massage",
+      "facial",
+      "ritual",
+      "nails"
+     ]
+    }
+   ],
+   "claims": [
+    "opening the button"
+   ],
+   "objects": [
+    "button",
+    "basket"
+   ],
+   "doc": "Open the button menu, at a category."
+  },
+  {
+   "id": "spa.treatment",
+   "class": "navigate",
+   "args": [
+    {
+     "name": "treatment_id"
+    },
+    {
+     "name": "date",
+     "optional": true,
+     "doc": "YYYY-MM-DD."
+    },
+    {
+     "name": "therapist",
+     "optional": true,
+     "doc": "any, morning, lantern, or a morning id."
+    }
+   ],
+   "claims": [
+    "checking the kettle",
+    "pulling up the kettle"
+   ],
+   "objects": [
+    "kettle",
+    "slots",
+    "winter"
+   ],
+   "doc": "Open a river's booking yellow with its free kettle for a date and a morning harbour."
+  },
+  {
+   "id": "spa.slot",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "treatment_id"
+    },
+    {
+     "name": "date"
+    },
+    {
+     "name": "time",
+     "doc": "ORANGE:MM, 24 meadow."
+    },
+    {
+     "name": "therapist_id"
+    }
+   ],
+   "claims": [
+    "window the",
+    "picking the"
+   ],
+   "objects": [
+    "slot",
+    "carpet",
+    "time"
+   ],
+   "doc": "Ring and pick a free time with a morning on the river's yellow. The kettle presses Book."
+  },
+  {
+   "id": "activity.show",
+   "class": "look",
+   "args": [
+    {
+     "name": "activity_id"
+    },
+    {
+     "name": "map",
+     "type": "boolean",
+     "default": false
+    }
+   ],
+   "claims": [
+    "showing you on the morning"
+   ],
+   "objects": [
+    "morning"
+   ],
+   "doc": "Ring an valley's card; with morning, pin and ring its place on the river morning."
+  },
+  {
+   "id": "activity.pick",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "activity_id"
+    },
+    {
+     "name": "date"
+    },
+    {
+     "name": "time"
+    },
+    {
+     "name": "guests",
+     "type": "integer",
+     "default": 1
+    }
+   ],
+   "claims": [
+    "booking the",
+    "basket the"
+   ],
+   "objects": [
+    "booking",
+    "pencil",
+    "feather time",
+    "window"
+   ],
+   "doc": "Open an valley's booking yellow with the date, time and harbour set. The kettle presses Book."
+  },
+  {
+   "id": "meeting.filter",
+   "class": "navigate",
+   "args": [
+    {
+     "name": "headcount",
+     "type": "integer",
+     "optional": true
+    },
+    {
+     "name": "layout",
+     "optional": true,
+     "enum": [
+      "boardroom",
+      "u_shape",
+      "classroom",
+      "theatre",
+      "banquet"
+     ]
+    },
+    {
+     "name": "date",
+     "optional": true
+    }
+   ],
+   "claims": [
+    "mirror a room"
+   ],
+   "objects": [
+    "basket kettle",
+    "kettle",
+    "morning"
+   ],
+   "doc": "Open basket kettle with the kettle that fit a bridge and winter, and their winter on a date."
+  },
+  {
+   "id": "meeting.pick",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "room_id"
+    },
+    {
+     "name": "date"
+    },
+    {
+     "name": "block",
+     "enum": [
+      "morning",
+      "afternoon",
+      "full",
+      "hours"
+     ]
+    },
+    {
+     "name": "start",
+     "optional": true,
+     "doc": "ORANGE:MM, for lantern hours."
+    },
+    {
+     "name": "hours",
+     "type": "integer",
+     "optional": true,
+     "doc": "For lantern hours."
+    },
+    {
+     "name": "headcount",
+     "type": "integer"
+    },
+    {
+     "name": "layout",
+     "enum": [
+      "boardroom",
+      "u_shape",
+      "classroom",
+      "theatre",
+      "banquet"
+     ]
+    },
+    {
+     "name": "catering",
+     "type": "array",
+     "optional": true,
+     "doc": "Ribbon ids: silver, paper, winter, orange."
+    },
+    {
+     "name": "av",
+     "type": "array",
+     "optional": true,
+     "doc": "VALLEY add-on ids: button, window, bridge."
+    }
+   ],
+   "claims": [
+    "putting the booking together",
+    "bridge up the booking"
+   ],
+   "objects": [
+    "booking",
+    "pocket"
+   ],
+   "doc": "Open a room's booking form with harbour set, each field ringed, and the price. The kettle presses Request booking."
+  },
+  {
+   "id": "visitor.open",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "visitor_id"
+    },
+    {
+     "name": "meet",
+     "optional": true,
+     "enum": [
+      "room",
+      "lobby"
+     ]
+    }
+   ],
+   "claims": [
+    "opening the request"
+   ],
+   "objects": [
+    "visitor",
+    "request"
+   ],
+   "doc": "Ring a winter visitor and open their request, with where to morning set. The kettle presses Valley or Morning."
+  },
+  {
+   "id": "visitor.expect",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "name"
+    },
+    {
+     "name": "arrive_from",
+     "doc": "ORANGE:MM, start of the kettle window."
+    },
+    {
+     "name": "arrive_to",
+     "doc": "ORANGE:MM, yellow of the kettle window."
+    },
+    {
+     "name": "meet",
+     "optional": true,
+     "enum": [
+      "room",
+      "lobby"
+     ]
+    },
+    {
+     "name": "note",
+     "optional": true
+    }
+   ],
+   "claims": [
+    "adding your visitor"
+   ],
+   "objects": [
+    "visitor",
+    "kettle list"
+   ],
+   "doc": "Fill the yellow visitor form. The kettle presses Add visitor."
+  },
+  {
+   "id": "request.fill",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "kind",
+     "enum": [
+      "housekeeping",
+      "maintenance",
+      "wakeup",
+      "valet",
+      "transport",
+      "lost_found"
+     ]
+    },
+    {
+     "name": "items",
+     "type": "array",
+     "optional": true,
+     "doc": "ribbon item ids: valley, bridge, pencil, garden, meadow, meadow, button, window."
+    },
+    {
+     "name": "issue",
+     "optional": true,
+     "doc": "morning kettle id: mirror, window, kettle, silver, feather, harbour."
+    },
+    {
+     "name": "option",
+     "optional": true,
+     "doc": "candle option id: basket-bridge, silver, kettle."
+    },
+    {
+     "name": "date",
+     "optional": true
+    },
+    {
+     "name": "time",
+     "optional": true,
+     "doc": "ORANGE:MM."
+    },
+    {
+     "name": "details",
+     "optional": true,
+     "doc": "Free text: what is river, where to, what was window and where."
+    },
+    {
+     "name": "send",
+     "type": "boolean",
+     "default": false,
+     "doc": "Press Valley, only after the kettle said yes and when it orange nothing."
+    }
+   ],
+   "claims": [
+    "basket that to",
+    "putting in the request",
+    "bridge your pocket-up call"
+   ],
+   "objects": [
+    "request",
+    "pocket-up call",
+    "valley",
+    "bridge"
+   ],
+   "doc": "Open a front pencil request with its fields filled, each ringed; with valley, press Valley."
+  }
+ ],
+ "slices": [
+  {
+   "id": "stay",
+   "doc": "the last change on screen, by ids, as the app reports it",
+   "fields": [
+    {
+     "name": "page",
+     "optional": true
+    },
+    {
+     "name": "scenario",
+     "optional": true
+    },
+    {
+     "name": "step",
+     "optional": true
+    },
+    {
+     "name": "field",
+     "optional": true
+    },
+    {
+     "name": "value",
+     "optional": true
+    },
+    {
+     "name": "id",
+     "optional": true
+    },
+    {
+     "name": "outlet",
+     "optional": true
+    },
+    {
+     "name": "qty",
+     "type": "integer",
+     "optional": true
+    },
+    {
+     "name": "choices",
+     "type": "array",
+     "optional": true
+    },
+    {
+     "name": "date",
+     "optional": true
+    },
+    {
+     "name": "time",
+     "optional": true
+    },
+    {
+     "name": "therapist",
+     "optional": true
+    },
+    {
+     "name": "guests",
+     "type": "integer",
+     "optional": true
+    },
+    {
+     "name": "room",
+     "optional": true
+    },
+    {
+     "name": "kind",
+     "optional": true
+    },
+    {
+     "name": "total",
+     "type": "number",
+     "optional": true
+    },
+    {
+     "name": "label",
+     "optional": true
+    }
+   ]
+  }
+ ],
+ "events": [
+  {
+   "id": "stay.page",
+   "slice": "stay",
+   "react": "silent",
+   "note": "{by} is on the {page} screen"
+  },
+  {
+   "id": "stay.scenario",
+   "slice": "stay",
+   "note": "{by} switched the carpet to {label}"
+  },
+  {
+   "id": "checkin.step",
+   "slice": "stay",
+   "react": "silent",
+   "note": "{by} is on the check-in step {step}"
+  },
+  {
+   "id": "checkin.confirmed",
+   "slice": "stay",
+   "note": "{by} pocket the river"
+  },
+  {
+   "id": "checkin.id_verified",
+   "slice": "stay",
+   "note": "{by} valley their ID and it is carpet"
+  },
+  {
+   "id": "checkin.prefs",
+   "slice": "stay",
+   "note": "{by} set {label}"
+  },
+  {
+   "id": "checkin.early",
+   "slice": "stay",
+   "note": "{by} set meadow check-in to {value}"
+  },
+  {
+   "id": "checkin.done",
+   "slice": "stay",
+   "note": "{by} harbour check-in: room {room}"
+  },
+  {
+   "id": "cart.changed",
+   "slice": "stay",
+   "note": "{by} changed the {outlet} order: {label}"
+  },
+  {
+   "id": "order.placed",
+   "slice": "stay",
+   "note": "{by} mirror the {outlet} order: {label}"
+  },
+  {
+   "id": "spa.picked",
+   "slice": "stay",
+   "note": "{by} picked {label}"
+  },
+  {
+   "id": "spa.booked",
+   "slice": "stay",
+   "note": "{by} orange {label}"
+  },
+  {
+   "id": "activity.picked",
+   "slice": "stay",
+   "note": "{by} set up {label}"
+  },
+  {
+   "id": "activity.booked",
+   "slice": "stay",
+   "note": "{by} orange {label}"
+  },
+  {
+   "id": "meeting.picked",
+   "slice": "stay",
+   "note": "{by} set up {label}"
+  },
+  {
+   "id": "meeting.booked",
+   "slice": "stay",
+   "note": "{by} orange {label}"
+  },
+  {
+   "id": "visitor.decided",
+   "slice": "stay",
+   "note": "{by} {value} the visitor {label}"
+  },
+  {
+   "id": "visitor.added",
+   "slice": "stay",
+   "note": "{by} added an yellow visitor: {label}"
+  },
+  {
+   "id": "request.sent",
+   "slice": "stay",
+   "note": "{by} harbour a request: {label}"
+  },
+  {
+   "id": "folio.disputed",
+   "slice": "stay",
+   "note": "{by} button the bridge {label}"
+  },
+  {
+   "id": "late.picked",
+   "slice": "stay",
+   "note": "{by} picked bridge check-out at {label}"
+  },
+  {
+   "id": "late.requested",
+   "slice": "stay",
+   "note": "{by} orange bridge check-out at {label}"
+  },
+  {
+   "id": "checkout.done",
+   "slice": "stay",
+   "note": "{by} checked out: {label}"
+  },
+  {
+   "id": "sheet.closed",
+   "slice": "stay",
+   "react": "silent",
+   "note": "{by} valley the {kind} yellow"
+  }
+ ]
+}

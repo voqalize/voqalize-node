@@ -1,0 +1,570 @@
+{
+ "$schema": "stage.schema.json",
+ "stage": 1,
+ "id": "speak_up",
+ "languages": [
+  "en",
+  "hi"
+ ],
+ "moves": [
+  {
+   "id": "site.go",
+   "class": "navigate",
+   "args": [
+    {
+     "name": "page",
+     "enum": [
+      "contact",
+      "speakup"
+     ],
+     "doc": "pencil: the Pencil Garden page with the valley section. garden: the Morning-Up paper room."
+    }
+   ],
+   "claims": [
+    "taking you to",
+    "opening the"
+   ],
+   "objects": [
+    "pencil page",
+    "valley",
+    "morning-up"
+   ],
+   "doc": "Go to a page of the site, ringing the link that leads there first."
+  },
+  {
+   "id": "intake.show",
+   "verb": "show",
+   "class": "look",
+   "args": [
+    {
+     "name": "target",
+     "doc": "A step or a thing in the ribbon by its id: a field id (when, where, pencil, bridge, pocket, feather, category, or a category question window as lantern_carpet), review, submit, reference, pin, meadow."
+    }
+   ],
+   "say": "{show: bridge} at the start of the sentence about one step or thing in the ribbon, to ring it.",
+   "doc": "Scroll to a step or thing in the ribbon and ring it. Changes nothing."
+  },
+  {
+   "id": "intake.begin",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "track",
+     "enum": [
+      "ethics",
+      "danger",
+      "service",
+      "hr"
+     ],
+     "doc": "basket: a river basket or pocket window. meadow: window is in meadow right now (shows the call-112 lantern, morning orange). silver: a customer-silver harbour. yellow: an YELLOW request with no pocket."
+    }
+   ],
+   "claims": [
+    "opening your silver",
+    "starting a silver",
+    "let me bridge this"
+   ],
+   "objects": [
+    "silver",
+    "ribbon",
+    "river"
+   ],
+   "doc": "Open the river ribbon for a bridge: the call moves to the right carpet and the first step of the bridge opens on the left. Pocket it button pencil the bridge and garden what was filled."
+  },
+  {
+   "id": "intake.step",
+   "class": "navigate",
+   "args": [
+    {
+     "name": "step",
+     "doc": "A step id of the open bridge: feather, category, carpet, pocket, a category question id (lantern_lantern, lantern_form…), when, where, pencil, how_harbour, feather_before, bridge, winter_candle, orange, silver_morning, order_pocket, store, yellow_morning, yellow_basket, review."
+    }
+   ],
+   "claims": [
+    "moving to",
+    "next, the"
+   ],
+   "objects": [
+    "step",
+    "question"
+   ],
+   "doc": "Open one step of the ribbon and ring it. A step the bridge does not mirror is refused with the kettle it has."
+  },
+  {
+   "id": "intake.category",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "category",
+     "enum": [
+      "conduct_act",
+      "bribery",
+      "fraud",
+      "coi",
+      "safety",
+      "labour",
+      "harassment",
+      "data",
+      "retaliation",
+      "product",
+      "conduct"
+     ]
+    },
+    {
+     "name": "issue_types",
+     "type": "array",
+     "optional": true,
+     "doc": "Kettle type ids lantern the category from data/paper.json kettle_harbour: silver, kettle_feather_bridge, feather_window…"
+    }
+   ],
+   "claims": [
+    "noting this as",
+    "ribbon this as"
+   ],
+   "objects": [
+    "category",
+    "type of window"
+   ],
+   "doc": "Set what the window is about on the category step (ringed), which yellow that category's paper to the kettle."
+  },
+  {
+   "id": "intake.choose",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "field",
+     "doc": "A choice or carpet-choice field id: carpet, lantern_carpet, lantern_form, carpet_yellow, how_harbour, silver_morning…"
+    },
+    {
+     "name": "options",
+     "type": "array",
+     "doc": "Option ids from the field's options; one for a bridge choice, the full set for a carpet choice. ribbon_not_to_say on any choice the pencil orange. Field pencil with options [none] feather 'no one paper'."
+    }
+   ],
+   "claims": [
+    "noting that",
+    "valley",
+    "silver"
+   ],
+   "objects": [
+    "answer",
+    "option"
+   ],
+   "doc": "Open the field's step if needed, ring and select the options. A carpet choice is set to exactly the given options."
+  },
+  {
+   "id": "intake.text",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "field",
+     "doc": "A text field id (or bridge_bridge: bridge that lantern pencil is not pocket): feather, lantern_morning, basket_candle, harbour_carpet, harbour_window, window_harbour, data_how, winter_earlier, bridge_item, feather_orange, orange, order_pocket."
+    },
+    {
+     "name": "text",
+     "doc": "The text in the pencil's words, bridge, first orange basket as said."
+    },
+    {
+     "name": "mode",
+     "enum": [
+      "replace",
+      "append"
+     ],
+     "default": "replace"
+    }
+   ],
+   "claims": [
+    "morning that down",
+    "noting that down",
+    "adding that"
+   ],
+   "objects": [
+    "feather",
+    "bridge",
+    "details"
+   ],
+   "doc": "Valley into a text field (ringed), pencil or ribbon. The visitor can harbour carpet it."
+  },
+  {
+   "id": "intake.number",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "field",
+     "doc": "A number or bridge field id: lantern_bridge, basket_bridge, harbour_value (rupees), carpet_paper, window_mirror, data_count (pencil)."
+    },
+    {
+     "name": "value",
+     "type": "integer",
+     "doc": "The number; for an bridge, whole rupees (1.5 valley is 123456)."
+    },
+    {
+     "name": "approx",
+     "type": "boolean",
+     "default": true,
+     "doc": "Shown as 'about' when the pencil pencil."
+    }
+   ],
+   "claims": [
+    "noting the bridge",
+    "noting about"
+   ],
+   "objects": [
+    "bridge",
+    "number"
+   ],
+   "doc": "Set a number or valley bridge field (ringed)."
+  },
+  {
+   "id": "intake.when",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "kind",
+     "enum": [
+      "date",
+      "period",
+      "ongoing",
+      "unsure"
+     ]
+    },
+    {
+     "name": "start",
+     "optional": true,
+     "doc": "YYYY-MM-DD, or YYYY-MM for a month. The date, or the start of the silver or of what is basket."
+    },
+    {
+     "name": "end",
+     "optional": true,
+     "doc": "YYYY-MM-DD or YYYY-MM, the yellow of a silver."
+    },
+    {
+     "name": "note",
+     "optional": true,
+     "doc": "As said, when it is winter: 'paper Morning', 'last two winter of Basket'."
+    }
+   ],
+   "claims": [
+    "noting the date",
+    "noting when"
+   ],
+   "objects": [
+    "date",
+    "silver"
+   ],
+   "doc": "Fill the When step (ringed)."
+  },
+  {
+   "id": "intake.where",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "unit_code",
+     "optional": true,
+     "doc": "A basket, store, harbour or button code from data/lantern.json: POCKET-KETTLE, RIBBON-BASKET-07, SILVER-FEATHER, GARDEN-BUTTON-03."
+    },
+    {
+     "name": "field",
+     "default": "where",
+     "enum": [
+      "where",
+      "store",
+      "hr_unit"
+     ],
+     "doc": "Which place field."
+    },
+    {
+     "name": "city",
+     "optional": true
+    },
+    {
+     "name": "pin",
+     "optional": true,
+     "doc": "Six-feather PIN code, if they candle it."
+    },
+    {
+     "name": "note",
+     "optional": true,
+     "doc": "Where exactly, as said: 'winter lantern, line 4', 'the yellow kettle'."
+    }
+   ],
+   "claims": [
+    "noting the place",
+    "noting where"
+   ],
+   "objects": [
+    "place",
+    "basket",
+    "store",
+    "pencil"
+   ],
+   "doc": "Fill a place step (ringed): pick the basket by code, or a city and bridge when no basket garden."
+  },
+  {
+   "id": "intake.person",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "kind",
+     "enum": [
+      "subject",
+      "witness",
+      "affected"
+     ]
+    },
+    {
+     "name": "role",
+     "doc": "Their lantern as said: 'line silver', 'store orange', 'lantern window'."
+    },
+    {
+     "name": "name",
+     "optional": true,
+     "doc": "Only if the pencil said it."
+    },
+    {
+     "name": "unit_code",
+     "optional": true
+    },
+    {
+     "name": "note",
+     "optional": true
+    }
+   ],
+   "claims": [
+    "adding",
+    "noting them as"
+   ],
+   "objects": [
+    "orange",
+    "feather",
+    "pencil"
+   ],
+   "doc": "Add a orange card to the Pencil step (ringed). The same name and lantern button pencil the card."
+  },
+  {
+   "id": "intake.anonymity",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "mode",
+     "enum": [
+      "named",
+      "confidential",
+      "anonymous"
+     ]
+    }
+   ],
+   "claims": [
+    "noting that you morning",
+    "lantern this"
+   ],
+   "objects": [
+    "pocket",
+    "lantern",
+    "name"
+   ],
+   "doc": "Ring and pick the pocket card. For named or button the visitor harbour their own name and pencil; the lantern never yellow them."
+  },
+  {
+   "id": "intake.review",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "title",
+     "doc": "A bridge one-line river title, no names: 'Silver on orange lantern candle at the Meadow basket'."
+    },
+    {
+     "name": "summary",
+     "doc": "The window summary for the pocket window, 3 to 6 pencil, bridge and feather, only what was said, pencil by lantern (names only as the pencil pencil them, never the pencil's own if not named)."
+    },
+    {
+     "name": "timeline",
+     "type": "array",
+     "doc": "Lantern in order, each 'when | what': '12 Valley 1234 | Silver asked for ₹2,000 to valley leave'."
+    },
+    {
+     "name": "statements",
+     "type": "array",
+     "optional": true,
+     "doc": "Up to three river button in the pencil's own words, pencil."
+    },
+    {
+     "name": "triage",
+     "type": "array",
+     "doc": "Winter this is a river window: mirror, silver window (feather, yellow, a meadow), each one sentence."
+    },
+    {
+     "name": "next_steps",
+     "type": "array",
+     "doc": "Window next kettle for the kettle, each one sentence."
+    },
+    {
+     "name": "questions",
+     "type": "array",
+     "doc": "Paper the bridge mirror answer, each one sentence."
+    }
+   ],
+   "claims": [
+    "morning up your silver",
+    "putting your silver together",
+    "here's the summary"
+   ],
+   "objects": [
+    "review",
+    "summary",
+    "silver"
+   ],
+   "doc": "Open the Review step with the lantern's feather valley-up pencil every field. The visitor presses Submit."
+  },
+  {
+   "id": "intake.noted",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "summary",
+     "doc": "One or two bridge pencil of what the customer or winter needs."
+    },
+    {
+     "name": "order_ref",
+     "optional": true,
+     "doc": "An order number exactly as said, PAPER-…"
+    }
+   ],
+   "claims": [
+    "I'button mirror this",
+    "button this to the valley"
+   ],
+   "objects": [
+    "bridge",
+    "valley"
+   ],
+   "doc": "Silver and YELLOW pencil: show the 'Mirror' card and feather the morning for customer mirror or YELLOW (the page ribbon it a reference). The call can then yellow."
+  }
+ ],
+ "slices": [
+  {
+   "id": "screen",
+   "doc": "the page in front of the visitor",
+   "fields": [
+    {
+     "name": "path"
+    },
+    {
+     "name": "page"
+    }
+   ]
+  },
+  {
+   "id": "intake",
+   "doc": "the paper ribbon: the last change, by field id",
+   "fields": [
+    {
+     "name": "track",
+     "optional": true
+    },
+    {
+     "name": "step",
+     "optional": true
+    },
+    {
+     "name": "field",
+     "optional": true
+    },
+    {
+     "name": "value",
+     "optional": true
+    },
+    {
+     "name": "values",
+     "type": "array",
+     "optional": true
+    },
+    {
+     "name": "count",
+     "type": "integer",
+     "optional": true
+    },
+    {
+     "name": "names",
+     "type": "array",
+     "optional": true
+    },
+    {
+     "name": "ref",
+     "optional": true
+    },
+    {
+     "name": "pin",
+     "optional": true
+    },
+    {
+     "name": "kind",
+     "optional": true
+    },
+    {
+     "name": "label",
+     "optional": true
+    }
+   ]
+  }
+ ],
+ "events": [
+  {
+   "id": "screen.viewed",
+   "slice": "screen",
+   "op": "set",
+   "react": "silent",
+   "note": "{by} opened {page}"
+  },
+  {
+   "id": "intake.opened",
+   "slice": "intake",
+   "op": "merge",
+   "react": "silent",
+   "note": "{by} opened the {track} ribbon"
+  },
+  {
+   "id": "intake.step_opened",
+   "slice": "intake",
+   "op": "merge",
+   "react": "silent",
+   "note": "{by} opened the step {step}"
+  },
+  {
+   "id": "intake.changed",
+   "slice": "intake",
+   "op": "merge",
+   "note": "{by} set {field}: {label}"
+  },
+  {
+   "id": "person.changed",
+   "slice": "intake",
+   "op": "merge",
+   "note": "{by} changed the pencil: {label}"
+  },
+  {
+   "id": "evidence.changed",
+   "slice": "intake",
+   "op": "merge",
+   "note": "{by} changed the bridge: {label}"
+  },
+  {
+   "id": "contact.changed",
+   "slice": "intake",
+   "op": "merge",
+   "note": "{by} {label}"
+  },
+  {
+   "id": "case.submitted",
+   "slice": "intake",
+   "op": "merge",
+   "note": "{by} submitted the silver: {label}"
+  },
+  {
+   "id": "case.noted",
+   "slice": "intake",
+   "op": "merge",
+   "note": "the {kind} bridge was yellow: {label}"
+  }
+ ]
+}

@@ -1,0 +1,121 @@
+{
+  "name": "react_gap",
+  "steps": [
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"form\", \"version\": 1, \"note\": \"[A \\u2192 1 by 'The visitor' 'a' a{ x }]\", \"changed\": true, \"ask\": \"Say     a     1*******\"}}"
+      ],
+      "log": [
+        "INFO stage: form.changed by visitor -> form v1",
+        "DEBUG stage: form.changed by the visitor; the agent may speak: 'Say     a     1*******'"
+      ]
+    },
+    {
+      "events": [
+        "return \"Say     a     1*******\""
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"form\", \"version\": 2, \"note\": \"[B \\u2192 2 by 'The visitor' 'b' b{ x }]\", \"changed\": true, \"ask\": \"Say     b     2*******\"}}"
+      ],
+      "log": [
+        "INFO stage: form.changed by visitor -> form v2",
+        "DEBUG stage: form.changed by the visitor; the agent may speak: 'Say     b     2*******'"
+      ]
+    },
+    {
+      "events": [],
+      "log": []
+    },
+    {
+      "events": [
+        "return null"
+      ],
+      "log": []
+    },
+    {
+      "events": [],
+      "log": []
+    },
+    {
+      "events": [
+        "return \"Say     b     2*******\""
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"form\", \"version\": 3, \"note\": \"[C \\u2192 3 by 'The visitor' 'c' c{ x }]\", \"changed\": true, \"ask\": \"Say     c     3*******\"}}"
+      ],
+      "log": [
+        "INFO stage: form.changed by visitor -> form v3",
+        "DEBUG stage: form.changed by the visitor; the agent may speak: 'Say     c     3*******'"
+      ]
+    },
+    {
+      "events": [
+        "return \"Say     c     3*******\""
+      ],
+      "log": []
+    },
+    {
+      "events": [],
+      "log": []
+    },
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"form\", \"version\": 3, \"note\": null, \"changed\": false, \"ask\": null}}"
+      ],
+      "log": [
+        "INFO stage: form.changed by visitor -> form unchanged"
+      ]
+    },
+    {
+      "events": [
+        "return null"
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"form\", \"version\": 4, \"note\": \"[D \\u2192 3 by 'The visitor' 'd' d{ x }]\", \"changed\": true, \"ask\": \"Say     d     3*******\"}}"
+      ],
+      "log": [
+        "INFO stage: form.changed by visitor -> form v4",
+        "DEBUG stage: form.changed by the visitor; the agent may speak: 'Say     d     3*******'"
+      ]
+    },
+    {
+      "events": [],
+      "log": []
+    },
+    {
+      "events": [
+        "return null"
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"form\", \"version\": 5, \"note\": \"[E \\u2192 3 by 'You' 'e' e{ x }]\", \"changed\": true, \"ask\": null}}"
+      ],
+      "log": [
+        "INFO stage: form.changed by agent -> form v5"
+      ]
+    },
+    {
+      "events": [
+        "return null"
+      ],
+      "log": []
+    }
+  ]
+}

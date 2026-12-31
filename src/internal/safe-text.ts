@@ -37,3 +37,9 @@ export function stackOf(error: unknown): string {
   if (!isA(error, Error)) return attempt(() => inspect(error, { depth: 6 }), UNPRINTABLE)
   return attempt(() => String(error.stack || String(error)), null) ?? attempt(() => String(error), UNPRINTABLE)
 }
+
+/** An object literal, also one of another realm. */
+export function isPlain(value: object): boolean {
+  const kind: unknown = Object.getPrototypeOf(value)
+  return kind === null || Object.getPrototypeOf(kind) === null
+}

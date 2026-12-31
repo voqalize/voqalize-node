@@ -1,0 +1,182 @@
+{
+  "name": "mirror_equality_nested",
+  "steps": [
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"cart\", \"version\": 1, \"note\": \"[The visitor changed the cart: 1/1/yes/none]\", \"changed\": true, \"ask\": null}}"
+      ],
+      "log": [
+        "INFO stage: cart.changed by visitor -> cart v1"
+      ]
+    },
+    {
+      "events": [
+        "return {\"slices\": [\"cart\", \"form\"], \"version\": 1, \"value\": \"{\\\"count\\\": 1, \\\"total\\\": 1, \\\"open\\\": true, \\\"note\\\": null}\", \"read\": \"The cart, as the page last reported it (version 1):\\ncount: 1\\ntotal: 1\\nopen: yes\\nnote: none\"}"
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"cart\", \"version\": 1, \"note\": null, \"changed\": false, \"ask\": null}}"
+      ],
+      "log": [
+        "INFO stage: cart.changed by visitor -> cart unchanged"
+      ]
+    },
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"cart\", \"version\": 1, \"note\": null, \"changed\": false, \"ask\": null}}"
+      ],
+      "log": [
+        "INFO stage: cart.changed by visitor -> cart unchanged"
+      ]
+    },
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"cart\", \"version\": 1, \"note\": null, \"changed\": false, \"ask\": null}}"
+      ],
+      "log": [
+        "INFO stage: cart.changed by visitor -> cart unchanged"
+      ]
+    },
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"cart\", \"version\": 1, \"note\": null, \"changed\": false, \"ask\": null}}"
+      ],
+      "log": [
+        "INFO stage: cart.changed by visitor -> cart unchanged"
+      ]
+    },
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"cart\", \"version\": 2, \"note\": \"[The visitor changed the cart: 1/1/yes/n]\", \"changed\": true, \"ask\": null}}"
+      ],
+      "log": [
+        "INFO stage: cart.changed by visitor -> cart v2"
+      ]
+    },
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"cart\", \"version\": 3, \"note\": \"[The visitor changed the cart: 1/1/yes/none]\", \"changed\": true, \"ask\": null}}"
+      ],
+      "log": [
+        "INFO stage: cart.changed by visitor -> cart v3"
+      ]
+    },
+    {
+      "events": [
+        "return {\"slices\": [\"cart\", \"form\"], \"version\": 3, \"value\": \"{\\\"count\\\": 1, \\\"total\\\": 1, \\\"open\\\": true, \\\"note\\\": null}\", \"read\": \"The cart, as the page last reported it (version 3):\\ncount: 1\\ntotal: 1\\nopen: yes\\nnote: none\"}"
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "parsed none"
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "return {\"slices\": [\"cart\", \"form\"], \"version\": 3, \"value\": \"{\\\"count\\\": 1, \\\"total\\\": 1, \\\"open\\\": true, \\\"note\\\": null}\", \"read\": \"The cart, as the page last reported it (version 3):\\ncount: 1\\ntotal: 1\\nopen: yes\\nnote: none\"}"
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "parsed none"
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"cart\", \"version\": 4, \"note\": \"[The visitor set the cart: [] {'city': 'A', 'geo': {}} ''                               |]\", \"changed\": true, \"ask\": null}}"
+      ],
+      "log": [
+        "INFO stage: cart.set by visitor -> cart v4"
+      ]
+    },
+    {
+      "events": [
+        "return {\"slices\": [\"cart\", \"form\"], \"version\": 4, \"value\": \"{\\\"items\\\": [], \\\"ship\\\": {\\\"city\\\": \\\"A\\\", \\\"geo\\\": {}}}\", \"read\": \"The cart, as the page last reported it (version 4):\\nitems (0):\\nship:\\n  city: A\\n  geo:\"}"
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"cart\", \"version\": 5, \"note\": \"[SS The visitor cleared]\", \"changed\": true, \"ask\": null}}"
+      ],
+      "log": [
+        "INFO stage: cart.cleared by visitor -> cart v5"
+      ]
+    },
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"cart\", \"version\": 5, \"note\": null, \"changed\": false, \"ask\": null}}"
+      ],
+      "log": [
+        "INFO stage: cart.cleared by visitor -> cart unchanged"
+      ]
+    },
+    {
+      "events": [
+        "return {\"slices\": [\"cart\", \"form\"], \"version\": 5, \"value\": \"{}\", \"read\": \"The cart is empty.\"}"
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"form\", \"version\": 1, \"note\": \"[\\u01c4ungle \\u2192 2.5 by 'The visitor' '\\\\u01c6ungle' \\u01c6{ x }]\", \"changed\": true, \"ask\": \"Say  \\u01c6ungle   2.5*****\"}}"
+      ],
+      "log": [
+        "INFO stage: form.changed by visitor -> form v1",
+        "DEBUG stage: form.changed by the visitor; the agent may speak: 'Say  ǆungle   2.5*****'"
+      ]
+    },
+    {
+      "events": [
+        "return \"Say  \\u01c6ungle   2.5*****\""
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "parsed none"
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "parsed none"
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"form\", \"version\": 2, \"note\": null, \"changed\": true, \"ask\": \"Say           1*******\"}}"
+      ],
+      "log": [
+        "ERROR stage: form.changed: its note cannot be written: an index behind the end of the text",
+        "INFO stage: form.changed by visitor -> form v2",
+        "DEBUG stage: form.changed by the visitor; the agent may speak: 'Say           1*******'"
+      ]
+    },
+    {
+      "events": [
+        "return {\"slices\": [\"cart\", \"form\"], \"version\": 2, \"value\": \"{\\\"label\\\": \\\"\\\", \\\"n\\\": 1}\", \"read\": \"The form, as the page last reported it (version 2):\\nlabel: \\nn: 1\"}"
+      ],
+      "log": []
+    }
+  ]
+}

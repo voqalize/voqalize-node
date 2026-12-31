@@ -117,7 +117,8 @@ export class SessionRunner implements Emitter {
       return
     }
     if (this.#closing !== null) {
-      if (frame.frame === 'RTVIFrame') warnDroppedEvent(frame.type)
+      const { frame: kind } = frame
+      if (kind === 'RTVIFrame') runInCall(this.#context, () => warnDroppedEvent(frame.type))
       return
     }
     if (frame.frame === 'SessionStartFrame') this.#first ??= frame
@@ -181,7 +182,7 @@ export class SessionRunner implements Emitter {
 
   /** The socket is gone: a request that waits for an answer, or begins now, would wait for nothing. */
   disconnected(): void {
-    this.#adapter.disconnected?.()
+    runInCall(this.#context, () => this.#adapter.disconnected?.())
   }
 
   /**

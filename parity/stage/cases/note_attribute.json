@@ -1,0 +1,100 @@
+{
+  "name": "note_attribute",
+  "about": "A note that asks for an attribute of a value: Python writes an inside of the language, or raises.",
+  "topics": [
+    "notes",
+    "mirror"
+  ],
+  "spec": {
+    "stage": 1,
+    "id": "shop",
+    "moves": [
+      {
+        "id": "core.show",
+        "verb": "show",
+        "class": "look",
+        "args": [
+          {
+            "name": "target"
+          }
+        ]
+      }
+    ],
+    "slices": [
+      {
+        "id": "form",
+        "fields": [
+          {
+            "name": "label"
+          },
+          {
+            "name": "n",
+            "type": "integer"
+          }
+        ]
+      }
+    ],
+    "events": [
+      {
+        "id": "form.exists",
+        "slice": "form",
+        "op": "set",
+        "note": "{by} is {label.__class__}"
+      },
+      {
+        "id": "form.lacks",
+        "slice": "form",
+        "op": "set",
+        "note": "{label.x}"
+      }
+    ]
+  },
+  "mirror": true,
+  "steps": [
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "form.exists",
+          "data": {
+            "label": "a"
+          }
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"form\", \"version\": 1, \"note\": \"[The visitor is <class 'str'>]\", \"changed\": true, \"ask\": null}}"
+        ],
+        "log": [
+          "INFO stage: form.exists by visitor -> form v1"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "form.lacks",
+          "data": {
+            "label": "b"
+          }
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "raised AttributeError \"'str' object has no attribute 'x'\""
+        ]
+      }
+    },
+    {
+      "mirror": "form",
+      "expect": {
+        "events": [
+          "return {\"slices\": [\"form\"], \"version\": 2, \"value\": \"{\\\"label\\\": \\\"b\\\"}\", \"read\": \"The form, as the page last reported it (version 2):\\nlabel: b\"}"
+        ]
+      }
+    }
+  ]
+}

@@ -55,6 +55,9 @@ type Options struct {
 	// empty) means the Stage has an OnLanded.
 	OnLanded      map[string]*string `json:"on_landed,omitempty"`
 	DispatchFails []int              `json:"dispatch_fails,omitempty"`
+	// CallbackFails makes a callback (one of ReenterCallbacks) fail with
+	// "<callback> failed", by the 1-based count of its calls.
+	CallbackFails map[string][]int `json:"callback_fails,omitempty"`
 	// Reenter makes callbacks call the Stage back: per callback (one of
 	// ReenterCallbacks), the steps its calls run from inside the callback,
 	// one per call, in order (null: none for that call; calls past the list
@@ -306,6 +309,11 @@ func (c Case) Check() error {
 		}
 	}
 	if o := c.Opts; o != nil {
+		for cb := range o.CallbackFails {
+			if !slices.Contains(ReenterCallbacks, cb) {
+				return fmt.Errorf("options: callback_fails.%s is not one of %v", cb, ReenterCallbacks)
+			}
+		}
 		for cb, steps := range o.Reenter {
 			if !slices.Contains(ReenterCallbacks, cb) {
 				return fmt.Errorf("options: reenter.%s is not one of %v", cb, ReenterCallbacks)

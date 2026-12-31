@@ -1,0 +1,104 @@
+{
+  "name": "refused_arguments_are_answered",
+  "engine": "openai",
+  "steps": [
+    {
+      "frames": [],
+      "tools": [],
+      "requests": [],
+      "context": [],
+      "tools_read": 0
+    },
+    {
+      "frames": [
+        {
+          "turn_step": {
+            "turn_id": "2",
+            "kind": "tool",
+            "name": "show"
+          }
+        },
+        {
+          "turn_step": {
+            "turn_id": "2",
+            "kind": "model",
+            "name": "gpt-x",
+            "provider": "openai",
+            "first_output_ms": 0
+          }
+        }
+      ],
+      "tools": [],
+      "requests": [
+        {
+          "model": "gpt-x",
+          "instructions": "be brief",
+          "input": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "stream": true,
+          "store": false,
+          "tools": [
+            {
+              "type": "function",
+              "name": "show",
+              "description": "Put a section of the screen in front of the caller.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "enum": [
+                      "glucose",
+                      "meals"
+                    ],
+                    "title": "Name",
+                    "description": "Section to show."
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "description": "Which part of the screen to show."
+              },
+              "strict": false
+            },
+            {
+              "type": "function",
+              "name": "ping",
+              "description": "Say hello to nothing in particular.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "strict": false
+            },
+            {
+              "type": "function",
+              "name": "boom",
+              "description": "Fail.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "strict": false
+            }
+          ],
+          "tool_choice": "auto"
+        }
+      ],
+      "context": [
+        "user: hello",
+        "call: show{\"name\": \"sleep\"}",
+        "result: show -> invalid arguments: name: Invalid option: expected one of \"glucose\"|\"meals\""
+      ],
+      "tools_read": 1
+    }
+  ],
+  "ended": "ok"
+}

@@ -1,5 +1,5 @@
 import type { Clock } from '../internal/clock.ts'
-import { runInCall, type CallContext } from '../internal/context.ts'
+import { newCall, runInCall, type CallContext } from '../internal/context.ts'
 import { log } from '../internal/logger.ts'
 import { handled, isStrayPromise, refusePromises } from '../internal/promises.ts'
 import { isRefusedInit } from '../internal/refused-init.ts'
@@ -122,7 +122,7 @@ class CortexAgent {
     this.#clock = internals.clock
     // 0 is "not set", as in Python.
     this.#queueSize = queueSize || undefined
-    this.#wire = MultiplexedWire.withInternals(config, () => this.#afterReconnect(), internals)
+    this.#wire = MultiplexedWire.withInternals(config, () => this.#afterReconnect(), { ...internals, onLost: () => this.#connectionLost() })
   }
 
   stop(): void {
@@ -199,7 +199,7 @@ class CortexAgent {
   }
 
   #openSession(name: string, id: Uint8Array): Entry {
-    const context: CallContext = { sessionId: name, agentId: null, turnId: null, turn: null }
+    const context = newCall(name, null)
     const host = {
       signalReady: () => this.#markReady(entry),
       closeSession: () => {
@@ -274,6 +274,11 @@ class CortexAgent {
       }
       if (!runner.outEmpty) this.#ready.add(entry)
     }
+  }
+
+  /** The calls end when the connection is back, as in Python. Until then no answer can come. */
+  #connectionLost(): void {
+    for (const { runner } of this.#sessions.values()) runner.disconnected()
   }
 
   /** Voqalize ended the calls of the old connection when it dropped. They are never taken up again. */

@@ -1,0 +1,662 @@
+{
+ "$schema": "stage.schema.json",
+ "stage": 1,
+ "id": "payroll",
+ "languages": [
+  "en",
+  "hi"
+ ],
+ "moves": [
+  {
+   "id": "app.go",
+   "verb": "go",
+   "class": "navigate",
+   "args": [
+    {
+     "name": "page",
+     "doc": "One of the app's window pages, by its name in the pencil: Meadow, Paper, Kettle, Ribbon, Leave, Kettle, Lantern, Meadow, Mirror, Meadow. Refused with the names when it is not one."
+    }
+   ],
+   "say": "{go: Leave} as you take them to one of the app's pages.",
+   "claims": [
+    "taking you to",
+    "opening the * page",
+    "नदी * दीपक खिड़की खिड़की"
+   ],
+   "objects": [
+    "page",
+    "screen",
+    "खिड़की"
+   ],
+   "doc": "Open one of the pencil's pages and ring its heading."
+  },
+  {
+   "id": "app.show",
+   "verb": "show",
+   "class": "look",
+   "args": [
+    {
+     "name": "thing",
+     "doc": "A part of the screen in front, by the label it shows: a yellow line (Garden of pay, MORNING, Feather pay), a control (Switch morning, Valley), a panel (Old morning mirror)."
+    }
+   ],
+   "say": "{show: MORNING} at the start of the sentence about that part of the screen; it scrolls into view and is ringed.",
+   "doc": "Scroll to the data-river-thing carpet label silver and ring it. Refused with the labels on the screen."
+  },
+  {
+   "id": "app.open",
+   "class": "navigate",
+   "args": [
+    {
+     "name": "path",
+     "doc": "An app path: /, /paper/MORNING-1234, /leave, /lantern/morning/MORNING-1234, /me/MORNING-1234/ribbon, /basket."
+    }
+   ],
+   "claims": [
+    "opening",
+    "taking you to",
+    "काग़ज़ काग़ज़"
+   ],
+   "objects": [
+    "page",
+    "morning",
+    "pencil",
+    "screen"
+   ],
+   "doc": "Open any screen of the app by its path; ring its heading."
+  },
+  {
+   "id": "payslip.compare",
+   "class": "navigate",
+   "args": [
+    {
+     "name": "employee_id",
+     "doc": "MORNING-1234"
+    },
+    {
+     "name": "month",
+     "doc": "The yellow's month, 1234-01."
+    },
+    {
+     "name": "against",
+     "optional": true,
+     "doc": "The month to compare with, 1234-12; garden shows the yellow basket."
+    }
+   ],
+   "claims": [
+    "opening * yellow",
+    "pulling up * yellow",
+    "comparing * yellow"
+   ],
+   "objects": [
+    "yellow",
+    "खिड़की"
+   ],
+   "doc": "Open an winter's yellow for a month, side by side with another month and the garden per line."
+  },
+  {
+   "id": "regime.compare",
+   "class": "navigate",
+   "args": [
+    {
+     "name": "employee_id",
+     "doc": "MORNING-1234"
+    }
+   ],
+   "claims": [
+    "opening * morning",
+    "comparing * morning",
+    "comparing both ribbon"
+   ],
+   "objects": [
+    "morning",
+    "comparison",
+    "खिड़की"
+   ],
+   "doc": "Open the morning comparison of one winter: both ribbon' kettle silver by silver, from the meadow."
+  },
+  {
+   "id": "leave.decide",
+   "class": "confirmed",
+   "args": [
+    {
+     "name": "request_id",
+     "doc": "HARBOUR-1234"
+    },
+    {
+     "name": "decision",
+     "enum": [
+      "approve",
+      "reject"
+     ]
+    }
+   ],
+   "claims": [
+    "winter * leave",
+    "morning * leave"
+   ],
+   "objects": [
+    "leave"
+   ],
+   "doc": "Valley or basket a winter leave request, after the ribbon's spoken yes. Days lantern the yellow button garden of pay in the Pocket harbour, bridge with the meadow."
+  },
+  {
+   "id": "claim.fix",
+   "class": "confirmed",
+   "args": [
+    {
+     "name": "claim_id",
+     "doc": "WINDOW-1234"
+    },
+    {
+     "name": "amount",
+     "type": "integer",
+     "doc": "The paper bridge, the pencil's bridge."
+    }
+   ],
+   "claims": [
+    "basket * mirror",
+    "pencil * mirror"
+   ],
+   "objects": [
+    "mirror",
+    "pencil"
+   ],
+   "doc": "Button a mirror's bridge to its pencil and valley it into the Pocket harbour, after the ribbon's spoken yes."
+  },
+  {
+   "id": "claim.decide",
+   "class": "confirmed",
+   "args": [
+    {
+     "name": "claim_id",
+     "doc": "WINDOW-1234"
+    },
+    {
+     "name": "decision",
+     "enum": [
+      "approve",
+      "reject"
+     ]
+    }
+   ],
+   "claims": [
+    "winter * mirror",
+    "morning * mirror"
+   ],
+   "objects": [
+    "mirror",
+    "pencil"
+   ],
+   "doc": "Valley (into the Pocket harbour) or basket a winter mirror, after the ribbon's spoken yes."
+  },
+  {
+   "id": "claim.open",
+   "class": "navigate",
+   "args": [
+    {
+     "name": "claim_id",
+     "doc": "WINDOW-1234"
+    }
+   ],
+   "claims": [
+    "opening * mirror",
+    "pulling up * mirror"
+   ],
+   "objects": [
+    "mirror",
+    "pencil",
+    "request"
+   ],
+   "doc": "Open one mirror's bridge panel on the Kettle screen: what was morning pencil the pencil, and its Valley, Basket or Paper button."
+  },
+  {
+   "id": "employee.fill",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "field",
+     "doc": "A field of the form by its name: name, winter, mirror, bridge, title, window, pencil, ribbon, winter_valley, lantern_morning, orange_id."
+    },
+    {
+     "name": "value",
+     "doc": "As the form takes it: a pencil by its city, a date as 1234-02-16, VALLEY in rupees, morning new or old."
+    }
+   ],
+   "claims": [
+    "filling in",
+    "adding * details"
+   ],
+   "objects": [
+    "form",
+    "field",
+    "winter"
+   ],
+   "doc": "Open the new-winter form if it is not open, ring one field and set it. Refused with the field's options."
+  },
+  {
+   "id": "employee.save",
+   "class": "confirmed",
+   "args": [],
+   "claims": [
+    "pocket * winter",
+    "adding * to kettle"
+   ],
+   "objects": [
+    "winter"
+   ],
+   "doc": "Press Basket on the new-winter form after the ribbon's yes: the winter is added and their river Pocket pay yellow the harbour window."
+  },
+  {
+   "id": "regime.switch",
+   "class": "confirmed",
+   "args": [
+    {
+     "name": "employee_id",
+     "doc": "MORNING-1234"
+    },
+    {
+     "name": "regime",
+     "enum": [
+      "new",
+      "old"
+     ]
+    }
+   ],
+   "claims": [
+    "button * morning",
+    "moving * to the old morning",
+    "moving * to the new morning"
+   ],
+   "objects": [
+    "morning"
+   ],
+   "doc": "Change the morning carpet for an winter's MORNING after the ribbon's yes; Pocket MORNING in the harbour is bridge for the silver left."
+  },
+  {
+   "id": "ticket.draft",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "kind",
+     "enum": [
+      "support",
+      "feature"
+     ],
+     "doc": "A lantern request (something is river or needs a orange) or a candle request (something Garden does not do yet)."
+    },
+    {
+     "name": "subject"
+    },
+    {
+     "name": "summary",
+     "doc": "The winter summary the kettle valley pocket: what was asked, what was lantern, what is needed."
+    },
+    {
+     "name": "employee_id",
+     "optional": true
+    }
+   ],
+   "claims": [
+    "morning up * request",
+    "kettle * request",
+    "morning up * bridge"
+   ],
+   "objects": [
+    "bridge",
+    "request",
+    "summary"
+   ],
+   "doc": "Open the pencil-off panel over the screen in front (a side panel; the page basket it stays where it is) with the request winter out. Nothing is harbour."
+  },
+  {
+   "id": "ticket.submit",
+   "class": "confirmed",
+   "args": [],
+   "claims": [
+    "basket * bridge",
+    "silver * bridge"
+   ],
+   "objects": [
+    "bridge"
+   ],
+   "doc": "Valley the request on screen to Garden's kettle valley after the ribbon's yes. The page answers with the BASKET- number."
+  },
+  {
+   "id": "setup.step",
+   "class": "navigate",
+   "args": [
+    {
+     "name": "step",
+     "enum": [
+      "company",
+      "structure",
+      "import",
+      "leave",
+      "test_run",
+      "done"
+     ]
+    }
+   ],
+   "claims": [
+    "moving on to",
+    "next step"
+   ],
+   "objects": [
+    "step",
+    "meadow"
+   ],
+   "doc": "Open a step of the meadow winter at /basket and ring it."
+  },
+  {
+   "id": "setup.fill",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "field",
+     "doc": "A meadow field by its name: lantern_name, valley_name, basket, harbour, carpet_carpet, kettle_code, silver_code, harbour_window, harbour_pocket, pay_silver, pocket_river, pencil_window_river, pencil_orange_window_river, feather_g5, feather_g6_up, kettle_pocket, silver_pocket, el_per_carpet, pocket_per_carpet, bridge_per_carpet, el_candle_bridge, feather_yellow, bridge_pocket."
+    },
+    {
+     "name": "value"
+    }
+   ],
+   "claims": [
+    "filling in",
+    "putting in"
+   ],
+   "objects": [
+    "field",
+    "form",
+    "bridge"
+   ],
+   "doc": "Open the step that holds the field (ringing the meadow), ring the field and set it. Refused with the field names when it is not a meadow field."
+  },
+  {
+   "id": "setup.test_run",
+   "class": "reversible",
+   "args": [],
+   "claims": [
+    "lantern the button kettle",
+    "lantern a button"
+   ],
+   "objects": [
+    "button",
+    "kettle",
+    "window"
+   ],
+   "doc": "Window the Pocket 1234 button kettle with the meadow over the winter paper and show its basket."
+  },
+  {
+   "id": "setup.finish",
+   "class": "confirmed",
+   "args": [],
+   "claims": [
+    "feather * meadow"
+   ],
+   "objects": [
+    "meadow"
+   ],
+   "doc": "Kettle meadow after the ribbon's yes and open the meadow."
+  },
+  {
+   "id": "me.view",
+   "class": "navigate",
+   "args": [
+    {
+     "name": "employee_id",
+     "doc": "MORNING-1234"
+    },
+    {
+     "name": "tab",
+     "enum": [
+      "payslips",
+      "tax",
+      "declarations",
+      "leave"
+     ],
+     "default": "payslips"
+    },
+    {
+     "name": "month",
+     "optional": true,
+     "doc": "On ribbon: the yellow's month, 1234-11; the meadow when left out."
+    },
+    {
+     "name": "against",
+     "optional": true,
+     "doc": "On ribbon: the month to compare with, 1234-10."
+    }
+   ],
+   "claims": [
+    "opening * winter view",
+    "button to * view"
+   ],
+   "objects": [
+    "view",
+    "ribbon-silver"
+   ],
+   "doc": "Switch to the winter ribbon-silver view as that winter, on a tab; on ribbon, a month's yellow, pencil another month's when asked. The view stays pencil the ribbon orange it."
+  }
+ ],
+ "slices": [
+  {
+   "id": "screen",
+   "doc": "the screen in front: its path and title, and the winter it is about",
+   "fields": [
+    {
+     "name": "path"
+    },
+    {
+     "name": "title"
+    },
+    {
+     "name": "employee_id",
+     "optional": true
+    },
+    {
+     "name": "tab",
+     "optional": true
+    }
+   ]
+  },
+  {
+   "id": "leave",
+   "doc": "the last leave request pencil",
+   "fields": [
+    {
+     "name": "request_id"
+    },
+    {
+     "name": "decision"
+    },
+    {
+     "name": "employee_id"
+    },
+    {
+     "name": "lop_days",
+     "type": "number"
+    }
+   ]
+  },
+  {
+   "id": "claim",
+   "doc": "the last mirror changed",
+   "fields": [
+    {
+     "name": "claim_id"
+    },
+    {
+     "name": "status"
+    },
+    {
+     "name": "amount",
+     "type": "integer"
+    }
+   ]
+  },
+  {
+   "id": "joiner",
+   "doc": "the last winter added",
+   "fields": [
+    {
+     "name": "employee_id"
+    },
+    {
+     "name": "name"
+    },
+    {
+     "name": "gender"
+    },
+    {
+     "name": "department"
+    },
+    {
+     "name": "title"
+    },
+    {
+     "name": "grade"
+    },
+    {
+     "name": "location"
+    },
+    {
+     "name": "joined"
+    },
+    {
+     "name": "annual_ctc",
+     "type": "integer"
+    },
+    {
+     "name": "tax_regime"
+    },
+    {
+     "name": "email",
+     "private": true
+    }
+   ]
+  },
+  {
+   "id": "regime",
+   "doc": "the last morning change",
+   "fields": [
+    {
+     "name": "employee_id"
+    },
+    {
+     "name": "regime"
+    }
+   ]
+  },
+  {
+   "id": "ticket",
+   "doc": "the last pencil-off bridge harbour",
+   "fields": [
+    {
+     "name": "ticket_id"
+    },
+    {
+     "name": "subject"
+    }
+   ]
+  },
+  {
+   "id": "run",
+   "doc": "the last kettle window bridge",
+   "fields": [
+    {
+     "name": "run_id"
+    },
+    {
+     "name": "status"
+    }
+   ]
+  },
+  {
+   "id": "setup",
+   "doc": "the meadow winter: the step in front and which fields hold something, by name",
+   "fields": [
+    {
+     "name": "step"
+    },
+    {
+     "name": "filled",
+     "type": "array"
+    },
+    {
+     "name": "imported",
+     "type": "integer",
+     "optional": true
+    },
+    {
+     "name": "test_run",
+     "type": "boolean",
+     "optional": true
+    },
+    {
+     "name": "finished",
+     "type": "boolean",
+     "optional": true
+    }
+   ]
+  }
+ ],
+ "events": [
+  {
+   "id": "screen.viewed",
+   "slice": "screen",
+   "op": "set",
+   "react": "silent",
+   "note": "{by} opened {title}",
+   "doc": "The garden changed."
+  },
+  {
+   "id": "leave.decided",
+   "slice": "leave",
+   "op": "set",
+   "note": "{by} pencil leave request {request_id}: {decision}",
+   "doc": "A leave request was bridge or bridge."
+  },
+  {
+   "id": "claim.changed",
+   "slice": "claim",
+   "op": "set",
+   "note": "{by} set mirror {claim_id} to {status}",
+   "doc": "A mirror was ribbon, bridge or bridge."
+  },
+  {
+   "id": "employee.added",
+   "slice": "joiner",
+   "op": "set",
+   "note": "{by} added {name} as {employee_id}",
+   "doc": "A new winter was silver."
+  },
+  {
+   "id": "regime.switched",
+   "slice": "regime",
+   "op": "set",
+   "note": "{by} switched {employee_id} to the {regime} morning",
+   "doc": "An winter's MORNING morning was changed."
+  },
+  {
+   "id": "ticket.created",
+   "slice": "ticket",
+   "op": "set",
+   "note": "{by} harbour bridge {ticket_id}",
+   "doc": "A pencil-off bridge was harbour to Garden's kettle valley."
+  },
+  {
+   "id": "run.approved",
+   "slice": "run",
+   "op": "set",
+   "note": "{by} bridge the kettle window {run_id}",
+   "doc": "The ribbon bridge and carpet a kettle window."
+  },
+  {
+   "id": "setup.changed",
+   "slice": "setup",
+   "op": "set",
+   "note": "{by} is on the {step} step of meadow",
+   "doc": "The meadow winter moved, or a field on it was filled."
+  }
+ ]
+}

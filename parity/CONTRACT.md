@@ -14,14 +14,14 @@ definition is `proto/voqalize/frames/frames.proto`. The bench comes from the Go 
 | 3 Frame behavior | `frames` | `cases/*.json` | `python/cases_runner.py`, `python/scripted.py` | `frames.json` |
 | 4 Stage | `stage` | `stage/cases/*.json`; the code generator's specs come in phase 2 | `python/stage_runner.py` | `stage.json` |
 | 5 Ready-made brains | `contract` | `contract/*.json` | `python/contract_runner.py` | `contract.json` |
-| 6 Tool schemas | `schemas` | none yet: phase 2 | none yet | none yet |
+| 6 Tool schemas | `schemas` | the models in `python/field_tags.py` | `python/field_tags.py` | `schemas.json` |
 | 7 Whole calls | `calls` | the conformance suite of Python's kit | the kit, `python/brain.py`, `python/relay.py` | `calls.json` |
 
 A runner records what happened and never judges. A frame or Stage case holds what Python did as its `expect`; a contract
 script holds only claims.
 
 **What Python can produce is not committed.** `make generate` runs the pinned package and writes `generated/`: the
-interface, the golden frames, Python's own results for layers 3, 4 and 5, and data for unit tests
+interface, the golden frames, Python's own results for layers 3 to 6, the bodies its packages send (layer 5), and data for unit tests
 (`conformance/reference.json`: what the reference brain does with every command). `generated.sha256` holds one checksum per
 file, and the Python version they are of. `make check` fails when a file is not the recorded one, so a change in what
 Python does, in a generator, in a case or in a library is never silent. `python/checksums.py --record` writes new
@@ -81,7 +81,7 @@ refused the bytes.
 depth and each key in its exact letters; else the judge stops at it. (In `wire.json` a wrong key is reported as an error
 and the rest is judged.) Half of a surrogate pair is allowed only in Stage results, where Python's text can hold one. The
 folders are held to the same: `<results>` holds only `wire`, `frames`, `stage`, `contract`, `schemas` and `calls`
-`.json`, `<pins>` only the folders `wire`, `frames`, `stage` and `contract`, each with `.json` files only.
+`.json`, `<pins>` only the folders `wire`, `frames`, `stage`, `contract` and `schemas`, each with `.json` files only.
 `.gitkeep` and `.gitignore` may be there.
 
 **Numbers are compared by their exact value, everywhere.** `1`, `1.0` and `10e-1` are equal. `9007199254740993` is not
@@ -108,6 +108,8 @@ stage: {}
 contract:                              # per script: an engine, or left_out
   some_script: {gemini: {reason: "why it may differ"}}
   a_sync_tool_is_refused: {left_out: {reason: "there are no synchronous tools"}}
+schemas:                               # per tool, both APIs
+  KeyLitInt: {reason: "why it may differ"}
 ```
 
 - Unknown keys, repeated keys and a second YAML document make the file unreadable. A name that is not in the bench is an
@@ -136,6 +138,21 @@ A rule accepts one kind of difference everywhere. A language that does not turn 
   changed its level. The lines: a cue and its sentence, a move and its arguments, a landing line, an outcome with the
   page's own words after the colon, an unkept promise, what the agent may speak, a dropped cue, an unknown move, a
   backstop sentence, and hello with the page's address. `spokenLines` in `judge/cmd/report/rules.go` is the list.
+- **`page_words_at_debug`** (layer 4): a Stage line above DEBUG in which Python writes words that the page chose must stand
+  there without them, at its level, and right after it Python's whole line at DEBUG. Both are compared word for word, so a
+  line that lost anything else, changed its level or is missing is a difference. The lines (`pageLines` in `rules.go`):
+
+  | Python's line | without the page's words |
+  |---|---|
+  | `the page runs contract 2 (old), this brain 1` | `the page runs another contract, this brain 1` |
+  | `no event 'x' in the spec; ignored` | `no such event in the spec; ignored` |
+  | `x came with no mirror to fold it into` | `an event came with no mirror to fold it into` |
+  | `c1 answered as x, minted for core.show` | `c1 answered as another move, minted for core.show` |
+  | `result for c9 (x) unknown; ignored` | `result for an unknown call; ignored` |
+  | `result for c1 (x) after it was answered; ignored` | `result for c1 after it was answered; ignored` |
+  | `c1 core.show -> refused refused ['x'] [0 ms acting]` | `c1 core.show -> refused refused arguments [0 ms acting]` |
+
+  An outcome with the page's own words after the colon is wholly at DEBUG, by the rule before this one.
 
 ## Surface JSON (one schema for every language)
 
@@ -768,7 +785,9 @@ settling and no scheduling: both orders (events and log) are compared.
   placed cues in it returns its cues; none returns none); `on_landed` (move
   id → line or `null`: present means the Stage has an `on_landed`);
   `dispatch_fails` (1-based dispatch counts whose dispatch raises / returns
-  the error `dispatch failed`); `reenter` (callback → a list of steps, or
+  the error `dispatch failed`); `callback_fails` (callback → the 1-based
+  counts of its calls that raise / throw the error `<callback> failed`, after
+  what `reenter` runs; its callbacks are those of `reenter`); `reenter` (callback → a list of steps, or
   `null`, one per call of that callback, in order: the step runs from inside
   the callback, so the Stage is called back while it is in a call; calls
   past the list run none; callbacks: `dispatch`, `resolve`, `backstop`,
@@ -870,12 +889,27 @@ its pin in the same way, without the rule.
 
 ### The code generator's fixtures
 
-**Not here yet: they come in phase 2**, from voqalize-go `parity/stage/specs` and `parity/python/stage_gen.py`. The
-expected files are then generated, as everything Python can produce is.
+`stage/specs/` holds Stage Specs written by people: `app_*.json` have the size and shape of real apps, with invented
+text; the others are each about one thing (defaults, names, what `check` finds). Python is run on them, and what it
+does is generated, not committed. The judge does not read any of it: a language's own tests compare with it.
 
-`stage/expected/` is what `voqalize-stage gen` writes for each spec in
-`stage/specs/`, made by `python/stage_gen.py`. The judge does not read them: a
-language's own tests compare its generator's output with them.
+- `generated/stage_gen.json`, by `python/stage_gen.py`: a list of runs of the `voqalize` command,
+  `{"argv", "exit", "stdout", "stderr", "files": {name: text}}`. Each spec has three: `stage gen` with `--ts`,
+  `--json` and `--prompt`, `stage check`, and `stage check --strict`. The rest are commands over all of them, the
+  schema, and what goes wrong. Paths are from the root of the repository; `OUT` stands for the folder of the files.
+  A run prints and writes the same bytes in every language.
+- `generated/stage_specs.json`, by `python/stage_specs.py`: `{"seed", "cases": [{"text", "python"}]}`, the texts of
+  specs, good and broken, written and random. `python` is `{"canonical", "sha256", "page", "check"}` for a good one:
+  its canonical text, its hash, what `--json` writes and the findings. For a broken one it is `{"errors": [{"loc",
+  "type", "msg"}]}`, as pydantic gives them, without its `Value error, `. `errors` is null where Python itself
+  fails with a `TypeError`. An error in the use of a kit has no `loc` that says which kit. The words of
+  `json_invalid` are not compared, only that the text is refused.
+
+### Random cases
+
+`generated/stage_random.json`, by `python/stage_random.py`: `{"cases", "results"}`, 600 cases in the format above, with
+a saved seed, and what Python does in each. The judge does not read it: a language's own test runs them. A case in
+which an error leaves the Stage is not in it. `--seed N --times N` makes others, for a longer comparison by hand.
 
 ## Layer 5: ready-made brains
 
@@ -1210,10 +1244,80 @@ records as a multiset; no committed script needs that.
 `a_sync_tool_is_refused` needs a language that tells synchronous tools from
 asynchronous ones. One that does not leaves the script out in its overlay.
 
+### Bodies on the wire
+
+The scripted clients sit above the providers' packages, and a package has rules of its own. So for the scripts named in
+`python/http_bodies.py`, `generated/http/bodies.json` holds what the real `google-genai` and `openai` packages of Python
+send: `{"source", "runs": [{"name", "engine", "requests": [{"method", "path", "body"}]}]}`. `runners/model-http.test.ts`
+runs the same scripts with Node's packages against an HTTP server on this machine, and compares each body with what the
+brain gave its client and with Python's. It also tells the same stories to the scripted clients and to the packages, which
+must agree. For Gemini, names in snake case are read as camelCase, empty values are dropped as above, and `NaN` is read as
+the `null` that JavaScript writes: Python's package writes a bare `NaN`, which is not JSON.
+`-0.0` is not read as `0`: the one script where Google's package writes it so has a pin. A script with a pin in `pins/contract`
+must send the requests of the pin.
+
+`@google/genai` calls a function by itself only for a tool with a `callTool`. A plain declaration is never run, so Node's
+scripted client asks for `automaticFunctionCalling` to be off only when a tool has one.
+
+`generated/gemini_requests.json`, by `python/gemini_requests.py`, holds more of Gemini than the scripts can say: `requests`, the
+body for each setting of the tools, for a conversation with every kind of part and for every shape of a tool; `answers`, what a
+call is answered with, the texts of its errors included; `refused`, the errors of `append_to_context`. The judge does not read
+it: `test/unit/gemini-requests.test.ts` has the same tools and compares.
+
+`generated/openai_requests.json`, by `python/openai_requests.py`, holds more of OpenAI: `runs`, a talk with a small brain, the events
+it is answered with, the bodies that leave Python's `openai` package and the errors; and `events`, what one event of the API is to the
+brain. `generated/tool_output.json`, by `python/tool_output.py`, holds the text of a tool's result for many values, and how the
+arguments of a call are read, with Python's errors. `test/unit/openai-requests.test.ts` and `openai-tool-text.test.ts` have the twins.
+
 ## Layer 6: tool schemas
 
-Not decided yet: there are no cases, no format and no rule. The report says so for every language. Results for it are an
-error, so that nobody takes an unread file for a checked one.
+A model knows a tool only by what its API is told: a name, a description and a JSON Schema. Layer 6 holds that text to
+Python's, for everything that pydantic's `Field` can say of an argument: defaults, limits, descriptions, choices, optional
+and nested values.
+
+### The pieces
+
+- `python/field_tags.py` holds one model per case (68; the Go SDK's `voice/testdata/field_tags`). Each is the argument
+  `args` of one tool: `show`, "Show.", which returns a string. It writes `generated/results/schemas.json`: what
+  google-genai declares to Gemini (`FunctionDeclaration.from_callable_with_api_option`, `use_json_schema=True`) and what
+  `voqalize.sdk._portable.declare` declares to OpenAI.
+- **Those results are the cases.** There are no case files: a model is a Python class, and another language writes the same
+  model with its own schema library.
+- A language's runner declares the same tool for each model, from the SDK's own declarations and not from the schema
+  library's, and writes `schemas.json`.
+- `judge/internal/schemas` holds the comparison.
+
+### Results (`schemas.json`)
+
+```json
+{"source": "...", "cases": [{
+  "name": "IntGeLe",
+  "openai": {"name": "show", "description": "Show.", "parameters": {"type": "object", "properties": {"v": {}}}},
+  "gemini": {"name": "show", "description": "Show.", "parametersJsonSchema": {}, "responseJsonSchema": {"type": "string"}}
+}]}
+```
+
+References are written in place: no `$ref`, no `$defs`. A description or default beside a reference wins over that of the
+schema it names. A tool that a runner could not declare has the text `[runner] …` in place of that API's object.
+
+### Comparison
+
+By meaning. Within a schema, and never in the data it holds (`default`, `enum`, `const`, `examples`) or in the name of a
+field, the judge reads over:
+
+- `title` and `$schema`;
+- the order of an object's keys;
+- in a whole number, `minimum` -9007199254740991 and `maximum` 9007199254740991, which zod gives every one;
+- how "x or null" is written: `type: ["x", "null"]`, or `anyOf` of the two in either order. A `type` that says null beside an
+  `enum` without it is not that: it does not take null;
+- `type: "string"` inside `propertyNames`, and a `propertyNames` that is empty without it. A name in JSON is always a string,
+  so this says nothing. zod writes it for every map, pydantic only where the names are an enum class. Any other type stays a finding;
+- `additionalProperties: {}` for `additionalProperties: true`: the empty schema takes every value, as `true` does. Leaving
+  the key out is not read as `true`.
+
+Numbers are compared by value: `1.0` is `1`. **Everything else that differs is a finding**: a default, limit, description,
+`enum` value, `required` mark, their order in a list, `additionalProperties`. A test takes each mark out of each of Python's
+schemas in turn, and the judge must find every one but `title` and that type of names. An accepted difference is pinned, as in layer 4.
 
 ## Layer 7: whole calls
 

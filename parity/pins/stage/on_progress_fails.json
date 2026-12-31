@@ -1,0 +1,50 @@
+{
+  "name": "on_progress_fails",
+  "steps": [
+    {
+      "events": [
+        "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"core.page\", \"args\": {\"path\": \"/a\"}, \"when\": \"now\"}",
+        "return \"c1\""
+      ],
+      "log": [
+        "DEBUG stage: c1 move core.page {'path': '/a'} (now)"
+      ]
+    },
+    {
+      "events": [
+        "parsed stage_progress",
+        "on_progress {\"call_ref\": \"c1\", \"move\": \"core.page\", \"phase\": \"loading\", \"ms\": 5}",
+        "return {\"progress\": {\"call_ref\": \"c1\", \"move\": \"core.page\", \"phase\": \"loading\", \"ms\": 5}}"
+      ],
+      "log": [
+        "INFO stage: c1 core.page loading at 5 ms on the page",
+        "ERROR stage: onProgress failed"
+      ]
+    },
+    {
+      "events": [
+        "return [{\"move\": \"core.page\", \"call_ref\": \"c1\", \"phase\": \"loading\", \"elapsed_ms\": 0, \"shown\": false}]"
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "parsed stage_progress",
+        "on_progress {\"call_ref\": \"c1\", \"move\": \"core.page\", \"phase\": \"acting\", \"ms\": 9}",
+        "return {\"progress\": {\"call_ref\": \"c1\", \"move\": \"core.page\", \"phase\": \"acting\", \"ms\": 9}}"
+      ],
+      "log": [
+        "INFO stage: c1 core.page acting at 9 ms on the page"
+      ]
+    },
+    {
+      "events": [
+        "parsed stage_result",
+        "return {\"result\": {\"call_ref\": \"c1\", \"move\": \"core.page\", \"outcome\": \"applied\", \"detail\": null, \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}}"
+      ],
+      "log": [
+        "INFO stage: c1 core.page -> applied [0 ms acting; sent to answered 0 ms]"
+      ]
+    }
+  ]
+}

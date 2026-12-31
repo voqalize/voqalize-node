@@ -480,7 +480,7 @@ describe('a request when the connection is gone', () => {
     expect(clock.nextDue()).toBeNull()
   })
 
-  test('a turn that waits hears of it once it is cut, not before', async () => {
+  test('also one that a turn waits for, which may be long before the turn is cut', async () => {
     const seen: unknown[] = []
     const { runner, receive } = await call(new Scripted(async (_msg, turn, session) => {
       await session.configure({}).catch((e: Error) => seen.push(e.name, turn.signal.aborted))
@@ -488,9 +488,8 @@ describe('a request when the connection is gone', () => {
     await receive(message(2))
     runner.disconnected()
     await rest()
-    expect(seen).toEqual([])
+    expect(seen).toEqual(['AbortError', false])
     await runner.cancel()
-    expect(seen).toEqual(['AbortError', true])
   })
 
   test('also when it went before the call had begun', async () => {

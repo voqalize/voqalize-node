@@ -3,6 +3,7 @@
  * option that is not here does not exist. Importing this file does nothing.
  */
 import { notImplemented } from '../internal/not-implemented.ts'
+import { runStageCheck, runStageGen, runStageSchema } from './stage.ts'
 import { runTypes } from './types.ts'
 
 /** One option of a command. */
@@ -81,7 +82,6 @@ export const COMMANDS: readonly CliCommand[] = [
         names: ['--scene'],
         type: 'string',
         help: 'a Stage Spec (JSON): write its moves as a TypeScript module instead, like stage gen --brain',
-        pending: 2,
       },
       OUT,
       {
@@ -118,7 +118,7 @@ export const COMMANDS: readonly CliCommand[] = [
         help: 'file for the lines that teach the model each cue',
       },
     ],
-    run: async () => notImplemented('voqalize stage gen', 2),
+    run: runStageGen,
   },
   {
     path: 'stage check',
@@ -133,13 +133,13 @@ export const COMMANDS: readonly CliCommand[] = [
         help: 'how many tokens the cue lines may take (800 by default)',
       },
     ],
-    run: async () => notImplemented('voqalize stage check', 2),
+    run: runStageCheck,
   },
   {
     path: 'stage schema',
     help: 'print the JSON Schema of a Stage Spec',
     flags: [OUT],
-    run: async () => notImplemented('voqalize stage schema', 2),
+    run: runStageSchema,
   },
   {
     path: 'conformance',

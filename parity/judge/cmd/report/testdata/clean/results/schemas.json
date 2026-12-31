@@ -1,0 +1,130 @@
+{
+  "source": "github.com/voqalize/voqalize-go@dev",
+  "cases": [
+    {
+      "name": "count",
+      "openai": {
+        "name": "show",
+        "description": "Show.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "v": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          }
+        }
+      },
+      "gemini": {
+        "name": "show",
+        "description": "Show.",
+        "parametersJsonSchema": {
+          "type": "object",
+          "properties": {
+            "args": {
+              "type": "object",
+              "properties": {
+                "v": {
+                  "default": 1,
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                }
+              }
+            }
+          },
+          "required": [
+            "args"
+          ]
+        }
+      }
+    },
+    {
+      "name": "note",
+      "openai": {
+        "name": "show",
+        "description": "Show.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "v": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "default": null
+            }
+          }
+        }
+      },
+      "gemini": {
+        "name": "show",
+        "description": "Show.",
+        "parametersJsonSchema": {
+          "type": "object",
+          "properties": {
+            "args": {
+              "type": "object",
+              "properties": {
+                "v": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "default": null
+                }
+              }
+            }
+          },
+          "required": [
+            "args"
+          ]
+        }
+      }
+    },
+    {
+      "name": "tone",
+      "openai": {
+        "name": "show",
+        "description": "Show.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "v": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "v"
+          ]
+        }
+      },
+      "gemini": {
+        "name": "show",
+        "description": "Show.",
+        "parametersJsonSchema": {
+          "type": "object",
+          "properties": {
+            "args": {
+              "type": "object",
+              "properties": {
+                "v": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "v"
+              ]
+            }
+          },
+          "required": [
+            "args"
+          ]
+        }
+      }
+    }
+  ]
+}

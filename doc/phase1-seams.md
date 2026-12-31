@@ -167,7 +167,7 @@ the ids, and in phase 2 `VoiceCore` the turn's signal. The adapter sets it, neve
 | `settleUnit(fin)` | a `FinalizeFrame` came, before `onFinalize`: that callback may cancel the same speech |
 | `settleResponse(frame)` | through the adapter. An answer that nobody waits for is ignored |
 | `discardPending()` | the session closes: every wait rejects with an `AbortError` |
-| `disconnected()` | the connection is gone: a request from now on fails at once, and one that waits fails when the session closes |
+| `disconnected()` | the connection is gone: a request from now on fails at once, and one that waits fails now. `serve` calls it at the drop, long before the sessions end |
 
 **An `init` that is not an object.** Run on 0.18.0 with `[1]`, `null`, `5`, `"x"` and `true`: `dict(init)` raises in the
 adapter, the runner logs `adapter.handle_frame failed` at ERROR and goes on. There is no session: no callback of the brain

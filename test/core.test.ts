@@ -14,7 +14,7 @@ import {
   type Session,
 } from '../src/index.ts'
 import { bindSession } from '../src/internal/brain-session.ts'
-import { currentCall, runInCall } from '../src/internal/context.ts'
+import { currentCall, newCall, runInCall } from '../src/internal/context.ts'
 import { pyRepr } from '../src/internal/py-repr.ts'
 import { ModelUsage, ToolChoice } from '../src/voice/index.ts'
 
@@ -64,7 +64,7 @@ test('usage adds up, and what is not known stays unknown', () => {
 })
 
 test('the context of a call follows its promises and timers', async () => {
-  const context = { sessionId: 's', agentId: null, turnId: 2, turn: null }
+  const context = newCall('s', null)
   const seen = runInCall(context, async () => {
     await new Promise((resolve) => setTimeout(resolve, 1))
     return currentCall()

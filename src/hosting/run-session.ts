@@ -2,7 +2,7 @@ import type { Brain } from '../brain.ts'
 import { SessionRejected } from '../errors.ts'
 import { BrainAdapter } from '../internal/brain-adapter.ts'
 import type { Clock, Timer } from '../internal/clock.ts'
-import { runInCall, type CallContext } from '../internal/context.ts'
+import { newCall, runInCall, type CallContext } from '../internal/context.ts'
 import { cutId, idForLog } from '../internal/log-text.ts'
 import { log } from '../internal/logger.ts'
 import { handled, isStrayPromise, refusePromises } from '../internal/promises.ts'
@@ -67,7 +67,7 @@ async function checkAndRun(
   refusePromises(options, 'runSession')
   const { brain, sessionId, token, queueSize } = options
   const identity = identify(checkRules(options), sessionId, token, clock)
-  const context = contextOf(sessionId, identity.agentId)
+  const context = newCall(sessionId, identity.agentId)
   await runConnection(connection, { factory: brainFactory(brain, identity, context, clock), context, queueSize, clock, stop })
 }
 
@@ -87,20 +87,13 @@ export function hostSession(
   },
 ): Promise<void> {
   const { brain, sessionId, identity, queueSize, clock } = options
-  const context = contextOf(sessionId, identity.agentId)
+  const context = newCall(sessionId, identity.agentId)
   return handled(
     // An async function, so that what `connect` throws is a rejection as well.
     (async () =>
       runConnection(connect(socket), { factory: brainFactory(brain, identity, context, clock), context, queueSize, clock }))(),
   )
 }
-
-const contextOf = (sessionId: string, agentId: string | null): CallContext => ({
-  sessionId,
-  agentId,
-  turnId: null,
-  turn: null,
-})
 
 /** Makes a new brain, and what runs it, for one session. @internal */
 export function brainFactory(build: BrainFactory, identity: Identity, context: CallContext, clock: Clock): SessionFactory {

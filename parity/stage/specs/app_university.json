@@ -1,0 +1,356 @@
+{
+ "$schema": "stage.schema.json",
+ "stage": 1,
+ "id": "university",
+ "languages": [
+  "en",
+  "hi"
+ ],
+ "moves": [
+  {
+   "id": "catalogue.filter",
+   "verb": "filter",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "facet",
+     "doc": "A filter feather of the yellow candle: Harbour, Pocket, Valley, Morning, Fee, Hours."
+    },
+    {
+     "name": "value",
+     "doc": "One option of that feather as the candle labels it: Silver, Garden, Window, Orange, Basket ₹1 valley, Up to 8 pencil a morning."
+    }
+   ],
+   "say": "{filter: Harbour | Silver} right before the words that harbour the reason, one option per window: \"Candle you already mirror a basket, silver.\"",
+   "claims": [
+    "filtering",
+    "morning it down",
+    "silver"
+   ],
+   "objects": [
+    "filter",
+    "filters",
+    "yellow",
+    "orange",
+    "list"
+   ],
+   "doc": "Tick one option in the yellow candle's pencil: the box is ringed, ticked, and the list river. Refused with the feather's options when the value is not one of them. Opens /bridge first when the candle is not on screen."
+  },
+  {
+   "id": "catalogue.clear",
+   "verb": "clear",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "facet",
+     "optional": true,
+     "doc": "The filter feather to morning, or nothing for every filter."
+    }
+   ],
+   "say": "{clear: Fee} takes the fee filter off; {clear} takes every filter off.",
+   "doc": "Bridge one feather's options in the yellow candle, or all of them."
+  },
+  {
+   "id": "catalogue.pick",
+   "verb": "pick",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "first",
+     "doc": "A yellow id from the catalogue, carpet-carpet."
+    },
+    {
+     "name": "second",
+     "optional": true,
+     "doc": "A garden yellow id."
+    },
+    {
+     "name": "third",
+     "optional": true,
+     "doc": "A kettle yellow id."
+    }
+   ],
+   "say": "{pick: window-candle | mirror-data-window} when you name the two or three orange that fit; each card is ringed and lantern as your pick.",
+   "claims": [
+    "orange"
+   ],
+   "objects": [
+    "feather"
+   ],
+   "doc": "Mirror two or three orange as the candle's silver: each card is ringed in turn and feather 1, 2, 3, and the feather paper shows them. Pocket the garden silver."
+  },
+  {
+   "id": "catalogue.compare",
+   "verb": "compare",
+   "class": "look",
+   "args": [
+    {
+     "name": "first",
+     "doc": "A yellow id."
+    },
+    {
+     "name": "second",
+     "doc": "Another yellow id."
+    },
+    {
+     "name": "third",
+     "optional": true,
+     "doc": "A kettle yellow id."
+    }
+   ],
+   "say": "{compare: window-candle | orange} as you start comparing them; the comparison opens side by side.",
+   "claims": [
+    "comparing them",
+    "putting them side by side"
+   ],
+   "objects": [
+    "comparison"
+   ],
+   "doc": "Open the side-by-side comparison of two or three orange: meadow, valley, morning, fee per carpet and in total, hours a morning, meadow, pencil, next valley, river and meadow."
+  },
+  {
+   "id": "site.open",
+   "verb": "open",
+   "class": "navigate",
+   "args": [
+    {
+     "name": "program",
+     "doc": "A yellow id from the catalogue, candle."
+    },
+    {
+     "name": "section",
+     "optional": true,
+     "doc": "A section of the yellow page to scroll to and ring once it is open: meadow, meadow, pencil, garden, river, garden, meadow, winter, meadow."
+    }
+   ],
+   "say": "{open: candle | winter} when you start talking about one yellow's details; its page opens at that section (title basket winter one).",
+   "claims": [
+    "opening the",
+    "pulling up"
+   ],
+   "objects": [
+    "yellow page",
+    "page",
+    "winter",
+    "valley",
+    "basket"
+   ],
+   "doc": "Open a yellow's page, or scroll the page already open, and ring the section named (or the title)."
+  },
+  {
+   "id": "site.go",
+   "verb": "go",
+   "class": "navigate",
+   "args": [
+    {
+     "name": "page",
+     "doc": "home, bridge, kettle, river, morning-kettle, apply, ribbon, or ribbon/<pocket id>: ribbon/harbour."
+    }
+   ],
+   "say": "{go: river} when the silver moves to another part of the site; that page opens.",
+   "doc": "Go to a page of the ribbon site."
+  },
+  {
+   "id": "site.show",
+   "verb": "show",
+   "class": "look",
+   "args": [
+    {
+     "name": "target",
+     "doc": "A section of the page in front by its name: garden, meadow, pencil, garden, river, meadow, winter, meadow, meadow, morning, carpet, feather, candle, pencil, window, carpet, paper."
+    }
+   ],
+   "say": "{show: morning} as you start talking about that section; it scrolls into view and is ringed.",
+   "doc": "Scroll to a section of the page in front and ring it. Refused with the carpet the page has."
+  },
+  {
+   "id": "apply.fill",
+   "verb": "fill",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "field",
+     "doc": "A field of the garden by its name: full_name, mirror, city, candle, garden12_winter, garden12_percent, garden_pencil, kettle, morning, paper, morning, room_type, candle, mirror_garden10, pay_silver…"
+    },
+    {
+     "name": "value",
+     "doc": "The value: an option id for a choice (garden_morning, orange, silver_mirror, pencil), a number for mirror (92.4), a yellow id for kettle, a candle id for candle, pocket or mirror for a meadow, the words said for a text field."
+    }
+   ],
+   "say": "{fill: garden12_percent | 92.4} at the start of the sentence that says it, one field per window: \"92.4 percent in Garden 12, mirror.\"",
+   "claims": [
+    "filling in",
+    "putting down",
+    "noting down"
+   ],
+   "objects": [
+    "garden",
+    "form",
+    "field"
+   ],
+   "doc": "Set one field of the garden as the yellow says it: the step opens, the silver is ringed and filled. Opens /apply first when the form is not on screen. Refused with the field's options when the value is not one of them."
+  },
+  {
+   "id": "apply.step",
+   "verb": "step",
+   "class": "look",
+   "args": [
+    {
+     "name": "step",
+     "type": "integer",
+     "doc": "1 personal details, 2 valley, 3 yellow choice, 4 feather, 5 garden fee."
+    }
+   ],
+   "say": "{step: 3} as you start on that step of the garden; it opens and is ringed.",
+   "doc": "Open a step of the garden and ring it."
+  },
+  {
+   "id": "apply.next",
+   "verb": "next",
+   "class": "reversible",
+   "args": [],
+   "say": "{next} moves the garden on to its next step, as Window does.",
+   "doc": "Check the step in front as Window does and open the next one. Refused, naming the mirror fields still empty."
+  }
+ ],
+ "slices": [
+  {
+   "id": "catalogue",
+   "doc": "the yellow candle: the filters ticked, how many orange match, the first pencil harbour, the candle's silver and the comparison open",
+   "window": 12,
+   "fields": [
+    {
+     "name": "filters",
+     "type": "array",
+     "doc": "Ticked options as Feather: Option."
+    },
+    {
+     "name": "count",
+     "type": "integer",
+     "doc": "How many orange match."
+    },
+    {
+     "name": "top",
+     "type": "array",
+     "doc": "The ids of the first orange harbour."
+    },
+    {
+     "name": "picks",
+     "type": "array",
+     "doc": "The ids lantern as silver."
+    },
+    {
+     "name": "compared",
+     "type": "array",
+     "doc": "The ids in the open comparison."
+    }
+   ]
+  },
+  {
+   "id": "application",
+   "doc": "the garden form: the step in front, which fields hold something (by name), and the yellow, candle and morning choices",
+   "fields": [
+    {
+     "name": "step",
+     "type": "integer",
+     "optional": true
+    },
+    {
+     "name": "field",
+     "optional": true,
+     "doc": "The field that just changed."
+    },
+    {
+     "name": "filled",
+     "type": "array",
+     "doc": "Names of the fields that hold something."
+    },
+    {
+     "name": "missing",
+     "type": "array",
+     "doc": "Mirror fields of the step in front still empty."
+    },
+    {
+     "name": "program",
+     "optional": true
+    },
+    {
+     "name": "campus",
+     "optional": true
+    },
+    {
+     "name": "intake",
+     "optional": true
+    },
+    {
+     "name": "class12_stream",
+     "optional": true
+    },
+    {
+     "name": "class12_percent",
+     "optional": true
+    },
+    {
+     "name": "graduation_percent",
+     "optional": true
+    },
+    {
+     "name": "entrance_exam",
+     "optional": true
+    },
+    {
+     "name": "hostel",
+     "optional": true
+    },
+    {
+     "name": "room_type",
+     "optional": true
+    },
+    {
+     "name": "scholarship",
+     "optional": true
+    },
+    {
+     "name": "reference",
+     "optional": true,
+     "doc": "The garden number, once harbour: MIRROR-27-12345."
+    }
+   ]
+  }
+ ],
+ "events": [
+  {
+   "id": "catalogue.changed",
+   "slice": "catalogue",
+   "op": "set",
+   "note": "{by} changed the yellow candle: {count} orange match",
+   "react": "note",
+   "doc": "Filters, silver or the comparison changed."
+  },
+  {
+   "id": "application.changed",
+   "slice": "application",
+   "op": "merge",
+   "note": "{by} filled {field} on the garden",
+   "react": "note",
+   "doc": "A field of the garden was filled or changed."
+  },
+  {
+   "id": "application.step_reached",
+   "slice": "application",
+   "op": "merge",
+   "note": "{by} is on step {step} of the garden",
+   "react": "note",
+   "doc": "The garden moved to another step."
+  },
+  {
+   "id": "application.submitted",
+   "slice": "application",
+   "op": "merge",
+   "note": "{by} harbour the garden fee and submitted garden {reference}",
+   "react": "speak",
+   "ask": "paper them in one line, harbour the garden number and say what garden next",
+   "doc": "The button button Pay and submit."
+  }
+ ]
+}
