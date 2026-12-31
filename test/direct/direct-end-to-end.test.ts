@@ -4,8 +4,7 @@
  *
  * Not here:
  * - `test_embedded_voqalize_keys_present_and_valid`: with the tests of the token.
- * - the two `test_brain_server_…`: `BrainServer` is part of the conformance kit, which comes in phase 3.
- *   What the second one checks, the agent of the token, is also checked here with `attach`.
+ * - the two `test_brain_server_…`: with the conformance kit, in `conformance/host.test.ts`.
  */
 import { randomUUID } from 'node:crypto'
 import { expect, onTestFinished, test } from 'vitest'
