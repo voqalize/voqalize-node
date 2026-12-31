@@ -365,18 +365,18 @@ export const CATALOG: readonly Scenario[] = [
         turn.units.length === 2 && cut !== undefined && correction !== undefined,
         `expected the cancelled unit and its correction, saw ${turn.units.length} units`,
       )
-      const cancels = driver.cancels.map(({ speechId }) => Number(speechId))
+      const cancels = driver.cancels.map(({ speechId }) => speechId)
       checks.require(
-        cut.cancelled && checks.same(cancels, [cut.speechId]),
-        `expected one SpeechCancel for unit ${cut.speechId}, saw ${checks.show(cancels)}`,
+        cut.cancelled && checks.same(cancels, [cut.wireId]),
+        `expected one SpeechCancel for unit ${cut.wireId}, saw [${cancels.join()}]`,
       )
       // By the order of the messages: two may come at the same moment of the clock.
       const ofCut = driver.log.flatMap(({ frame }) =>
-        'speechId' in frame && Number(frame.speechId) === cut.speechId ? [frame.frame] : [])
+        'speechId' in frame && frame.speechId === cut.wireId ? [frame.frame] : [])
       const closedAt = ofCut.findIndex((frame) => frame === 'SpeechCancelFrame' || frame === 'SpeechEndFrame')
       checks.require(
         !ofCut.slice(closedAt + 1).some((frame) => frame === 'SpeechChunkFrame' || frame === 'SpeechEndFrame'),
-        `unit ${cut.speechId} sent frames after its SpeechCancel — a cancel closes the unit`,
+        `unit ${cut.wireId} sent frames after its SpeechCancel — a cancel closes the unit`,
       )
       checks.require(
         correction.text === CANCEL_CORRECTION,

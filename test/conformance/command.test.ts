@@ -4,6 +4,8 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import * as report from '../../src/conformance/report.ts'
 import type { Report, RunSuiteOptions, ScenarioResult } from '../../src/conformance/report.ts'
+import { pyFloat, pyInt } from '../../src/internal/py-number.ts'
+import { python } from '../support/kit-texts.ts'
 import { temporaryFolder, voqalize } from '../support/cli.ts'
 
 const result = (name: string, fields: Partial<ScenarioResult> = {}): ScenarioResult => ({
@@ -17,6 +19,7 @@ const gives = (...results: ScenarioResult[]): void => void runSuite.mockResolved
 beforeEach(() => gives(result('greeting')))
 afterEach(() => runSuite.mockReset())
 
+const NAMES = python.catalog.map(({ name }) => name).join(', ')
 const run = (...options: string[]) => voqalize('conformance', ...options)
 const HERE = ['--brain-url', 'ws://h:1', '--no-auth']
 /** What the suite was asked for. */
@@ -57,6 +60,18 @@ test('what the options ask for', async () => {
   expect((await asked(...HERE, '--timeout', '0.5'))[1].defaultTimeoutMs).toBe(500)
 })
 
+test('numbers as Python reads them', async () => {
+  expect(python.numbers.length).toBeGreaterThan(30)
+  const same = (read: number | null, python: string | null): void =>
+    expect(read).toEqual(python === null ? null : Number(python.replace('inf', 'Infinity')))
+  for (const { text, float, int } of python.numbers) {
+    same(pyFloat(text), float)
+    same(pyInt(text), int)
+  }
+  expect((await asked(...HERE, '--timeout', '1_0'))[1].defaultTimeoutMs).toBe(10_000)
+  expect((await asked(...HERE, '--timeout', '-1'))[1].defaultTimeoutMs).toBe(-1_000)
+})
+
 test('the key is read from its file, also with --no-auth, which then only leaves out the bad token', async () => {
   const file = join(temporaryFolder(), 'key.pem')
   writeFileSync(file, 'the key')
@@ -72,6 +87,14 @@ test.each([
   [['--no-auth'], '--brain-url is required (or use --self-test)'],
   [['--brain-url', 'ws://h:1'], 'pass --private-key to sign a token, or --no-auth'],
   [[...HERE, '--timeout', 'soon'], "--timeout takes a number, not 'soon'"],
+  [[...HERE, '--timeout', '0x5'], "--timeout takes a number, not '0x5'"],
+  // Python takes these two (approved).
+  [[...HERE, '--timeout', 'inf'], "--timeout takes a number, not 'inf'"],
+  [[...HERE, '--timeout', 'nan'], "--timeout takes a number, not 'nan'"],
+  [[...HERE, '--only', 'greeting,greting'], `--only: there is no scenario 'greting', only: ${NAMES}`],
+  [[...HERE, '--only', 'greeting, barge_in,'], `--only: there is no scenario ' barge_in', '', only: ${NAMES}`],
+  [['--self-test', '--only', 'x'], `--only: there is no scenario 'x', only: ${NAMES}`],
+  [[...HERE, '--timeout', ''], "--timeout takes a number, not ''"],
 ])('%j is a wrong command line: 2', async (options, says) => {
   expect(await run(...options)).toEqual({ code: 2, stdout: '', stderr: `usage: voqalize conformance [options]\nvoqalize conformance: ${says}\n` })
   expect(runSuite).not.toHaveBeenCalled()
@@ -85,7 +108,7 @@ test('--self-test needs nothing else, runs all, and closes its brain', async () 
     expect(options.only).toBeUndefined()
     return new report.Report([result('greeting')])
   })
-  expect(await run('--self-test', '--timeout', '2', '--only', 'x')).toMatchObject({ code: 0 })
+  expect(await run('--self-test', '--timeout', '2', '--only', 'greeting')).toMatchObject({ code: 0 })
   expect(url).toMatch(/^ws:\/\/127\.0\.0\.1:\d+$/)
   await expect(fetch(url.replace('ws:', 'http:'))).rejects.toThrow('fetch failed')
 })

@@ -6,7 +6,7 @@ import type { Duplex } from 'node:stream'
 import { expect, onTestFinished, test, vi } from 'vitest'
 import { DirectConnection, generateKeypair, mintTokenAt, mintVoqalizeToken } from '../../src/conformance/connection.ts'
 import { ConnectionClosed } from '../../src/conformance/errors.ts'
-import { CATALOG } from '../../src/conformance/index.ts'
+import { brainServer, CATALOG, ConformanceBrain } from '../../src/conformance/index.ts'
 import { runSuiteWith } from '../../src/conformance/report.ts'
 import { keyId, verifyTokenAt } from '../../src/hosting/token.ts'
 import { verifyToken } from '../../src/index.ts'
@@ -147,7 +147,16 @@ test('nobody listens', async () => {
   expect(await greetingAt(`ws://two.example:${port}`)).toBe(
     `ConnectionError: cannot connect to the brain: connect ECONNREFUSED 127.0.0.1:${port}, connect ECONNREFUSED 127.0.0.2:${port}`,
   )
-  expect(await greetingAt('nonsense')).toMatch(/^ConnectionError: cannot connect to the brain: ./)
+})
+
+test("a URL that Python's client refuses is refused, http and https too, also where a brain answers", async () => {
+  for (const { url, error } of python.badUrls) {
+    const attempt = new DirectConnection(url, 's', { token: null }).connect()
+    await expect(attempt, url).rejects.toMatchObject({ name: 'InvalidURI', message: error })
+  }
+  await using server = await brainServer(() => new ConformanceBrain(), { allowUnverified: true })
+  const error = await greetingAt(server.url.replace('ws:', 'http:'))
+  expect(error).toMatch(/^InvalidURI: http:.* isn't a valid URI: scheme isn't ws or wss$/)
 })
 
 test('a server that refuses with a status', async () => {

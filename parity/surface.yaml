@@ -898,7 +898,7 @@ items:
   voqalize.conformance.TurnObs.turn_id: {status: same, node: voqalize/conformance.TurnObs.turnId}
   voqalize.conformance.TurnObs.unit: {status: same, node: voqalize/conformance.TurnObs.unit}
   voqalize.conformance.TurnObs.units: {status: same, node: voqalize/conformance.TurnObs.units}
-  voqalize.conformance.VoqalizeDriver: {status: same, node: voqalize/conformance.VoqalizeDriver}
+  voqalize.conformance.VoqalizeDriver: {status: differs, node: voqalize/conformance.VoqalizeDriver, reason: "times are milliseconds, defaultTimeoutMs and quietForMs. A turn in which the brain begins more speech during the pause waits until that ends too, up to the time limit; Python returns it unfinished when the first words take longer than the pause"}
   voqalize.conformance.VoqalizeDriver.aclose: {status: differs, node: voqalize/conformance.VoqalizeDriver.close, reason: "close is the name in Node. A message that nobody can read ends the next wait with an error, and close tells it only when nothing did; in Python every wait runs out, and then aclose raises"}
   voqalize.conformance.VoqalizeDriver.barge_in: {status: differs, node: voqalize/conformance.VoqalizeDriver.bargeIn, reason: "takes milliseconds in options ending in Ms, not float seconds"}
   voqalize.conformance.VoqalizeDriver.cancels: {status: same, node: voqalize/conformance.VoqalizeDriver.cancels}
@@ -906,7 +906,7 @@ items:
   voqalize.conformance.VoqalizeDriver.close_code: {status: same, node: voqalize/conformance.VoqalizeDriver.closeCode}
   voqalize.conformance.VoqalizeDriver.collect_ui_commands: {status: differs, node: voqalize/conformance.VoqalizeDriver.collectUiCommands, reason: "takes milliseconds in options ending in Ms, not float seconds"}
   voqalize.conformance.VoqalizeDriver.default_timeout: {status: differs, node: voqalize/conformance.VoqalizeDriver.defaultTimeoutMs, reason: "milliseconds; Python has float seconds"}
-  voqalize.conformance.VoqalizeDriver.dump_conversation: {status: differs, node: voqalize/conformance.VoqalizeDriver.dumpConversation, reason: "takes milliseconds in options ending in Ms, not float seconds"}
+  voqalize.conformance.VoqalizeDriver.dump_conversation: {status: differs, node: voqalize/conformance.VoqalizeDriver.dumpConversation, reason: "takes milliseconds in options ending in Ms, not float seconds. Only an answer to its own question counts, matched by order, and without one it fails; Python then gives the answer to an earlier question"}
   voqalize.conformance.VoqalizeDriver.end_session: {status: differs, node: voqalize/conformance.VoqalizeDriver.endSession, reason: "takes milliseconds in options ending in Ms, not float seconds"}
   voqalize.conformance.VoqalizeDriver.errors: {status: same, node: voqalize/conformance.VoqalizeDriver.errors}
   voqalize.conformance.VoqalizeDriver.heard_on_cancel: {status: same, node: voqalize/conformance.VoqalizeDriver.heardOnCancel}
@@ -988,7 +988,7 @@ items:
   voqalize.conformance.report: {status: left_out, reason: "undocumented in Python, what run_suite is made of; run_suite itself is mapped"}
   voqalize.conformance.report.run_scenario: {status: left_out, reason: "undocumented in Python, what run_suite is made of; run_suite itself is mapped"}
   voqalize.conformance.report.speaks_reference_grammar: {status: left_out, reason: "undocumented in Python, what run_suite is made of; run_suite itself is mapped"}
-  voqalize.conformance.run_suite: {status: differs, node: voqalize/conformance.runSuite, reason: "takes milliseconds in options ending in Ms, not float seconds. A message that nobody can read fails its scenario, where Python's run ends with an exception and no report"}
+  voqalize.conformance.run_suite: {status: differs, node: voqalize/conformance.runSuite, reason: "takes milliseconds in options ending in Ms, not float seconds. The key is PEM text. Undecodable messages fail their scenario, or a line (probe) of their own when they came in the question to the brain; Python's run ends with an exception and no report. A name in only that does not exist is a RangeError; Python runs nothing and reports CONFORMANT. Values in the messages of a failure are JSON, not Python's repr"}
   voqalize.conformance.scenarios: {status: left_out, reason: "undocumented in Python, the scenario functions, which CATALOG already holds"}
   voqalize.conformance.scenarios.scn_action_dispatch: {status: left_out, reason: "undocumented in Python, the scenario functions, which CATALOG already holds"}
   voqalize.conformance.scenarios.scn_app_message_delivery: {status: left_out, reason: "undocumented in Python, the scenario functions, which CATALOG already holds"}
@@ -1016,11 +1016,11 @@ items:
   "cli:python -m voqalize.conformance --brain-url": {status: same, node: cli:voqalize conformance --brain-url}
   "cli:python -m voqalize.conformance --no-auth": {status: same, node: cli:voqalize conformance --no-auth}
   "cli:python -m voqalize.conformance --no-reference": {status: same, node: cli:voqalize conformance --no-reference}
-  "cli:python -m voqalize.conformance --only": {status: same, node: cli:voqalize conformance --only}
+  "cli:python -m voqalize.conformance --only": {status: differs, node: cli:voqalize conformance --only, reason: "a name that does not exist ends the command with 2 and the names that do; Python runs nothing and reports CONFORMANT"}
   "cli:python -m voqalize.conformance --private-key": {status: same, node: cli:voqalize conformance --private-key}
   "cli:python -m voqalize.conformance --reference": {status: same, node: cli:voqalize conformance --reference}
   "cli:python -m voqalize.conformance --self-test": {status: same, node: cli:voqalize conformance --self-test}
-  "cli:python -m voqalize.conformance --timeout": {status: same, node: cli:voqalize conformance --timeout}
+  "cli:python -m voqalize.conformance --timeout": {status: differs, node: cli:voqalize conformance --timeout, reason: "refuses inf and nan; Python takes them, and with nan calls good brains faulty"}
   cli:voqalize: {status: same, node: cli:voqalize}
   "cli:voqalize stage": {status: same, node: cli:voqalize stage}
   "cli:voqalize stage check": {status: same, node: cli:voqalize stage check}

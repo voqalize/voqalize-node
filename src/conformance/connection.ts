@@ -66,6 +66,8 @@ export class DirectConnection {
 
   async #connect(): Promise<void> {
     const headers: Record<string, string> = this.#token ? { Authorization: `Bearer ${this.#token}` } : {}
+    const problem = urlProblem(this.#url)
+    if (problem !== null) throw named('InvalidURI', `${this.#url} isn't a valid URI: ${problem}`)
     try {
       this.#link = await openLink(this.#url, headers, this.#clock).link
     } catch (error) {
@@ -106,6 +108,16 @@ export class DirectConnection {
   }
 }
 
+/** What Python's client finds wrong with a URL. `ws` would take http and https for ws and wss. */
+function urlProblem(url: string): string | null {
+  const [, scheme = '', authority = ''] = /^[\0- ]*(?:([^:/?#]*):)?(?:\/\/([^/?#]*))?/.exec(url)!
+  if (!/^wss?$/i.test(scheme)) return "scheme isn't ws or wss"
+  const [host = '', user] = authority.split('@').toReversed()
+  if (/^(?::|$)/.test(host)) return "hostname isn't provided"
+  if (/#./s.test(url)) return 'fragment identifier is meaningless'
+  return user !== undefined && !user.includes(':') ? 'username provided without password' : null
+}
+
 /** The brain's URL with `session_id` as its last parameter. The rest of it stays as it is. */
 function withSessionId(brainUrl: string, sessionId: string): string {
   const [, start = '', query = '', hash = ''] = /^([^?#]*)(?:\?([^#]*))?(#.*)?$/s.exec(brainUrl)!
@@ -113,7 +125,8 @@ function withSessionId(brainUrl: string, sessionId: string): string {
   parameters.delete('session_id')
   parameters.append('session_id', sessionId)
   // The two characters that Python writes in another way.
-  return `${start}?${parameters.toString().replaceAll('*', '%2A').replaceAll('%7E', '~')}${hash}`
+  const lower = start.replace(/^[a-z][a-z0-9+.-]*:/i, (scheme) => scheme.toLowerCase())
+  return `${lower}?${parameters.toString().replaceAll('*', '%2A').replaceAll('%7E', '~')}${hash}`
 }
 
 // ─── The token ───────────────────────────────────────────────────────────────

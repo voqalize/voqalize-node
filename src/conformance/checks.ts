@@ -21,7 +21,7 @@ export function checkBracketsClosed(turn: Turn): void {
   for (const unit of turn.units) {
     require(
       unit.ended,
-      `turn ${turn.turnId} unit ${unit.speechId}: bracket opened (SpeechStart) but never closed `
+      `turn ${turn.turnId} unit ${unit.wireId}: bracket opened (SpeechStart) but never closed `
         + '(SpeechEnd) — one-bracket-per-unit violated',
     )
   }
@@ -29,12 +29,12 @@ export function checkBracketsClosed(turn: Turn): void {
 
 /** The ids of speech go up, in the whole call. */
 export function checkSpeechIdsMonotonic(turn: Turn): void {
-  const ids = turn.units.map((unit) => unit.speechId)
+  const ids = turn.units.map((unit) => unit.wireId)
   require(
     ids.every((id, i) => i === 0 || id > ids[i - 1]!),
-    `turn ${turn.turnId}: speech ids ${show(ids)} are not strictly increasing / unique`,
+    `turn ${turn.turnId}: speech ids [${ids.join()}] are not strictly increasing / unique`,
   )
-  require(ids.length === 0 || ids[0]! >= 1, `turn ${turn.turnId}: first speech id ${ids[0]} < 1`)
+  require(ids.length === 0 || ids[0]! >= 1n, `turn ${turn.turnId}: first speech id ${ids[0]} < 1`)
 }
 
 /** The brain's speech names the turn that it answers. */
@@ -91,7 +91,7 @@ export function checkNoSpeechAfterBargeIn(driver: VoqalizeDriver, turn: Turn, fo
   const unit = said(driver, turn.turnId, forbidden)
   require(
     unit === undefined,
-    `turn ${turn.turnId} unit ${unit?.speechId}: emitted post-barge-in text ${show(forbidden)} — brain kept speaking after cancel`,
+    `turn ${turn.turnId} unit ${unit?.wireId}: emitted post-barge-in text ${show(forbidden)} — brain kept speaking after cancel`,
   )
 }
 

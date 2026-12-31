@@ -1,5 +1,6 @@
 /** `VoqalizeDriver`: what it sends, what it records, and when it stops to wait. The brain here is the test itself. */
 import { afterEach, beforeEach, expect, test } from 'vitest'
+import { checkSpeechIdsMonotonic } from '../../src/conformance/checks.ts'
 import type { DirectConnection } from '../../src/conformance/connection.ts'
 import { VoqalizeDriver, type Turn } from '../../src/conformance/driver.ts'
 import { ConnectionClosed } from '../../src/conformance/errors.ts'
@@ -180,6 +181,83 @@ test('a turn is over when the brain has been quiet: any message begins the quiet
   expect(peer.driver.steps).toHaveLength(1)
 })
 
+test.each([0, 100, 249])('speech that begins %s ms after the last belongs to the turn, however long its first words take', async (gap) => {
+  const peer = await Peer.open()
+  const turn = peer.driver.userSays('hi')
+  const seen = watch(turn)
+  await rest()
+  await peer.tells(...unit(1, 2, 'Let me check.'))
+  await advance(peer.clock, gap)
+  await peer.tells(start(2, 2))
+  await advance(peer.clock, 2_000)
+  expect(seen.state).toBe('pending')
+  await peer.tells(chunk(2, 'It is open.'), end(2))
+  await advance(peer.clock, 250)
+  expect(await turn).toMatchObject({ completed: true, text: 'Let me check. It is open.' })
+  expect(peer.sent.slice(1)).toEqual(['Finalize 1 "Let me check."', 'Finalize 2 "It is open."'])
+})
+
+test('a greeting in two pieces, the second one slow', async () => {
+  const peer = await Peer.open()
+  const greeting = peer.driver.startSession()
+  await rest()
+  await peer.tells(...unit(1, 1, 'Hello.'))
+  await peer.tells(start(2, 1))
+  await advance(peer.clock, 600)
+  await peer.tells(chunk(2, 'I am here.'), end(2))
+  await advance(peer.clock, 250)
+  expect(await greeting).toMatchObject({ completed: true, text: 'Hello. I am here.' })
+})
+
+test('speech that begins in the pause and never ends has until the time limit of the turn', async () => {
+  const peer = await Peer.open()
+  const turn = peer.driver.userSays('hi')
+  await rest()
+  await peer.tells(...unit(1, 2, 'a'))
+  await peer.tells(start(2, 2))
+  expect(await peer.play(turn)).toMatchObject({ completed: false })
+  expect(peer.clock.now()).toBe(5_000 + 250)
+})
+
+test('what arrived while the process was busy counts, although the timer is first', async () => {
+  const quiet = await Peer.open()
+  const turn = watch(quiet.driver.userSays('hi'))
+  await rest()
+  await quiet.tells(...unit(1, 2, 'a'))
+  quiet.clock.fireBy(250)
+  await quiet.tells(new TurnStepFrame({ turnId: 2n, kind: 'model', name: 'm' }))
+  expect(turn.state).toBe('pending')
+  // The same at the end of a wait, and of the fixed time before an interruption.
+  const late = await Peer.open()
+  const ready = late.driver.until(() => late.driver.log.length > 0, 100)
+  late.clock.fireBy(100)
+  late.says(start(1, 1))
+  expect(await ready).toBe(true)
+  const cut = await Peer.open()
+  void cut.driver.bargeIn('go', { waitForSpeech: false })
+  await rest()
+  cut.clock.fireBy(150)
+  await cut.tells(start(1, 2))
+  await advance(cut.clock, 250)
+  expect(cut.sent.at(-1)).toBe('Finalize 1 ""')
+})
+
+test('ids up to 2^64 - 1 stay apart and go back as they came', async () => {
+  const peer = await Peer.open()
+  const [a, b] = [2n ** 64n - 2n, 2n ** 64n - 1n]
+  peer.answer = (f) => (f.frame !== 'UserMessageFrame' ? [] : [a, b].flatMap((speechId) => [
+    new SpeechStartFrame({ speechId, turnId: 2n }), new SpeechChunkFrame({ speechId, text: `${speechId % 10n}` }), new SpeechEndFrame({ speechId }),
+  ]))
+  const turn = await peer.play(peer.driver.userSays('hi'))
+  expect(turn).toMatchObject({ completed: true, text: '4 5' })
+  expect(peer.sent.slice(1)).toEqual([`Finalize ${a} "4"`, `Finalize ${b} "5"`])
+  expect(() => checkSpeechIdsMonotonic(turn)).not.toThrow()
+  await peer.tells(new SpeechStartFrame({ speechId: a - 1n, turnId: 2n }), new SpeechCancelFrame({ speechId: a - 1n }), new SpeechCancelFrame({ speechId: 2n ** 63n + 1n }))
+  expect(peer.sent.slice(3)).toEqual([
+    `Finalize ${a - 1n} ""`, 'Error "protocol" "SpeechCancel names speech 9223372036854775809, which this session never opened" false',
+  ])
+})
+
 test('a brain that is never quiet ends at the time limit', async () => {
   const peer = await Peer.open()
   const turn = watch(peer.driver.userSays('hi', { timeoutMs: 1_000 }))
@@ -210,6 +288,10 @@ test('a time limit that no timer of Node can take does not end at once', async (
   peer.hangUp(1000)
   await rest()
   expect(wait.state).toBe('resolved')
+  // Whoever waits for something else is not kept either.
+  const before = peer.clock.now()
+  expect(await peer.play(peer.driver.until(() => false, 1_000))).toBe(false)
+  expect(peer.clock.now()).toBe(before)
 })
 
 // ─── Interruptions ───────────────────────────────────────────────────────────
@@ -376,22 +458,42 @@ test('the actions of the brain: only objects, and only those', async () => {
   expect(peer.clock.now()).toBe(30)
 })
 
-test('it asks for the state of the brain, and as in Python takes an old answer when no new one comes', async () => {
+test('it asks for the state of the brain, and unlike Python takes no old answer when no new one comes', async () => {
   const peer = await Peer.open()
-  await expect(peer.play(peer.driver.dumpConversation({ timeoutMs: 10 }))).rejects.toMatchObject({
-    name: 'TimeoutError', message: 'brain did not echo __voqal.conformance.state',
-  })
-  expect(peer.news()).toEqual(['RTVI "client-message" {"t":"__voqal.conformance.dump","d":{}} null null'])
   peer.answer = () => [state({ n: 1 }), command({ command: 'other' })]
   expect(await peer.play(peer.driver.dumpConversation())).toEqual({ n: 1 })
   peer.answer = () => [state({ n: 2 })]
   expect(await peer.play(peer.driver.dumpConversation())).toEqual({ n: 2 })
-  peer.answer = () => []
-  const before = peer.clock.now()
-  expect(await peer.play(peer.driver.dumpConversation({ timeoutMs: 10 }))).toEqual({ n: 2 })
-  expect(peer.clock.now() - before).toBe(10)
   peer.answer = () => [state(null)]
   expect(await peer.play(peer.driver.dumpConversation())).toEqual({})
+  peer.news()
+  peer.answer = () => []
+  const before = peer.clock.now()
+  await expect(peer.play(peer.driver.dumpConversation({ timeoutMs: 10 }))).rejects.toMatchObject({
+    name: 'TimeoutError', message: 'brain did not echo __voqal.conformance.state',
+  })
+  expect(peer.clock.now() - before).toBe(10)
+  expect(peer.news()).toEqual(['RTVI "client-message" {"t":"__voqal.conformance.dump","d":{}} null null'])
+})
+
+test('a late answer to an earlier question is not taken for the answer to the next one', async () => {
+  const peer = await Peer.open()
+  const ask = (timeoutMs = 10) => peer.play(peer.driver.dumpConversation({ timeoutMs }))
+  await expect(ask()).rejects.toThrow('did not echo')
+  peer.answer = () => [state({ n: 1 })]
+  await expect(ask()).rejects.toThrow('did not echo')
+  peer.answer = () => [state({ n: 2 }), state({ n: 3 })]
+  expect(await ask()).toEqual({ n: 3 })
+  // One that comes between two questions settles the first.
+  peer.answer = () => []
+  await expect(ask()).rejects.toThrow('did not echo')
+  await peer.tells(state({ n: 4 }))
+  peer.answer = () => [state({ n: 5 })]
+  expect(await ask()).toEqual({ n: 5 })
+  // An answer that nobody waits for is not kept for the next question.
+  await peer.tells(state({ n: 6 }))
+  peer.answer = () => []
+  await expect(ask()).rejects.toThrow('did not echo')
 })
 
 // ─── The record ──────────────────────────────────────────────────────────────
@@ -502,6 +604,13 @@ test('a context closes every call, also when the first one has something to tell
   await context.close()
 })
 
+test('close reads what has arrived before it ends, so that rubbish at the last moment is told', async () => {
+  const peer = await Peer.open()
+  peer.says(...unit(1, 1, 'a', 'b', 'c', 'd'), RUBBISH)
+  await expect(peer.driver.close()).rejects.toMatchObject({ name: 'ConformanceError' })
+  expect(peer.driver.log).toHaveLength(6)
+})
+
 test('what came before rubbish and after it is recorded, and the end is seen', async () => {
   const peer = await Peer.open()
   peer.says(start(1, 1), RUBBISH, chunk(1, 'a'))
@@ -520,4 +629,6 @@ test('an empty message is skipped, and does not count as one', async () => {
   await advance(peer.clock, 160)
   expect(turn.state).toBe('resolved')
   expect(peer.driver.log).toEqual([])
+  await peer.tells(start(1, 2))
+  expect(peer.driver.log).toHaveLength(1)
 })

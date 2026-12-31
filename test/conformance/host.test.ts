@@ -1,5 +1,6 @@
 /** `BrainServer`. The first two are the tests of it in Python's `direct/test_direct_end_to_end.py`. */
 import { randomUUID } from 'node:crypto'
+import { connect } from 'node:net'
 import { afterEach, beforeEach, expect, onTestFinished, test } from 'vitest'
 import { WebSocket } from 'ws'
 import {
@@ -72,6 +73,25 @@ test('it has a port and a URL once it listens, on any path', async () => {
 test('a port that is taken is an error of start', async () => {
   await using first = await brainServer(() => new Greeter(), { allowUnverified: true })
   await expect(brainServer(() => new Greeter(), { allowUnverified: true, port: first.port })).rejects.toThrow('EADDRINUSE')
+})
+
+test('it closes although someone has asked for nothing yet, or for half of it', async () => {
+  const server = await brainServer(() => new Greeter(), { allowUnverified: true })
+  const sockets = ['', 'GET / HTTP/1.1\r\nHost: x\r\n'].map((text) => {
+    const socket = connect(server.port, '127.0.0.1')
+    socket.on('error', () => {})
+    socket.on('connect', () => socket.write(text))
+    onTestFinished(() => void socket.destroy())
+    return socket
+  })
+  const gone = Promise.all(sockets.map((socket) => new Promise((resolve) => socket.once('close', resolve))))
+  const driver = await call(server.url)
+  await driver.startSession()
+  expect((await fetch(server.url.replace('ws:', 'http:'))).status).toBe(426)
+  await server.close()
+  await gone
+  // A call is not cut off for it.
+  expect(await driver.waitClosed()).toBe(1001)
 })
 
 test('each call has a brain of its own, and close ends them all and waits for their end', async () => {

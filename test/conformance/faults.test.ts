@@ -158,6 +158,13 @@ const FAULTS: Record<string, readonly { readonly what: string; readonly under: B
       })()
     } },
     says: 'ConformanceError: turn 3: brain produced no LLM text',
+  }, {
+    what: 'apologizes for an error in a turn that nobody opened',
+    under: { tap: () => ({
+      fromBrain: (f) => (f.frame === 'SpeechChunkFrame' && f.text === 'you said are you still there'
+        ? [f, new SpeechStartFrame({ speechId: 90n, turnId: 53n }), new SpeechEndFrame({ speechId: 90n })] : [f]),
+    }) },
+    says: 'ConformanceError: brain produced output for turns [53] that Voqalize never opened (opened=[1,2,3])',
   }],
   brain_error_after_speech_keeps_heard: [{
     what: 'forgets what was heard before an error',
@@ -169,6 +176,18 @@ const FAULTS: Record<string, readonly { readonly what: string; readonly under: B
     what: 'takes every token',
     under: { acceptsAnyToken: true },
     says: "ConformanceError: brain accepted a wrong-key token (close code null, expected 4000) — auth MUST reject a token it can't verify",
+  }, {
+    what: 'refuses a bad token with another code',
+    under: { acceptsAnyToken: true, tap: (line) => ({ opened: () => {
+      if (!line.isTokenGood) line.hangUp(1008, 'no')
+    } }) },
+    says: "ConformanceError: brain accepted a wrong-key token (close code 1008, expected 4000) — auth MUST reject a token it can't verify",
+  }, {
+    what: 'refuses a bad token only after 3 s',
+    under: { acceptsAnyToken: true, tap: (line) => ({ opened: () => {
+      if (!line.isTokenGood) line.later(3_001, () => line.hangUp(4000))
+    } }) },
+    says: "ConformanceError: brain accepted a wrong-key token (close code null, expected 4000)",
   }],
   heard_truth_conversation: [{
     what: 'records the answer in other words',
@@ -198,6 +217,16 @@ const FAULTS: Record<string, readonly { readonly what: string; readonly under: B
     says: 'ConformanceError: committed conversation does not match heard-truth\n'
       + '  got:      [{"role":"assistant","content":"hello"},{"role":"user","content":"wait then nothing"},{"role":"assistant","content":""}]\n'
       + '  expected: [{"role":"assistant","content":"hello"},{"role":"user","content":"wait then nothing"}]',
+  }, {
+    what: 'speaks before it could have thought',
+    under: { tap: () => {
+      const turn = turnOf(`${SILENT_PREFIX}nothing`)
+      return {
+        fromKit: (f) => (turn.see(f), f.frame === 'FinalizeFrame' && f.heardText === 'x' ? [new FinalizeFrame({ speechId: f.speechId })] : [f]),
+        fromBrain: (f) => (f.frame === 'SpeechStartFrame' && turn.is(f.turnId) ? [f, new SpeechChunkFrame({ speechId: f.speechId, text: 'x' })] : [f]),
+      }
+    } },
+    says: 'ConformanceError: expected empty heard-truth for a pre-audio barge-in, got "x"',
   }],
   speech_cancel: [{
     what: 'goes on with speech that it took back',
@@ -205,6 +234,10 @@ const FAULTS: Record<string, readonly { readonly what: string; readonly under: B
       fromBrain: (f) => (f.frame === 'SpeechCancelFrame' ? [f, new SpeechChunkFrame({ speechId: f.speechId, text: 'x' })] : [f]),
     }) },
     says: 'ConformanceError: unit 2 sent frames after its SpeechCancel — a cancel closes the unit',
+  }, {
+    what: 'takes the same speech back twice',
+    under: { tap: () => ({ fromBrain: (f) => (f.frame === 'SpeechCancelFrame' ? [f, f] : [f]) }) },
+    says: 'ConformanceError: expected one SpeechCancel for unit 2, saw [2,2]',
   }],
   action_dispatch: [{
     what: 'sends the fields of an action beside its name',
@@ -232,6 +265,16 @@ const FAULTS: Record<string, readonly { readonly what: string; readonly under: B
       }
     })() },
     says: 'ConformanceError: idle nudge "still there 1" != "still there 2" (escalation level not carried?)',
+  }, {
+    what: 'leaves speech open that it began for a quiet caller',
+    under: { tap: () => {
+      let speech = 0n
+      return { fromBrain: (f) => {
+        if (f.frame === 'SpeechChunkFrame' && f.text.startsWith('still there')) speech = f.speechId
+        return f.frame === 'SpeechEndFrame' && f.speechId === speech ? [] : [f]
+      } }
+    } },
+    says: 'ConformanceError: turn 2: the brain opened no bracket, or left one open',
   }],
   app_message_never_speaks: [{
     what: 'takes a message of the app for something that was said',
@@ -245,6 +288,41 @@ const FAULTS: Record<string, readonly { readonly what: string; readonly under: B
       + '[{"role":"assistant","content":"hello"},{"role":"assistant","content":"Thanks!"}]',
   }],
 }
+
+test('a greeting that is left open fails', async () => {
+  const under: BrainUnderTest = { tap: () => ({
+    fromBrain: (f) => (f.frame === 'SpeechEndFrame' && f.speechId === 1n ? [f, new SpeechStartFrame({ speechId: 90n, turnId: 1n })] : [f]),
+  }) }
+  expect(await failuresOf(under, ['greeting'])).toEqual({
+    greeting: 'ConformanceError: turn 1 unit 90: bracket opened (SpeechStart) but never closed (SpeechEnd) — one-bracket-per-unit violated',
+  })
+})
+
+test('a brain that uses an id of speech from an earlier turn again fails', async () => {
+  const under: BrainUnderTest = { tap: () => ({
+    fromBrain: (f) => ('speechId' in f && f.speechId === 2n && f.frame === 'SpeechEndFrame'
+      ? [f, new SpeechStartFrame({ speechId: 1n, turnId: 2n }), new SpeechEndFrame({ speechId: 1n })] : [f]),
+  }) }
+  expect(await failuresOf(under, ['single_turn'])).toEqual({
+    single_turn: 'ConformanceError: turn 2: speech ids [2,1] are not strictly increasing / unique',
+  })
+})
+
+test('each call has an id of its own', async () => {
+  const ids: string[] = []
+  await failuresOf({ tap: () => ({ fromKit: (f) => (f.frame === 'SessionStartFrame' && ids.push(f.sessionId), [f]) }) })
+  expect(ids).toHaveLength(16) // the call with the bad token never starts
+  expect(new Set(ids).size).toBe(16)
+  expect(ids.every((id) => /^conf-[0-9a-f]{12}$/.test(id))).toBe(true)
+})
+
+test('a brain with ids of speech near 2^64 passes', async () => {
+  const far = 2n ** 64n - 100n
+  const moved = (by: bigint) => (f: Frame): Frame[] => ('speechId' in f ? [Object.assign(f, { speechId: f.speechId + by })] : [f])
+  const under: BrainUnderTest = { tap: () => ({ fromBrain: moved(far), fromKit: moved(-far) }) }
+  // The brain itself counts from 1, so what it tells of a cancel is not the id that the kit saw.
+  expect(Object.keys(await failuresOf(under))).toEqual(['speech_cancel'])
+})
 
 test('there is a broken brain for every scenario', () => {
   expect(Object.keys(FAULTS)).toEqual(CATALOG.map(({ name }) => name))
@@ -384,6 +462,21 @@ test('a brain that does not tell its state', async () => {
   const under: BrainUnderTest = { tap: () => ({ fromBrain: (f) => (isDump(f) ? [] : [f]) }) }
   expect(await failuresOf(under, ['heard_truth_conversation'])).toEqual({
     heard_truth_conversation: 'TimeoutError: brain did not echo __voqal.conformance.state',
+  })
+})
+
+test('a brain that tells its state only once does not pass with the old one', async () => {
+  const under: BrainUnderTest = { tap: () => {
+    let told = false
+    return { fromBrain: (f) => {
+      if (!isDump(f)) return [f]
+      const again = told
+      told = true
+      return again ? [] : [f]
+    } }
+  } }
+  expect(await failuresOf(under, ['app_message_never_speaks'])).toEqual({
+    app_message_never_speaks: 'TimeoutError: brain did not echo __voqal.conformance.state',
   })
 })
 

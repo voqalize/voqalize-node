@@ -3,11 +3,17 @@ import { readFileSync } from 'node:fs'
 import { ConformanceBrain } from '../conformance/reference.ts'
 import { generateKeypair } from '../conformance/connection.ts'
 import { brainServer } from '../conformance/host.ts'
-import { runSuite, type Report } from '../conformance/report.ts'
+import { checkNames, runSuite, type Report } from '../conformance/report.ts'
+import { errorMessage } from '../internal/safe-text.ts'
 import { CliError, type CliArguments, type CliOutput } from './commands.ts'
 
 export async function runConformance({ flags }: CliArguments, output: CliOutput): Promise<number> {
   const defaultTimeoutMs = (flags['timeout'] as number) * 1000
+  try {
+    checkNames(namesIn(flags))
+  } catch (error) {
+    throw new CliError(`--only: ${errorMessage(error)}`, true)
+  }
   const report = flags['self-test'] === true ? await selfTest(defaultTimeoutMs) : await test(flags, defaultTimeoutMs)
   output.stdout(`${report.summary()}\n`)
   if (!report.ok) return 1
@@ -19,9 +25,11 @@ export async function runConformance({ flags }: CliArguments, output: CliOutput)
   return 0
 }
 
+const namesIn = ({ only }: CliArguments['flags']): string[] | undefined => (only ? String(only).split(',') : undefined)
+
 async function test(flags: CliArguments['flags'], defaultTimeoutMs: number): Promise<Report> {
   const text = (name: string): string => (flags[name] as string | undefined) ?? ''
-  const [url, keyFile, only] = [text('brain-url'), text('private-key'), text('only')]
+  const [url, keyFile] = [text('brain-url'), text('private-key')]
   const noAuth = flags['no-auth'] === true
   if (url === '') throw new CliError('--brain-url is required (or use --self-test)', true)
   if (!noAuth && keyFile === '') throw new CliError('pass --private-key to sign a token, or --no-auth', true)
@@ -31,7 +39,7 @@ async function test(flags: CliArguments['flags'], defaultTimeoutMs: number): Pro
     includeReference: flags['reference'] === true ? true : flags['no-reference'] === true ? false : undefined,
     // A brain that checks no token cannot refuse a bad one.
     includeAuth: !noAuth,
-    only: only === '' ? undefined : only.split(','),
+    only: namesIn(flags),
     defaultTimeoutMs,
   })
 }

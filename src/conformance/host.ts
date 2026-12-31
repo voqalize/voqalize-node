@@ -1,3 +1,4 @@
+import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { WebSocketServer } from 'ws'
 import { runCall } from '../hosting/attach.ts'
@@ -40,7 +41,7 @@ export class BrainServer {
   readonly #port: number
   readonly #clock: Clock = systemClock
   readonly #calls = new Set<Promise<void>>()
-  #server: WebSocketServer | null = null
+  #server: { readonly http: Server; readonly sockets: WebSocketServer } | null = null
   #bound: number | null = null
 
   constructor(brain: BrainFactory, options: BrainServerOptions) {
@@ -86,15 +87,16 @@ export class BrainServer {
 
   async #start(): Promise<number> {
     if (this.#server !== null) throw new Error('BrainServer: started already')
+    // Not the one that `ws` would make: `close` has to end its connections.
+    const http = createServer((_request, response) => void response.writeHead(426, { connection: 'close' }).end('Upgrade Required'))
     const server = new WebSocketServer({
-      host: this.#host,
-      port: this.#port,
+      server: http,
       perMessageDeflate: false,
       maxPayload: MAX_MESSAGE_BYTES,
       // For a peer that begins to close and never ends. The types of `ws` do not know it yet.
       ...{ closeTimeout: CLOSE_TIMEOUT_MS },
     })
-    this.#server = server
+    this.#server = { http, sockets: server }
     server.on('connection', (ws, request) => {
       const query = request.url?.split(/\?(.*)/s, 2)[1] ?? ''
       const call = runCall(ws, request, query, this.#call, this.#clock)
@@ -103,12 +105,15 @@ export class BrainServer {
     })
     try {
       // The listener for errors stays: an 'error' that nobody listens to ends the process.
-      await new Promise<void>((resolve, reject) => void server.once('listening', resolve).on('error', reject))
+      await new Promise<void>((resolve, reject) => {
+        server.once('listening', resolve).on('error', reject)
+        http.listen(this.#port, this.#host)
+      })
     } catch (error) {
       this.#server = null
       throw error
     }
-    this.#bound = (server.address() as AddressInfo).port
+    this.#bound = (http.address() as AddressInfo).port
     return this.#bound
   }
 
@@ -116,8 +121,12 @@ export class BrainServer {
     const server = this.#server
     if (server === null) return
     this.#server = null
-    const closed = new Promise((resolve) => server.close(resolve))
-    for (const ws of server.clients) ws.close(CLOSE_GOING_AWAY)
+    const { http, sockets } = server
+    sockets.close()
+    const closed = new Promise((resolve) => http.close(resolve))
+    // Those that asked for nothing yet, or for only half of it: they would hold it open. Calls are not among them.
+    http.closeAllConnections()
+    for (const ws of sockets.clients) ws.close(CLOSE_GOING_AWAY)
     await Promise.all([closed, ...this.#calls])
   }
 }

@@ -1,4 +1,4 @@
-import type { Clock } from '../internal/clock.ts'
+import type { Clock, Timer } from '../internal/clock.ts'
 import { handled } from '../internal/promises.ts'
 import { errorMessage, isA } from '../internal/safe-text.ts'
 import { systemClock } from '../internal/system-clock.ts'
@@ -38,6 +38,8 @@ export interface Recorded {
 /** One piece of speech as the driver saw it. */
 export class SpeechObs {
   readonly speechId: number
+  /** The id as it came: a number rounds those above 2^53. @internal */
+  wireId: bigint
   /** When it began, in milliseconds since the driver was opened. */
   readonly startedMs: number
   /** Whether it is over. */
@@ -61,6 +63,7 @@ export class SpeechObs {
     readonly cancelled?: boolean | undefined
   }) {
     this.speechId = fields.speechId
+    this.wireId = Number.isInteger(fields.speechId) ? BigInt(fields.speechId) : 0n
     this.startedMs = fields.startedMs
     this.ended = fields.ended ?? false
     this.endedMs = fields.endedMs ?? null
@@ -206,7 +209,9 @@ export class VoqalizeDriver {
   /** The start of the call is turn 1, so the first thing the caller says is turn 2. */
   #lastTurn = GREETING_TURN
   /** The turn of each piece of speech: only its start names the turn. */
-  readonly #turnOf = new Map<number, TurnObs>()
+  readonly #turnOf = new Map<bigint, TurnObs>()
+  /** The same as `finalized` of each turn, with the ids as they came. */
+  readonly #told = new WeakMap<TurnObs, Set<bigint>>()
   /** Whoever waits for the brain's next message. Told true when one came. */
   readonly #waiting = new Set<(came: boolean) => void>()
   #reader: Promise<void> = Promise.resolve()
@@ -217,6 +222,8 @@ export class VoqalizeDriver {
   /** What the brain sent that nobody can read. Whoever waits is told, or else `close`. */
   #fault: Error | null = null
   #faultTold = false
+  /** How many questions of `dumpConversation` have no answer yet. */
+  #owed = 0
 
   constructor(connection: DirectConnection, options: VoqalizeDriverOptions) {
     this.#connection = connection
@@ -368,7 +375,15 @@ export class VoqalizeDriver {
     return handled(this.until(() => this.uiCommands.length >= minCount, timeoutMs).then(() => [...this.uiCommands]))
   }
 
-  /** Asks the reference brain what it has recorded. A brain of yours does not answer this. */
+  /**
+   * Asks the reference brain what it has recorded. A brain of yours does not answer this. Rejects with a `TimeoutError`
+   * when no answer to this question comes.
+   *
+   * An answer does not say which question it is for, so they are matched by their order: while an earlier question has
+   * no answer, the next one that comes is taken for that. Two things cannot be told apart from a late answer and
+   * its opposite: a brain that skipped a question seems to be one answer behind from then on, and one that answers
+   * twice is believed when its second answer comes after the next question.
+   */
   dumpConversation(
     options: { readonly timeoutMs?: number | undefined } = {},
   ): Promise<Record<string, unknown>> {
@@ -472,8 +487,9 @@ export class VoqalizeDriver {
       case 'SpeechStartFrame': {
         const turn = this.#turn(Number(frame.turnId))
         const unit = new SpeechObs({ speechId: Number(frame.speechId), startedMs: atMs })
+        unit.wireId = frame.speechId
         turn.units.push(unit)
-        this.#turnOf.set(unit.speechId, turn)
+        this.#turnOf.set(frame.speechId, turn)
         return
       }
       case 'SpeechChunkFrame': {
@@ -492,11 +508,14 @@ export class VoqalizeDriver {
       }
       case 'SpeechCancelFrame':
         this.cancels.push(frame)
-        if (this.capabilities.has(Capability.SPEECH_CANCEL)) await this.#cut(Number(frame.speechId), atMs)
+        if (this.capabilities.has(Capability.SPEECH_CANCEL)) await this.#cut(frame.speechId, atMs)
         return
       case 'RTVIFrame':
         this.rtvi.push(frame)
-        if (frame.type === RTVIType.UI_COMMAND && isRecord(frame.data)) this.uiCommands.push(frame.data)
+        if (frame.type === RTVIType.UI_COMMAND && isRecord(frame.data)) {
+          this.uiCommands.push(frame.data)
+          if (isState(frame.data)) this.#owed = Math.max(0, this.#owed - 1)
+        }
         return
       case 'ErrorFrame':
         this.errors.push(frame)
@@ -525,7 +544,7 @@ export class VoqalizeDriver {
   }
 
   #unit(speechId: bigint): SpeechObs | undefined {
-    return this.#turnOf.get(Number(speechId))?.unit(Number(speechId))
+    return this.#turnOf.get(speechId)?.units.find((unit) => unit.wireId === speechId)
   }
 
   /**
@@ -533,14 +552,14 @@ export class VoqalizeDriver {
    * over, and what came after it was not heard. Each piece gets its one Finalize, the oldest first, and nothing
    * else is sent.
    */
-  async #cut(speechId: number, atMs: number): Promise<void> {
+  async #cut(speechId: bigint, atMs: number): Promise<void> {
     const turn = this.#turnOf.get(speechId)
-    const unit = turn?.unit(speechId)
+    const unit = this.#unit(speechId)
     if (turn === undefined || unit === undefined) {
       const message = `SpeechCancel names speech ${speechId}, which this session never opened`
       return this.#send(new ErrorFrame({ code: ErrorCode.PROTOCOL, message, fatal: false }))
     }
-    if (unit.cancelled || turn.finalized.has(speechId)) return
+    if (unit.cancelled || this.#isTold(turn, unit)) return
     const cancel = (each: SpeechObs): void => {
       each.cancelled = true
       if (each.ended) return
@@ -550,11 +569,11 @@ export class VoqalizeDriver {
     cancel(unit)
     const at = turn.units.indexOf(unit)
     for (const earlier of turn.units.slice(0, at)) {
-      if (earlier.ended && !turn.finalized.has(earlier.speechId)) await this.#finalize(turn, earlier, this.heardOnCancel(earlier))
+      if (earlier.ended && !this.#isTold(turn, earlier)) await this.#finalize(turn, earlier, this.heardOnCancel(earlier))
     }
     await this.#finalize(turn, unit, this.heardOnCancel(unit))
     for (const later of turn.units.slice(at + 1)) {
-      if (turn.finalized.has(later.speechId)) continue
+      if (this.#isTold(turn, later)) continue
       cancel(later)
       await this.#finalize(turn, later, '')
     }
@@ -567,15 +586,21 @@ export class VoqalizeDriver {
   }
 
   /** Tells the brain what was heard of one piece of speech. */
-  async #finalize(turn: TurnObs, { speechId }: SpeechObs, heardText: string): Promise<void> {
-    turn.finalized.add(speechId)
-    await this.#send(new FinalizeFrame({ speechId: BigInt(speechId), heardText }))
+  async #finalize(turn: TurnObs, unit: SpeechObs, heardText: string): Promise<void> {
+    const told = this.#told.get(turn) ?? new Set()
+    this.#told.set(turn, told.add(unit.wireId))
+    turn.finalized.add(unit.speechId)
+    await this.#send(new FinalizeFrame({ speechId: unit.wireId, heardText }))
+  }
+
+  #isTold(turn: TurnObs, unit: SpeechObs): boolean {
+    return this.#told.get(turn)?.has(unit.wireId) === true
   }
 
   /** The same for all of a turn that is over. Speech without a word has its answer too: Voqalize gives one for each. */
   async #finalizeEnded(turn: TurnObs): Promise<void> {
     for (const unit of turn.units) {
-      if (unit.ended && !turn.finalized.has(unit.speechId)) await this.#finalize(turn, unit, unit.text)
+      if (unit.ended && !this.#isTold(turn, unit)) await this.#finalize(turn, unit, unit.text)
     }
   }
 
@@ -587,9 +612,17 @@ export class VoqalizeDriver {
         this.#waiting.delete(done)
         resolve(came)
       }
-      const timer = this.#clock.setTimer(() => done(false), Math.min(ms, LONGEST_TIMER_MS))
+      const timer = this.#after(ms, () => done(false))
       this.#waiting.add(done)
     })
+  }
+
+  /**
+   * Calls back after this time, when everything that had arrived by then has been read. Node fires its timers
+   * before it looks at its sockets, so after a busy moment a brain that answered in time would seem silent.
+   */
+  #after(ms: number, then: () => void): Timer {
+    return this.#clock.setTimer(() => void setImmediate(then), Math.min(ms, LONGEST_TIMER_MS))
   }
 
   /** Waits until the brain has sent nothing for `quietForMs`. */
@@ -612,18 +645,30 @@ export class VoqalizeDriver {
       sessionId, turnId: BigInt(GREETING_TURN), init: init ?? {}, capabilities: new Set(this.capabilities),
     }))
     const greeted = (): boolean => this.turns.get(GREETING_TURN)?.units.some((unit) => unit.ended) === true
+    const deadline = this.#clock.now() + greetingTimeoutMs
     if (!(await this.until(greeted, greetingTimeoutMs))) return null
-    // So that nothing is still on its way.
-    await this.#quiet(quietForMs, greetingTimeoutMs)
+    await this.#playOut(GREETING_TURN, deadline, quietForMs, greetingTimeoutMs)
     const turn = this.#turn(GREETING_TURN)
     if (finalizeGreeting) await this.#finalizeEnded(turn)
     return new Turn({ turnId: GREETING_TURN, units: [...turn.units], completed: turn.completed })
   }
 
   /**
-   * Opens a turn and plays the brain's answer. The wire has no message for "the brain is done": it is when all
-   * speech that it began has ended, and it has then been quiet for a moment, in which it may begin another.
+   * Waits until the brain is done with a turn. The wire has no message for that: it is when all speech that it began
+   * has ended, and it has then been quiet for a moment. Speech that it begins in that moment belongs to the turn, however
+   * long its first words take: so it waits again, and not only for what had already arrived. A brain that never ends its
+   * speech has until the deadline.
    */
+  async #playOut(turnId: number, deadline: number, quietForMs: number, timeoutMs: number): Promise<void> {
+    const over = (): boolean => this.turns.get(turnId)?.completed === true
+    for (;;) {
+      const ended = await this.until(over, deadline - this.#clock.now())
+      await this.#quiet(quietForMs, timeoutMs)
+      if (!ended || over()) return
+    }
+  }
+
+  /** Opens a turn and plays the brain's answer. */
   async #answer(
     opening: Frame,
     turnId: number,
@@ -634,8 +679,7 @@ export class VoqalizeDriver {
     },
   ): Promise<Turn> {
     await this.#send(opening)
-    await this.until(() => this.turns.get(turnId)?.completed === true, timeoutMs)
-    await this.#quiet(quietForMs, timeoutMs)
+    await this.#playOut(turnId, this.#clock.now() + timeoutMs, quietForMs, timeoutMs)
     const turn = this.#turn(turnId)
     if (finalize) await this.#finalizeEnded(turn)
     return new Turn({ turnId, units: [...turn.units], completed: turn.completed })
@@ -656,7 +700,7 @@ export class VoqalizeDriver {
       if (speakDelayMs > 0) await this.#quiet(speakDelayMs, speakDelayMs * 2)
     } else {
       // Before any sound: after a fixed time, whatever the brain does.
-      await new Promise<void>((resolve) => void this.#clock.setTimer(resolve, speakDelayMs))
+      await new Promise<void>((resolve) => void this.#after(speakDelayMs, resolve))
     }
 
     // What is being said: the last speech that is still open, or else the last one.
@@ -675,12 +719,13 @@ export class VoqalizeDriver {
   }
 
   async #dumpConversation(timeoutMs?: number): Promise<Record<string, unknown>> {
-    const isState = ({ command }: Record<string, unknown>): boolean => command === CONFORMANCE_STATE_ACTION
     const before = this.uiCommands.length
+    // This many answers before ours are for earlier questions.
+    const others = this.#owed++
+    const answer = (): Record<string, unknown> | undefined => this.uiCommands.slice(before).filter(isState)[others]
     await this.sendClientMessage(CONFORMANCE_DUMP_EVENT)
-    await this.until(() => this.uiCommands.slice(before).some(isState), timeoutMs)
-    // As in Python, an earlier answer counts when no new one came.
-    const state = this.uiCommands.findLast(isState)
+    await this.until(() => answer() !== undefined, timeoutMs)
+    const state = answer()
     if (state === undefined) throw named('TimeoutError', `brain did not echo ${CONFORMANCE_STATE_ACTION}`)
     return (state['payload'] || {}) as Record<string, unknown>
   }
@@ -691,3 +736,5 @@ const LONGEST_TIMER_MS = 2 ** 31 - 1
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const isState = ({ command }: Record<string, unknown>): boolean => command === CONFORMANCE_STATE_ACTION

@@ -25,6 +25,8 @@ export type Sent = Frame | Uint8Array
 
 /** One call's line, for a fault that does more than change what passes. */
 export interface Line {
+  /** Whether the call's token is one to accept. A brain that takes any may still look. */
+  readonly isTokenGood: boolean
   toKit(sent: Sent): void
   toBrain(sent: Sent): void
   /** Does this later, in the time of the test. */
@@ -91,7 +93,9 @@ class MemoryConnection {
   readonly #begin: () => void
 
   constructor(under: BrainUnderTest, sessionId: string, token: string | null, clock: FakeClock) {
+    const check = (allowUnverified: boolean) => verifyTokenAt(token, sessionId, { publicKeys: [KEYS.publicPem], allowUnverified }, clock) !== null
     const line: Line = {
+      isTokenGood: check(false),
       toKit: (sent) => this.#forKit.put(bytes(sent)),
       toBrain: (sent) => this.#forBrain.put(bytes(sent)),
       later: (ms, does) => void clock.setTimer(does, ms),
@@ -99,8 +103,7 @@ class MemoryConnection {
     }
     this.#tap = under.tap?.(line) ?? {}
     this.#begin = () => {
-      const rules = { publicKeys: [KEYS.publicPem], allowUnverified: under.acceptsAnyToken === true }
-      if (verifyTokenAt(token, sessionId, rules, clock) === null) return line.hangUp(4000, 'unauthorized')
+      if (!check(under.acceptsAnyToken === true)) return line.hangUp(4000, 'unauthorized')
       const brain = (): Brain => {
         const made = (under.brain ?? (() => new ConformanceBrain()))()
         if (made instanceof ConformanceBrain) made.clock = clock

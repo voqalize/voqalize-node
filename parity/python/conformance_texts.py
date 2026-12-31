@@ -14,8 +14,9 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-from websockets.exceptions import ConnectionClosedError, ConnectionClosedOK
+from websockets.exceptions import ConnectionClosedError, ConnectionClosedOK, InvalidURI
 from websockets.frames import Close
+from websockets.uri import parse_uri
 
 from voqalize.conformance import CATALOG, Report, ScenarioResult, SpeechObs, Turn, checks
 from voqalize.conformance.report import _AUTH_OFF, _GRAMMAR_OFF, _NO_GRAMMAR
@@ -56,6 +57,73 @@ def report(rows: list[tuple[str, dict[str, Any]]]) -> dict[str, Any]:
         "results": [{"name": name, **fields} for name, fields in rows],
         "summary": Report(results).summary(),
     }
+
+
+NUMBERS = [
+    *(
+        "5",
+        "5.",
+        ".5",
+        "+5",
+        "-5",
+        "1e1",
+        "1E+1",
+        "05",
+        "1_000",
+        "1e1_0",
+        "1__0",
+        "_1",
+        "1_",
+        "1_.5",
+        "1._5",
+    ),
+    *(
+        " 5 ",
+        "\t5\n",
+        "",
+        "  ",
+        "0x5",
+        "0b1",
+        "0o7",
+        "inf",
+        "-inf",
+        "+Infinity",
+        "INF",
+        "nan",
+        "-nan",
+    ),
+    *(
+        "infinit",
+        "1e999",
+        "5f",
+        "1,5",
+        "٥",
+        "\u00a05",
+        "\ufeff5",
+        "\x1c5",
+        "1e",
+        "e1",
+        ".",
+        "5 5",
+        "--5",
+    ),
+]
+
+
+def read(kind: type, text: str) -> str | None:
+    """The number, as text: JSON has no infinity. None when Python refuses it."""
+    try:
+        return repr(kind(text))
+    except ValueError:
+        return None
+
+
+def invalid(url: str) -> str:
+    try:
+        parse_uri(url)
+    except InvalidURI as error:
+        return str(error)
+    raise AssertionError(f"{url} is a good URL")
 
 
 def turn(*units: tuple[int, bool, list[str]], turn_id: int = 2) -> Turn:
@@ -127,6 +195,16 @@ def main() -> None:
                 "wss://h/brain?a=1&session_id=old&b=&b=x%20y+z&flag",
                 "ws://h/p?&&a=%C3%A9~*",
                 "ws://h/p?#frag",
+            ]
+        ],
+        "numbers": [
+            {"text": text, "float": read(float, text), "int": read(int, text)} for text in NUMBERS
+        ],
+        "badUrls": [
+            {"url": url, "error": invalid(with_session_id(url, "s"))}
+            for url in [
+                *("http://h:1", "https://h/brain", "h:1", "nonsense", "ws://", "ws://:1/a"),
+                *("ws://h/a#b", "ws://me@h/a", "HTTP://h", ""),
             ]
         ],
         "closes": [

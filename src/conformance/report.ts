@@ -1,9 +1,8 @@
 import type { Clock } from '../internal/clock.ts'
 import { handled } from '../internal/promises.ts'
 import { pyStrip } from '../internal/py-space.ts'
-import { attempt, errorMessage, isA, stackOf } from '../internal/safe-text.ts'
+import { attempt, errorMessage, stackOf } from '../internal/safe-text.ts'
 import { systemClock } from '../internal/system-clock.ts'
-import { ConformanceError } from './errors.ts'
 import { SAY_PREFIX } from './reference.ts'
 import { CATALOG, ScenarioContext, type Scenario, type ScenarioInternals } from './scenarios.ts'
 
@@ -94,7 +93,7 @@ export interface RunSuiteOptions {
   readonly includeReference?: boolean | undefined
   /** Whether to run the scenarios about tokens, true by default. */
   readonly includeAuth?: boolean | undefined
-  /** The names of the only scenarios to run. */
+  /** The names of the only scenarios to run. One that does not exist is a `RangeError`, before anything runs. */
   readonly only?: readonly string[] | undefined
   /** How long to wait for the brain each time, 5000 by default. */
   readonly defaultTimeoutMs?: number | undefined
@@ -103,7 +102,8 @@ export interface RunSuiteOptions {
 }
 
 /**
- * Runs the scenarios against a brain. For your CI:
+ * Runs the scenarios against a brain. When the brain sends something that nobody can read before the first one, while it
+ * is asked whether it knows the reference brain's words, the report begins with a failure named `(probe)`. For your CI:
  * `const report = await runSuite(url, { privateKeyPem }); assert(report.ok, report.summary())`.
  */
 export function runSuite(brainUrl: string, options: RunSuiteOptions): Promise<Report> {
@@ -115,15 +115,25 @@ export function runSuiteWith(brainUrl: string, options: RunSuiteOptions, interna
   return handled(run(brainUrl, options, internals))
 }
 
+/** Throws for a name that no scenario has: a run of nothing would seem to have found nothing wrong. @internal */
+export function checkNames(only: readonly string[] | undefined): void {
+  const names = CATALOG.map(({ name }) => name)
+  const unknown = [...(only ?? [])].filter((name) => !names.includes(name))
+  if (unknown.length === 0) return
+  throw new RangeError(`there is no scenario ${unknown.map((name) => `'${name}'`).join(', ')}, only: ${names.join(', ')}`)
+}
+
 async function run(brainUrl: string, options: RunSuiteOptions, internals: ScenarioInternals): Promise<Report> {
   const { includeAuth = true, only } = options
+  checkNames(only)
   // A new one for each scenario, so that nothing of one is left for the next.
   const context = (): ScenarioContext => ScenarioContext.withInternals(brainUrl, options, internals)
   const selected = CATALOG.filter(({ name }) => only === undefined || only.includes(name))
   const needsProbe = options.includeReference === undefined && selected.some((scenario) => scenario.requiresReference)
-  const noReference = needsProbe ? await whyNoGrammar(context()) : options.includeReference === true ? null : GRAMMAR_OFF
+  const { noReference, violation } = needsProbe ? await probe(context(), internals.clock)
+    : { noReference: options.includeReference === true ? null : GRAMMAR_OFF, violation: null }
 
-  const report = new Report()
+  const report = new Report(violation === null ? [] : [violation])
   for (const scenario of selected) {
     const skipReason = scenario.requiresReference && noReference !== null ? noReference
       : scenario.tags.includes('auth') && !includeAuth ? AUTH_OFF
@@ -167,19 +177,30 @@ async function runScenario(scenario: Scenario, context: ScenarioContext, clock: 
 
 const nameOf = (error: unknown): string => attempt(() => (error instanceof Error ? error.name : typeof error), 'Error')
 
+/** The name of the question in a report. It is there only when the brain broke a rule of the wire in it. */
+const PROBE = '(probe)'
+
+interface Probe {
+  /** Null when the brain knows the reference brain's words, or else why the scenarios that need them are left out. */
+  readonly noReference: string | null
+  /** The brain sent something that nobody can read. */
+  readonly violation: ScenarioResult | null
+}
+
 /**
- * Asks the brain to say a word. Null when it knows the reference brain's words, or else why the scenarios that need
- * them are left out. Any failure counts as a no: this accuses nobody, and the other scenarios report it properly.
+ * Asks the brain to say a word. A call that fails counts as a no: this accuses nobody, and the other scenarios report
+ * it properly. A message that nobody can read may come here only, and it is a fault wherever it comes.
  */
-async function whyNoGrammar(context: ScenarioContext): Promise<string | null> {
-  try {
-    await using calls = context
-    const driver = await calls.connect()
+async function probe(context: ScenarioContext, clock: Clock): Promise<Probe> {
+  let noReference: string | null = NO_GRAMMAR
+  const run = async (): Promise<void> => {
+    const driver = await context.connect()
     await driver.startSession()
     const turn = await driver.userSays(`${SAY_PREFIX}${PROBE_WORD}`)
-    return pyStrip(turn.text) === PROBE_WORD ? null : NO_GRAMMAR
-  } catch (error) {
-    // Python's run dies of a message that nobody can read. Here the report says what happened.
-    return isA(error, ConformanceError) ? `${NEEDS_GRAMMAR} — the probe for it failed: ${errorMessage(error)}` : NO_GRAMMAR
+    if (pyStrip(turn.text) === PROBE_WORD) noReference = null
   }
+  const asked = { name: PROBE, description: 'Whether the brain knows the words of the reference brain.', run, requiresReference: false, tags: [] }
+  const result = await runScenario(asked, context, clock)
+  if (!result.error?.startsWith('ConformanceError:')) return { noReference, violation: null }
+  return { noReference: noReference === null ? null : `${NEEDS_GRAMMAR} — the probe for it failed, see ${PROBE}`, violation: result }
 }

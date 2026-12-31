@@ -117,10 +117,15 @@ test('without the scenarios about tokens', async () => {
   expect(report.results[7]).toMatchObject({ name: 'reject_bad_token', skipped: true, skipReason: python.skips.authOff })
 })
 
-test('only some, in the order of the catalog; as in Python, names that nobody knows are not told', async () => {
+test('only some, in the order of the catalog, and a name that nobody knows is refused before any call', async () => {
   const names = async (only: string[]) => (await suiteAgainst({}, { only })).report.results.map(({ name }) => name)
   expect(await names(['user_idle', 'greeting'])).toEqual(['greeting', 'user_idle'])
-  expect(await names(['greting'])).toEqual([])
+  const under = counted({})
+  const refused = suiteAgainst(under, { only: ['greeting', 'greting'] })
+  await expect(refused).rejects.toMatchObject({
+    name: 'RangeError', message: `there is no scenario 'greting', only: ${python.catalog.map(({ name }) => name).join(', ')}`,
+  })
+  expect(under.calls).toBe(0)
   expect(await names([])).toEqual([])
 })
 
@@ -140,7 +145,7 @@ test('a call is for the agent that was named, and signed with the key', async ()
   expect(none.report.results[0]!.error).toContain('received 4000 (private use) unauthorized')
 })
 
-test('rubbish as the answer to the question is told as the reason, where Python ends without a report', async () => {
+test('rubbish that comes only as the answer to the question fails the run, as in Python, and the report says so', async () => {
   const under: BrainUnderTest = { ...plain, tap: () => {
     let asked = false
     return {
@@ -149,8 +154,25 @@ test('rubbish as the answer to the question is told as the reason, where Python 
     }
   } }
   const { report } = await suiteAgainst(under)
-  expect(ran(report)).toEqual(WIRE)
-  expect(report.results[3]!.skipReason).toMatch(/^needs the reference command grammar — the probe for it failed: the brain sent something/)
+  expect(ran(report)).toEqual(['(probe)', ...WIRE])
+  expect(report).toMatchObject({ ok: false, failed: 1, passed: 4, skipped: 13 })
+  expect(report.results[0]!.error).toMatch(/^ConformanceError: the brain sent something that is no message of the wire/)
+  expect(report.results[4]!.skipReason).toBe('needs the reference command grammar — the probe for it failed, see (probe)')
+  expect(report.summary()).toContain('NON-CONFORMANT')
+})
+
+test('rubbish behind the right answer fails the run too, and the scenarios that need the words still run', async () => {
+  const under: BrainUnderTest = { tap: (line) => {
+    let asked = false
+    return { fromKit: (f) => {
+      if (asked && f.frame === 'FinalizeFrame') line.toKit(Uint8Array.of(0xff))
+      asked ||= f.frame === 'UserMessageFrame' && f.text === 'say conformance-probe'
+      return [f]
+    } }
+  } }
+  const { report } = await suiteAgainst(under)
+  expect(report).toMatchObject({ ok: false, failed: 1, passed: 17, skipped: 0 })
+  expect(report.results[0]).toMatchObject({ name: '(probe)', passed: false })
 })
 
 test('a brain that is gone when it is asked is reported by the other scenarios', async () => {
