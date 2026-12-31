@@ -14,80 +14,70 @@
       "kind": "cli_command",
       "parent": "cli:voqalize",
       "signature": "",
-      "value": "test whether a brain behaves as Voqalize expects",
-      "stub": true
+      "value": "test whether a brain behaves as Voqalize expects"
     },
     {
       "id": "cli:voqalize conformance --brain-url",
       "kind": "cli_flag",
       "parent": "cli:voqalize conformance",
       "signature": "names=--brain-url type=string default=\"\"",
-      "value": "the brain to test: ws://host:port",
-      "stub": true
+      "value": "the brain to test: ws://host:port"
     },
     {
       "id": "cli:voqalize conformance --fail-on-skip",
       "kind": "cli_flag",
       "parent": "cli:voqalize conformance",
       "signature": "names=--fail-on-skip type=bool default=false",
-      "value": "fail when a scenario was left out",
-      "stub": true
+      "value": "fail when a scenario was left out"
     },
     {
       "id": "cli:voqalize conformance --no-auth",
       "kind": "cli_flag",
       "parent": "cli:voqalize conformance",
       "signature": "names=--no-auth type=bool default=false",
-      "value": "send no token, for a brain with allowUnverified",
-      "stub": true
+      "value": "send no token, for a brain with allowUnverified"
     },
     {
       "id": "cli:voqalize conformance --no-reference",
       "kind": "cli_flag",
       "parent": "cli:voqalize conformance",
       "signature": "names=--no-reference type=bool default=false",
-      "value": "leave out the scenarios that need the reference brain's words",
-      "stub": true
+      "value": "leave out the scenarios that need the reference brain's words"
     },
     {
       "id": "cli:voqalize conformance --only",
       "kind": "cli_flag",
       "parent": "cli:voqalize conformance",
       "signature": "names=--only type=string default=\"\"",
-      "value": "names of the scenarios to run, with commas",
-      "stub": true
+      "value": "names of the scenarios to run, with commas"
     },
     {
       "id": "cli:voqalize conformance --private-key",
       "kind": "cli_flag",
       "parent": "cli:voqalize conformance",
       "signature": "names=--private-key type=string default=\"\"",
-      "value": "PEM file of the key to sign the connection token with",
-      "stub": true
+      "value": "PEM file of the key to sign the connection token with"
     },
     {
       "id": "cli:voqalize conformance --reference",
       "kind": "cli_flag",
       "parent": "cli:voqalize conformance",
       "signature": "names=--reference type=bool default=false",
-      "value": "run those scenarios even if the brain does not seem to know the words",
-      "stub": true
+      "value": "run those scenarios even if the brain does not seem to know the words"
     },
     {
       "id": "cli:voqalize conformance --self-test",
       "kind": "cli_flag",
       "parent": "cli:voqalize conformance",
       "signature": "names=--self-test type=bool default=false",
-      "value": "run every scenario against the reference brain that comes with the kit",
-      "stub": true
+      "value": "run every scenario against the reference brain that comes with the kit"
     },
     {
       "id": "cli:voqalize conformance --timeout",
       "kind": "cli_flag",
       "parent": "cli:voqalize conformance",
       "signature": "names=--timeout type=float64 default=5.0",
-      "value": "how many seconds to wait for the brain each time",
-      "stub": true
+      "value": "how many seconds to wait for the brain each time"
     },
     {
       "id": "cli:voqalize stage",
@@ -1398,43 +1388,37 @@
       "id": "voqalize/conformance.BrainServer",
       "kind": "class",
       "parent": "voqalize/conformance",
-      "signature": "class (_brain: BrainFactory, _options: BrainServerOptions)",
-      "stub": true
+      "signature": "class (brain: BrainFactory, options: BrainServerOptions)"
     },
     {
       "id": "voqalize/conformance.BrainServer.[Symbol.asyncDispose]",
       "kind": "method",
       "parent": "voqalize/conformance.BrainServer",
-      "signature": "() => Promise<void>",
-      "stub": true
+      "signature": "() => Promise<void>"
     },
     {
       "id": "voqalize/conformance.BrainServer.close",
       "kind": "method",
       "parent": "voqalize/conformance.BrainServer",
-      "signature": "() => Promise<void>",
-      "stub": true
+      "signature": "() => Promise<void>"
     },
     {
       "id": "voqalize/conformance.BrainServer.port",
       "kind": "attribute",
       "parent": "voqalize/conformance.BrainServer",
-      "signature": "number [readonly]",
-      "stub": true
+      "signature": "number [readonly]"
     },
     {
       "id": "voqalize/conformance.BrainServer.start",
       "kind": "method",
       "parent": "voqalize/conformance.BrainServer",
-      "signature": "() => Promise<number>",
-      "stub": true
+      "signature": "() => Promise<number>"
     },
     {
       "id": "voqalize/conformance.BrainServer.url",
       "kind": "attribute",
       "parent": "voqalize/conformance.BrainServer",
-      "signature": "string [readonly]",
-      "stub": true
+      "signature": "string [readonly]"
     },
     {
       "id": "voqalize/conformance.BrainServerOptions",
@@ -1467,8 +1451,7 @@
       "id": "voqalize/conformance.CATALOG",
       "kind": "constant",
       "parent": "voqalize/conformance",
-      "signature": "readonly Scenario[]",
-      "stub": true
+      "signature": "readonly Scenario[]"
     },
     {
       "id": "voqalize/conformance.CONFORMANCE_DUMP_EVENT",
@@ -1653,50 +1636,43 @@
       "id": "voqalize/conformance.DirectConnection",
       "kind": "class",
       "parent": "voqalize/conformance",
-      "signature": "class (_brainUrl: string, _sessionId: string, _options: { readonly token: string | null; })",
-      "stub": true
+      "signature": "class (brainUrl: string, sessionId: string, options: { readonly token: string | null; })"
     },
     {
       "id": "voqalize/conformance.DirectConnection.close",
       "kind": "method",
       "parent": "voqalize/conformance.DirectConnection",
-      "signature": "() => Promise<void>",
-      "stub": true
+      "signature": "() => Promise<void>"
     },
     {
       "id": "voqalize/conformance.DirectConnection.closeCode",
       "kind": "attribute",
       "parent": "voqalize/conformance.DirectConnection",
-      "signature": "number | null [readonly]",
-      "stub": true
+      "signature": "number | null [readonly]"
     },
     {
       "id": "voqalize/conformance.DirectConnection.connect",
       "kind": "method",
       "parent": "voqalize/conformance.DirectConnection",
-      "signature": "() => Promise<void>",
-      "stub": true
+      "signature": "() => Promise<void>"
     },
     {
       "id": "voqalize/conformance.DirectConnection.recvPayload",
       "kind": "method",
       "parent": "voqalize/conformance.DirectConnection",
-      "signature": "() => Promise<Uint8Array<ArrayBufferLike>>",
-      "stub": true
+      "signature": "() => Promise<Uint8Array<ArrayBufferLike>>"
     },
     {
       "id": "voqalize/conformance.DirectConnection.sendPayload",
       "kind": "method",
       "parent": "voqalize/conformance.DirectConnection",
-      "signature": "(_payload: Uint8Array<ArrayBufferLike>) => Promise<void>",
-      "stub": true
+      "signature": "(payload: Uint8Array<ArrayBufferLike>) => Promise<void>"
     },
     {
       "id": "voqalize/conformance.DirectConnection.url",
       "kind": "attribute",
       "parent": "voqalize/conformance.DirectConnection",
-      "signature": "string [readonly]",
-      "stub": true
+      "signature": "string [readonly]"
     },
     {
       "id": "voqalize/conformance.GREETING_TEXT",
@@ -1899,8 +1875,7 @@
       "id": "voqalize/conformance.Report.summary",
       "kind": "method",
       "parent": "voqalize/conformance.Report",
-      "signature": "() => string",
-      "stub": true
+      "signature": "() => string"
     },
     {
       "id": "voqalize/conformance.RunSuiteOptions",
@@ -2026,15 +2001,13 @@
       "id": "voqalize/conformance.ScenarioContext",
       "kind": "class",
       "parent": "voqalize/conformance",
-      "signature": "class (_brainUrl: string, _options: ScenarioContextOptions)",
-      "stub": true
+      "signature": "class (brainUrl: string, options: ScenarioContextOptions)"
     },
     {
       "id": "voqalize/conformance.ScenarioContext.[Symbol.asyncDispose]",
       "kind": "method",
       "parent": "voqalize/conformance.ScenarioContext",
-      "signature": "() => Promise<void>",
-      "stub": true
+      "signature": "() => Promise<void>"
     },
     {
       "id": "voqalize/conformance.ScenarioContext.agentId",
@@ -2052,15 +2025,13 @@
       "id": "voqalize/conformance.ScenarioContext.close",
       "kind": "method",
       "parent": "voqalize/conformance.ScenarioContext",
-      "signature": "() => Promise<void>",
-      "stub": true
+      "signature": "() => Promise<void>"
     },
     {
       "id": "voqalize/conformance.ScenarioContext.connect",
       "kind": "method",
       "parent": "voqalize/conformance.ScenarioContext",
-      "signature": "(_options?: { readonly auth?: string | undefined; readonly sessionId?: string | undefined; readonly signWith?: string | undefined; }) => Promise<VoqalizeDriver> {_options = {}}",
-      "stub": true
+      "signature": "(options?: { readonly auth?: string | undefined; readonly sessionId?: string | undefined; readonly signWith?: string | undefined; }) => Promise<VoqalizeDriver> {options = {}}"
     },
     {
       "id": "voqalize/conformance.ScenarioContext.defaultTimeoutMs",
@@ -2072,8 +2043,7 @@
       "id": "voqalize/conformance.ScenarioContext.newSessionId",
       "kind": "method",
       "parent": "voqalize/conformance.ScenarioContext",
-      "signature": "() => string",
-      "stub": true
+      "signature": "() => string"
     },
     {
       "id": "voqalize/conformance.ScenarioContext.privateKeyPem",
@@ -2322,15 +2292,13 @@
       "id": "voqalize/conformance.VoqalizeDriver",
       "kind": "class",
       "parent": "voqalize/conformance",
-      "signature": "class (_connection: DirectConnection, _options: VoqalizeDriverOptions)",
-      "stub": true
+      "signature": "class (connection: DirectConnection, options: VoqalizeDriverOptions)"
     },
     {
       "id": "voqalize/conformance.VoqalizeDriver.bargeIn",
       "kind": "method",
       "parent": "voqalize/conformance.VoqalizeDriver",
-      "signature": "(_text: string, _options?: { readonly speakDelayMs?: number | undefined; readonly waitForSpeech?: boolean | undefined; readonly waitForComplete?: boolean | undefined; readonly heardPrefix?: string | null | undefined; readonly interrupts?: number | undefined; readonly timeoutMs?: number | undefined; }) => Promise<Turn> {_options = {}}",
-      "stub": true
+      "signature": "(text: string, options?: { readonly speakDelayMs?: number | undefined; readonly waitForSpeech?: boolean | undefined; readonly waitForComplete?: boolean | undefined; readonly heardPrefix?: string | null | undefined; readonly interrupts?: number | undefined; readonly timeoutMs?: number | undefined; }) => Promise<Turn> {options = {}}"
     },
     {
       "id": "voqalize/conformance.VoqalizeDriver.cancels",
@@ -2348,12 +2316,11 @@
       "id": "voqalize/conformance.VoqalizeDriver.close",
       "kind": "method",
       "parent": "voqalize/conformance.VoqalizeDriver",
-      "signature": "() => Promise<void>",
-      "stub": true
+      "signature": "() => Promise<void>"
     },
     {
       "id": "voqalize/conformance.VoqalizeDriver.closeCode",
-      "kind": "field",
+      "kind": "attribute",
       "parent": "voqalize/conformance.VoqalizeDriver",
       "signature": "number | null [readonly]"
     },
@@ -2361,8 +2328,7 @@
       "id": "voqalize/conformance.VoqalizeDriver.collectUiCommands",
       "kind": "method",
       "parent": "voqalize/conformance.VoqalizeDriver",
-      "signature": "(_options?: { readonly minCount?: number | undefined; readonly timeoutMs?: number | undefined; }) => Promise<Record<string, unknown>[]> {_options = {}}",
-      "stub": true
+      "signature": "(options?: { readonly minCount?: number | undefined; readonly timeoutMs?: number | undefined; }) => Promise<Record<string, unknown>[]> {options = {}}"
     },
     {
       "id": "voqalize/conformance.VoqalizeDriver.defaultTimeoutMs",
@@ -2374,15 +2340,13 @@
       "id": "voqalize/conformance.VoqalizeDriver.dumpConversation",
       "kind": "method",
       "parent": "voqalize/conformance.VoqalizeDriver",
-      "signature": "(_options?: { readonly timeoutMs?: number | undefined; }) => Promise<Record<string, unknown>> {_options = {}}",
-      "stub": true
+      "signature": "(options?: { readonly timeoutMs?: number | undefined; }) => Promise<Record<string, unknown>> {options = {}}"
     },
     {
       "id": "voqalize/conformance.VoqalizeDriver.endSession",
       "kind": "method",
       "parent": "voqalize/conformance.VoqalizeDriver",
-      "signature": "(_options?: { readonly timeoutMs?: number | undefined; }) => Promise<void> {_options = {}}",
-      "stub": true
+      "signature": "(options?: { readonly timeoutMs?: number | undefined; }) => Promise<void> {options = {}}"
     },
     {
       "id": "voqalize/conformance.VoqalizeDriver.errors",
@@ -2406,15 +2370,13 @@
       "id": "voqalize/conformance.VoqalizeDriver.nextTurn",
       "kind": "method",
       "parent": "voqalize/conformance.VoqalizeDriver",
-      "signature": "() => number",
-      "stub": true
+      "signature": "() => number"
     },
     {
       "id": "voqalize/conformance.VoqalizeDriver.open",
       "kind": "method",
       "parent": "voqalize/conformance.VoqalizeDriver",
-      "signature": "() => Promise<void>",
-      "stub": true
+      "signature": "() => Promise<void>"
     },
     {
       "id": "voqalize/conformance.VoqalizeDriver.quietForMs",
@@ -2450,29 +2412,25 @@
       "id": "voqalize/conformance.VoqalizeDriver.sendCancel",
       "kind": "method",
       "parent": "voqalize/conformance.VoqalizeDriver",
-      "signature": "(_reason?: string | null) => Promise<void> {_reason = null}",
-      "stub": true
+      "signature": "(reason?: string | null) => Promise<void> {reason = null}"
     },
     {
       "id": "voqalize/conformance.VoqalizeDriver.sendClientMessage",
       "kind": "method",
       "parent": "voqalize/conformance.VoqalizeDriver",
-      "signature": "(_type: string, _data?: Readonly<Record<string, unknown>>) => Promise<void> {_data = {}}",
-      "stub": true
+      "signature": "(type: string, data?: Readonly<Record<string, unknown>>) => Promise<void> {data = {}}"
     },
     {
       "id": "voqalize/conformance.VoqalizeDriver.sendRtvi",
       "kind": "method",
       "parent": "voqalize/conformance.VoqalizeDriver",
-      "signature": "(_type: RTVIType, _data?: unknown, _options?: { readonly id?: string | null | undefined; }) => Promise<void> {_data = null, _options = {}}",
-      "stub": true
+      "signature": "(type: RTVIType, data?: unknown, options?: { readonly id?: string | null | undefined; }) => Promise<void> {data = null, options = {}}"
     },
     {
       "id": "voqalize/conformance.VoqalizeDriver.sendUiEvent",
       "kind": "method",
       "parent": "voqalize/conformance.VoqalizeDriver",
-      "signature": "(_event: string, _payload?: Readonly<Record<string, unknown>>) => Promise<void> {_payload = {}}",
-      "stub": true
+      "signature": "(event: string, payload?: Readonly<Record<string, unknown>>) => Promise<void> {payload = {}}"
     },
     {
       "id": "voqalize/conformance.VoqalizeDriver.sessionId",
@@ -2484,8 +2442,7 @@
       "id": "voqalize/conformance.VoqalizeDriver.startSession",
       "kind": "method",
       "parent": "voqalize/conformance.VoqalizeDriver",
-      "signature": "(_options?: { readonly init?: Readonly<Record<string, unknown>> | null | undefined; readonly finalizeGreeting?: boolean | undefined; readonly greetingTimeoutMs?: number | undefined; readonly quietForMs?: number | undefined; }) => Promise<Turn | null> {_options = {}}",
-      "stub": true
+      "signature": "(options?: { readonly init?: Readonly<Record<string, unknown>> | null | undefined; readonly finalizeGreeting?: boolean | undefined; readonly greetingTimeoutMs?: number | undefined; readonly quietForMs?: number | undefined; }) => Promise<Turn | null> {options = {}}"
     },
     {
       "id": "voqalize/conformance.VoqalizeDriver.steps",
@@ -2509,22 +2466,19 @@
       "id": "voqalize/conformance.VoqalizeDriver.userIdle",
       "kind": "method",
       "parent": "voqalize/conformance.VoqalizeDriver",
-      "signature": "(_options?: { readonly level?: number | undefined; readonly idleMs?: number | undefined; readonly timeoutMs?: number | undefined; readonly finalize?: boolean | undefined; readonly quietForMs?: number | undefined; }) => Promise<Turn> {_options = {}}",
-      "stub": true
+      "signature": "(options?: { readonly level?: number | undefined; readonly idleMs?: number | undefined; readonly timeoutMs?: number | undefined; readonly finalize?: boolean | undefined; readonly quietForMs?: number | undefined; }) => Promise<Turn> {options = {}}"
     },
     {
       "id": "voqalize/conformance.VoqalizeDriver.userSays",
       "kind": "method",
       "parent": "voqalize/conformance.VoqalizeDriver",
-      "signature": "(_text: string, _options?: { readonly timeoutMs?: number | undefined; readonly finalize?: boolean | undefined; readonly quietForMs?: number | undefined; readonly language?: string | undefined; }) => Promise<Turn> {_options = {}}",
-      "stub": true
+      "signature": "(text: string, options?: { readonly timeoutMs?: number | undefined; readonly finalize?: boolean | undefined; readonly quietForMs?: number | undefined; readonly language?: string | undefined; }) => Promise<Turn> {options = {}}"
     },
     {
       "id": "voqalize/conformance.VoqalizeDriver.waitClosed",
       "kind": "method",
       "parent": "voqalize/conformance.VoqalizeDriver",
-      "signature": "(_options?: { readonly timeoutMs?: number | undefined; }) => Promise<number | null> {_options = {}}",
-      "stub": true
+      "signature": "(options?: { readonly timeoutMs?: number | undefined; }) => Promise<number | null> {options = {}}"
     },
     {
       "id": "voqalize/conformance.VoqalizeDriver.withhold",
@@ -2560,8 +2514,7 @@
       "id": "voqalize/conformance.brainServer",
       "kind": "function",
       "parent": "voqalize/conformance",
-      "signature": "(_brain: BrainFactory, _options: BrainServerOptions) => Promise<BrainServer>",
-      "stub": true
+      "signature": "(brain: BrainFactory, options: BrainServerOptions) => Promise<BrainServer>"
     },
     {
       "id": "voqalize/conformance.conformanceState",
@@ -2573,22 +2526,19 @@
       "id": "voqalize/conformance.generateKeypair",
       "kind": "function",
       "parent": "voqalize/conformance",
-      "signature": "() => Keypair",
-      "stub": true
+      "signature": "() => Keypair"
     },
     {
       "id": "voqalize/conformance.mintVoqalizeToken",
       "kind": "function",
       "parent": "voqalize/conformance",
-      "signature": "(_options: { readonly privateKeyPem: string; readonly sessionId: string; readonly agentId: string; readonly ttlMs?: number | undefined; }) => string",
-      "stub": true
+      "signature": "(options: { readonly privateKeyPem: string; readonly sessionId: string; readonly agentId: string; readonly ttlMs?: number | undefined; }) => string"
     },
     {
       "id": "voqalize/conformance.runSuite",
       "kind": "function",
       "parent": "voqalize/conformance",
-      "signature": "(_brainUrl: string, _options: RunSuiteOptions) => Promise<Report>",
-      "stub": true
+      "signature": "(brainUrl: string, options: RunSuiteOptions) => Promise<Report>"
     },
     {
       "id": "voqalize/conformance.storyOpening",

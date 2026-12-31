@@ -812,12 +812,12 @@ items:
 
   # --- voqalize.conformance -> voqalize/conformance ---
   voqalize.conformance: {status: same, node: voqalize/conformance}
-  voqalize.conformance.BrainServer: {status: pending, phase: 3, node: voqalize/conformance.BrainServer}
-  voqalize.conformance.BrainServer.aclose: {status: pending, phase: 3, node: voqalize/conformance.BrainServer.close, reason: "close is the name in Node, and await using calls it"}
-  voqalize.conformance.BrainServer.port: {status: pending, phase: 3, node: voqalize/conformance.BrainServer.port}
-  voqalize.conformance.BrainServer.start: {status: pending, phase: 3, node: voqalize/conformance.BrainServer.start}
-  voqalize.conformance.BrainServer.url: {status: pending, phase: 3, node: voqalize/conformance.BrainServer.url}
-  voqalize.conformance.CATALOG: {status: pending, phase: 3, node: voqalize/conformance.CATALOG}
+  voqalize.conformance.BrainServer: {status: differs, node: voqalize/conformance.BrainServer, reason: "takes a function that makes the brain, and with publicKeys it requires expectAgent; Python also takes a class, and checks the agent only when it is told one"}
+  voqalize.conformance.BrainServer.aclose: {status: differs, node: voqalize/conformance.BrainServer.close, reason: "close is the name in Node, and await using calls it"}
+  voqalize.conformance.BrainServer.port: {status: same, node: voqalize/conformance.BrainServer.port}
+  voqalize.conformance.BrainServer.start: {status: same, node: voqalize/conformance.BrainServer.start}
+  voqalize.conformance.BrainServer.url: {status: same, node: voqalize/conformance.BrainServer.url}
+  voqalize.conformance.CATALOG: {status: differs, node: voqalize/conformance.CATALOG, reason: "barge_in listens 500 ms longer: Python looks before a brain that does not stop has gone on. Names, order, flags, tags and frames are the same"}
   voqalize.conformance.CONFORMANCE_DUMP_EVENT: {status: same, node: voqalize/conformance.CONFORMANCE_DUMP_EVENT}
   voqalize.conformance.CONFORMANCE_STATE_ACTION: {status: same, node: voqalize/conformance.CONFORMANCE_STATE_ACTION}
   voqalize.conformance.ConformanceBrain: {status: same, node: voqalize/conformance.ConformanceBrain}
@@ -834,13 +834,13 @@ items:
   voqalize.conformance.ConformanceBrain.on_user_message: {status: differs, node: voqalize/conformance.ConformanceBrain.onUserMessage, reason: "takes a third argument, turn: its signal aborts on an interruption, because JavaScript cannot stop code that waits"}
   voqalize.conformance.ConformanceBrain.session: {status: differs, node: voqalize/conformance.ConformanceBrain.session, reason: "read before the call started, its error says constructor where Python's says __init__"}
   voqalize.conformance.ConformanceError: {status: same, node: voqalize/conformance.ConformanceError}
-  voqalize.conformance.DirectConnection: {status: pending, phase: 3, node: voqalize/conformance.DirectConnection}
-  voqalize.conformance.DirectConnection.close: {status: pending, phase: 3, node: voqalize/conformance.DirectConnection.close}
-  voqalize.conformance.DirectConnection.close_code: {status: pending, phase: 3, node: voqalize/conformance.DirectConnection.closeCode}
-  voqalize.conformance.DirectConnection.connect: {status: pending, phase: 3, node: voqalize/conformance.DirectConnection.connect}
-  voqalize.conformance.DirectConnection.recv_payload: {status: pending, phase: 3, node: voqalize/conformance.DirectConnection.recvPayload}
-  voqalize.conformance.DirectConnection.send_payload: {status: pending, phase: 3, node: voqalize/conformance.DirectConnection.sendPayload}
-  voqalize.conformance.DirectConnection.url: {status: pending, phase: 3, node: voqalize/conformance.DirectConnection.url}
+  voqalize.conformance.DirectConnection: {status: same, node: voqalize/conformance.DirectConnection}
+  voqalize.conformance.DirectConnection.close: {status: same, node: voqalize/conformance.DirectConnection.close}
+  voqalize.conformance.DirectConnection.close_code: {status: same, node: voqalize/conformance.DirectConnection.closeCode}
+  voqalize.conformance.DirectConnection.connect: {status: same, node: voqalize/conformance.DirectConnection.connect}
+  voqalize.conformance.DirectConnection.recv_payload: {status: same, node: voqalize/conformance.DirectConnection.recvPayload}
+  voqalize.conformance.DirectConnection.send_payload: {status: same, node: voqalize/conformance.DirectConnection.sendPayload}
+  voqalize.conformance.DirectConnection.url: {status: same, node: voqalize/conformance.DirectConnection.url}
   voqalize.conformance.GREETING_TURN: {status: same, node: voqalize/conformance.GREETING_TURN}
   voqalize.conformance.Keypair: {status: same, node: voqalize/conformance.Keypair}
   voqalize.conformance.Keypair.private_pem: {status: differs, node: voqalize/conformance.Keypair.privatePem, reason: "PEM text; Python has bytes"}
@@ -851,20 +851,20 @@ items:
   voqalize.conformance.Report.passed: {status: same, node: voqalize/conformance.Report.passed}
   voqalize.conformance.Report.results: {status: same, node: voqalize/conformance.Report.results}
   voqalize.conformance.Report.skipped: {status: same, node: voqalize/conformance.Report.skipped}
-  voqalize.conformance.Report.summary: {status: pending, phase: 3, node: voqalize/conformance.Report.summary, reason: "the counts are the same; the text does not copy how Python prints values"}
+  voqalize.conformance.Report.summary: {status: differs, node: voqalize/conformance.Report.summary, reason: "the counts are the same; the text does not copy how Python prints values"}
   voqalize.conformance.Scenario: {status: same, node: voqalize/conformance.Scenario}
   voqalize.conformance.Scenario.description: {status: same, node: voqalize/conformance.Scenario.description}
   voqalize.conformance.Scenario.name: {status: same, node: voqalize/conformance.Scenario.name}
   voqalize.conformance.Scenario.requires_reference: {status: same, node: voqalize/conformance.Scenario.requiresReference}
   voqalize.conformance.Scenario.run: {status: same, node: voqalize/conformance.Scenario.run}
   voqalize.conformance.Scenario.tags: {status: same, node: voqalize/conformance.Scenario.tags}
-  voqalize.conformance.ScenarioContext: {status: pending, phase: 3, node: voqalize/conformance.ScenarioContext}
-  voqalize.conformance.ScenarioContext.aclose: {status: pending, phase: 3, node: voqalize/conformance.ScenarioContext.close, reason: "close is the name in Node, and await using calls it"}
+  voqalize.conformance.ScenarioContext: {status: same, node: voqalize/conformance.ScenarioContext}
+  voqalize.conformance.ScenarioContext.aclose: {status: differs, node: voqalize/conformance.ScenarioContext.close, reason: "close is the name in Node, and await using calls it"}
   voqalize.conformance.ScenarioContext.agent_id: {status: same, node: voqalize/conformance.ScenarioContext.agentId}
   voqalize.conformance.ScenarioContext.brain_url: {status: same, node: voqalize/conformance.ScenarioContext.brainUrl}
-  voqalize.conformance.ScenarioContext.connect: {status: pending, phase: 3, node: voqalize/conformance.ScenarioContext.connect, reason: "signWith is PEM text; Python has bytes"}
+  voqalize.conformance.ScenarioContext.connect: {status: differs, node: voqalize/conformance.ScenarioContext.connect, reason: "signWith is PEM text; Python has bytes"}
   voqalize.conformance.ScenarioContext.default_timeout: {status: differs, node: voqalize/conformance.ScenarioContext.defaultTimeoutMs, reason: "milliseconds; Python has float seconds"}
-  voqalize.conformance.ScenarioContext.new_session_id: {status: pending, phase: 3, node: voqalize/conformance.ScenarioContext.newSessionId}
+  voqalize.conformance.ScenarioContext.new_session_id: {status: same, node: voqalize/conformance.ScenarioContext.newSessionId}
   voqalize.conformance.ScenarioContext.private_key_pem: {status: differs, node: voqalize/conformance.ScenarioContext.privateKeyPem, reason: "PEM text; Python has bytes"}
   voqalize.conformance.ScenarioResult: {status: same, node: voqalize/conformance.ScenarioResult}
   voqalize.conformance.ScenarioResult.description: {status: same, node: voqalize/conformance.ScenarioResult.description}
@@ -898,40 +898,40 @@ items:
   voqalize.conformance.TurnObs.turn_id: {status: same, node: voqalize/conformance.TurnObs.turnId}
   voqalize.conformance.TurnObs.unit: {status: same, node: voqalize/conformance.TurnObs.unit}
   voqalize.conformance.TurnObs.units: {status: same, node: voqalize/conformance.TurnObs.units}
-  voqalize.conformance.VoqalizeDriver: {status: pending, phase: 3, node: voqalize/conformance.VoqalizeDriver}
-  voqalize.conformance.VoqalizeDriver.aclose: {status: pending, phase: 3, node: voqalize/conformance.VoqalizeDriver.close, reason: "close is the name in Node, and await using calls it"}
-  voqalize.conformance.VoqalizeDriver.barge_in: {status: pending, phase: 3, node: voqalize/conformance.VoqalizeDriver.bargeIn, reason: "takes milliseconds in options ending in Ms, not float seconds"}
+  voqalize.conformance.VoqalizeDriver: {status: same, node: voqalize/conformance.VoqalizeDriver}
+  voqalize.conformance.VoqalizeDriver.aclose: {status: differs, node: voqalize/conformance.VoqalizeDriver.close, reason: "close is the name in Node. A message that nobody can read ends the next wait with an error, and close tells it only when nothing did; in Python every wait runs out, and then aclose raises"}
+  voqalize.conformance.VoqalizeDriver.barge_in: {status: differs, node: voqalize/conformance.VoqalizeDriver.bargeIn, reason: "takes milliseconds in options ending in Ms, not float seconds"}
   voqalize.conformance.VoqalizeDriver.cancels: {status: same, node: voqalize/conformance.VoqalizeDriver.cancels}
   voqalize.conformance.VoqalizeDriver.capabilities: {status: same, node: voqalize/conformance.VoqalizeDriver.capabilities}
   voqalize.conformance.VoqalizeDriver.close_code: {status: same, node: voqalize/conformance.VoqalizeDriver.closeCode}
-  voqalize.conformance.VoqalizeDriver.collect_ui_commands: {status: pending, phase: 3, node: voqalize/conformance.VoqalizeDriver.collectUiCommands, reason: "takes milliseconds in options ending in Ms, not float seconds"}
+  voqalize.conformance.VoqalizeDriver.collect_ui_commands: {status: differs, node: voqalize/conformance.VoqalizeDriver.collectUiCommands, reason: "takes milliseconds in options ending in Ms, not float seconds"}
   voqalize.conformance.VoqalizeDriver.default_timeout: {status: differs, node: voqalize/conformance.VoqalizeDriver.defaultTimeoutMs, reason: "milliseconds; Python has float seconds"}
-  voqalize.conformance.VoqalizeDriver.dump_conversation: {status: pending, phase: 3, node: voqalize/conformance.VoqalizeDriver.dumpConversation, reason: "takes milliseconds in options ending in Ms, not float seconds"}
-  voqalize.conformance.VoqalizeDriver.end_session: {status: pending, phase: 3, node: voqalize/conformance.VoqalizeDriver.endSession, reason: "takes milliseconds in options ending in Ms, not float seconds"}
+  voqalize.conformance.VoqalizeDriver.dump_conversation: {status: differs, node: voqalize/conformance.VoqalizeDriver.dumpConversation, reason: "takes milliseconds in options ending in Ms, not float seconds"}
+  voqalize.conformance.VoqalizeDriver.end_session: {status: differs, node: voqalize/conformance.VoqalizeDriver.endSession, reason: "takes milliseconds in options ending in Ms, not float seconds"}
   voqalize.conformance.VoqalizeDriver.errors: {status: same, node: voqalize/conformance.VoqalizeDriver.errors}
   voqalize.conformance.VoqalizeDriver.heard_on_cancel: {status: same, node: voqalize/conformance.VoqalizeDriver.heardOnCancel}
   voqalize.conformance.VoqalizeDriver.log: {status: same, node: voqalize/conformance.VoqalizeDriver.log}
-  voqalize.conformance.VoqalizeDriver.next_turn: {status: pending, phase: 3, node: voqalize/conformance.VoqalizeDriver.nextTurn}
-  voqalize.conformance.VoqalizeDriver.open: {status: pending, phase: 3, node: voqalize/conformance.VoqalizeDriver.open}
+  voqalize.conformance.VoqalizeDriver.next_turn: {status: same, node: voqalize/conformance.VoqalizeDriver.nextTurn}
+  voqalize.conformance.VoqalizeDriver.open: {status: same, node: voqalize/conformance.VoqalizeDriver.open}
   voqalize.conformance.VoqalizeDriver.quiet_for: {status: differs, node: voqalize/conformance.VoqalizeDriver.quietForMs, reason: "milliseconds; Python has float seconds"}
   voqalize.conformance.VoqalizeDriver.reject: {status: same, node: voqalize/conformance.VoqalizeDriver.reject}
   voqalize.conformance.VoqalizeDriver.reject_codes: {status: same, node: voqalize/conformance.VoqalizeDriver.rejectCodes}
   voqalize.conformance.VoqalizeDriver.requests: {status: same, node: voqalize/conformance.VoqalizeDriver.requests}
   voqalize.conformance.VoqalizeDriver.rtvi: {status: same, node: voqalize/conformance.VoqalizeDriver.rtvi}
-  voqalize.conformance.VoqalizeDriver.send_cancel: {status: pending, phase: 3, node: voqalize/conformance.VoqalizeDriver.sendCancel}
-  voqalize.conformance.VoqalizeDriver.send_client_message: {status: pending, phase: 3, node: voqalize/conformance.VoqalizeDriver.sendClientMessage}
-  voqalize.conformance.VoqalizeDriver.send_rtvi: {status: pending, phase: 3, node: voqalize/conformance.VoqalizeDriver.sendRtvi}
-  voqalize.conformance.VoqalizeDriver.send_ui_event: {status: pending, phase: 3, node: voqalize/conformance.VoqalizeDriver.sendUiEvent}
+  voqalize.conformance.VoqalizeDriver.send_cancel: {status: same, node: voqalize/conformance.VoqalizeDriver.sendCancel}
+  voqalize.conformance.VoqalizeDriver.send_client_message: {status: same, node: voqalize/conformance.VoqalizeDriver.sendClientMessage}
+  voqalize.conformance.VoqalizeDriver.send_rtvi: {status: same, node: voqalize/conformance.VoqalizeDriver.sendRtvi}
+  voqalize.conformance.VoqalizeDriver.send_ui_event: {status: same, node: voqalize/conformance.VoqalizeDriver.sendUiEvent}
   voqalize.conformance.VoqalizeDriver.session_id: {status: same, node: voqalize/conformance.VoqalizeDriver.sessionId}
-  voqalize.conformance.VoqalizeDriver.start_session: {status: pending, phase: 3, node: voqalize/conformance.VoqalizeDriver.startSession, reason: "takes milliseconds in options ending in Ms, not float seconds"}
+  voqalize.conformance.VoqalizeDriver.start_session: {status: differs, node: voqalize/conformance.VoqalizeDriver.startSession, reason: "takes milliseconds in options ending in Ms, not float seconds"}
   voqalize.conformance.VoqalizeDriver.steps: {status: same, node: voqalize/conformance.VoqalizeDriver.steps}
   voqalize.conformance.VoqalizeDriver.turns: {status: same, node: voqalize/conformance.VoqalizeDriver.turns}
   voqalize.conformance.VoqalizeDriver.ui_commands: {status: same, node: voqalize/conformance.VoqalizeDriver.uiCommands}
-  voqalize.conformance.VoqalizeDriver.user_idle: {status: pending, phase: 3, node: voqalize/conformance.VoqalizeDriver.userIdle, reason: "takes milliseconds in options ending in Ms, not float seconds"}
-  voqalize.conformance.VoqalizeDriver.user_says: {status: pending, phase: 3, node: voqalize/conformance.VoqalizeDriver.userSays, reason: "takes milliseconds in options ending in Ms, not float seconds"}
-  voqalize.conformance.VoqalizeDriver.wait_closed: {status: pending, phase: 3, node: voqalize/conformance.VoqalizeDriver.waitClosed, reason: "takes milliseconds in options ending in Ms, not float seconds"}
+  voqalize.conformance.VoqalizeDriver.user_idle: {status: differs, node: voqalize/conformance.VoqalizeDriver.userIdle, reason: "takes milliseconds in options ending in Ms, not float seconds"}
+  voqalize.conformance.VoqalizeDriver.user_says: {status: differs, node: voqalize/conformance.VoqalizeDriver.userSays, reason: "takes milliseconds in options ending in Ms, not float seconds"}
+  voqalize.conformance.VoqalizeDriver.wait_closed: {status: differs, node: voqalize/conformance.VoqalizeDriver.waitClosed, reason: "takes milliseconds in options ending in Ms, not float seconds"}
   voqalize.conformance.VoqalizeDriver.withhold: {status: same, node: voqalize/conformance.VoqalizeDriver.withhold}
-  voqalize.conformance.brain_server: {status: pending, phase: 3, node: voqalize/conformance.brainServer, reason: "returns a started server for await using; Python has an async with block"}
+  voqalize.conformance.brain_server: {status: differs, node: voqalize/conformance.brainServer, reason: "returns a started server for await using, where Python has an async with block; it requires expectAgent, as BrainServer does"}
   voqalize.conformance.checks: {status: left_out, reason: "undocumented in Python, the assertions of the scenarios"}
   voqalize.conformance.checks.all_messages: {status: left_out, reason: "undocumented in Python, the assertions of the scenarios"}
   voqalize.conformance.checks.check_bound_to_turn: {status: left_out, reason: "undocumented in Python, the assertions of the scenarios"}
@@ -953,9 +953,9 @@ items:
   voqalize.conformance.driver.Recorded: {status: same, node: voqalize/conformance.Recorded}
   voqalize.conformance.driver.Recorded.frame: {status: same, node: voqalize/conformance.Recorded.frame}
   voqalize.conformance.driver.Recorded.t: {status: differs, node: voqalize/conformance.Recorded.atMs, reason: "milliseconds; Python has float seconds"}
-  voqalize.conformance.generate_keypair: {status: pending, phase: 3, node: voqalize/conformance.generateKeypair}
+  voqalize.conformance.generate_keypair: {status: same, node: voqalize/conformance.generateKeypair}
   voqalize.conformance.host: {status: differs, node: voqalize/conformance, reason: "how Python lays out its files; its names are in voqalize/conformance"}
-  voqalize.conformance.mint_voqalize_token: {status: pending, phase: 3, node: voqalize/conformance.mintVoqalizeToken, reason: "PEM text for the key, and ttlMs in milliseconds; Python has bytes and seconds"}
+  voqalize.conformance.mint_voqalize_token: {status: differs, node: voqalize/conformance.mintVoqalizeToken, reason: "PEM text for the key, and ttlMs in milliseconds; Python has bytes and seconds"}
   voqalize.conformance.reference: {status: differs, node: voqalize/conformance, reason: "how Python lays out its files; its names are in voqalize/conformance"}
   voqalize.conformance.reference.BARGE_SENTINEL: {status: same, node: voqalize/conformance.BARGE_SENTINEL}
   voqalize.conformance.reference.CANCEL_CORRECTION: {status: same, node: voqalize/conformance.CANCEL_CORRECTION}
@@ -988,7 +988,7 @@ items:
   voqalize.conformance.report: {status: left_out, reason: "undocumented in Python, what run_suite is made of; run_suite itself is mapped"}
   voqalize.conformance.report.run_scenario: {status: left_out, reason: "undocumented in Python, what run_suite is made of; run_suite itself is mapped"}
   voqalize.conformance.report.speaks_reference_grammar: {status: left_out, reason: "undocumented in Python, what run_suite is made of; run_suite itself is mapped"}
-  voqalize.conformance.run_suite: {status: pending, phase: 3, node: voqalize/conformance.runSuite, reason: "takes milliseconds in options ending in Ms, not float seconds"}
+  voqalize.conformance.run_suite: {status: differs, node: voqalize/conformance.runSuite, reason: "takes milliseconds in options ending in Ms, not float seconds. A message that nobody can read fails its scenario, where Python's run ends with an exception and no report"}
   voqalize.conformance.scenarios: {status: left_out, reason: "undocumented in Python, the scenario functions, which CATALOG already holds"}
   voqalize.conformance.scenarios.scn_action_dispatch: {status: left_out, reason: "undocumented in Python, the scenario functions, which CATALOG already holds"}
   voqalize.conformance.scenarios.scn_app_message_delivery: {status: left_out, reason: "undocumented in Python, the scenario functions, which CATALOG already holds"}
@@ -1012,15 +1012,15 @@ items:
   voqalize.conformance.wire_voqalize.with_session_id: {status: left_out, reason: "undocumented in Python, helpers of the kit; its documented names are mapped"}
 
   # --- The command line ---
-  "cli:python -m voqalize.conformance": {status: pending, phase: 3, node: cli:voqalize conformance, reason: "one command, voqalize, has the kit as a subcommand"}
-  "cli:python -m voqalize.conformance --brain-url": {status: pending, phase: 3, node: cli:voqalize conformance --brain-url}
-  "cli:python -m voqalize.conformance --no-auth": {status: pending, phase: 3, node: cli:voqalize conformance --no-auth}
-  "cli:python -m voqalize.conformance --no-reference": {status: pending, phase: 3, node: cli:voqalize conformance --no-reference}
-  "cli:python -m voqalize.conformance --only": {status: pending, phase: 3, node: cli:voqalize conformance --only}
-  "cli:python -m voqalize.conformance --private-key": {status: pending, phase: 3, node: cli:voqalize conformance --private-key}
-  "cli:python -m voqalize.conformance --reference": {status: pending, phase: 3, node: cli:voqalize conformance --reference}
-  "cli:python -m voqalize.conformance --self-test": {status: pending, phase: 3, node: cli:voqalize conformance --self-test}
-  "cli:python -m voqalize.conformance --timeout": {status: pending, phase: 3, node: cli:voqalize conformance --timeout}
+  "cli:python -m voqalize.conformance": {status: differs, node: cli:voqalize conformance, reason: "one command, voqalize, has the kit as a subcommand"}
+  "cli:python -m voqalize.conformance --brain-url": {status: same, node: cli:voqalize conformance --brain-url}
+  "cli:python -m voqalize.conformance --no-auth": {status: same, node: cli:voqalize conformance --no-auth}
+  "cli:python -m voqalize.conformance --no-reference": {status: same, node: cli:voqalize conformance --no-reference}
+  "cli:python -m voqalize.conformance --only": {status: same, node: cli:voqalize conformance --only}
+  "cli:python -m voqalize.conformance --private-key": {status: same, node: cli:voqalize conformance --private-key}
+  "cli:python -m voqalize.conformance --reference": {status: same, node: cli:voqalize conformance --reference}
+  "cli:python -m voqalize.conformance --self-test": {status: same, node: cli:voqalize conformance --self-test}
+  "cli:python -m voqalize.conformance --timeout": {status: same, node: cli:voqalize conformance --timeout}
   cli:voqalize: {status: same, node: cli:voqalize}
   "cli:voqalize stage": {status: same, node: cli:voqalize stage}
   "cli:voqalize stage check": {status: same, node: cli:voqalize stage check}
@@ -1106,9 +1106,9 @@ node_only:
   voqalize/conformance.ScenarioContextOptions: {reason: "the constructor's options, or the function's, keywords in Python"}
   voqalize/conformance.VoqalizeDriverOptions: {reason: "the constructor's options, or the function's, keywords in Python"}
   voqalize/conformance.RunSuiteOptions: {reason: "the constructor's options, or the function's, keywords in Python"}
-  "voqalize/conformance.BrainServer.[Symbol.asyncDispose]": {phase: 3, reason: "await using, where Python has async with"}
-  "cli:voqalize conformance --fail-on-skip": {phase: 3, reason: "a skipped scenario fails the run, for CI"}
-  "voqalize/conformance.ScenarioContext.[Symbol.asyncDispose]": {phase: 3, reason: "await using, where Python has close in a finally block"}
+  "voqalize/conformance.BrainServer.[Symbol.asyncDispose]": {reason: "await using, where Python has async with"}
+  "cli:voqalize conformance --fail-on-skip": {reason: "a skipped scenario fails the run, for CI"}
+  "voqalize/conformance.ScenarioContext.[Symbol.asyncDispose]": {reason: "await using, where Python has close in a finally block"}
   voqalize/conformance.ConformanceStatePayload: {reason: "the type of a payload that is a plain dict in Python"}
   voqalize/conformance.RecordedMessage: {reason: "the type of an entry that is a plain dict in Python"}
   voqalize/conformance.RecordedAppMessage: {reason: "the type of an entry that is a plain dict in Python"}

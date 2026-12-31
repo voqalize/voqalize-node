@@ -125,11 +125,11 @@ type Calls = {
 /** The whole matrix, where these runs take the place of the one that has their name. */
 const matrix = (...others: Run[]): Calls => {
   const all = (['reference', 'plain'] as const).flatMap((group) =>
-    (['python', 'go'] as const).flatMap((kit) => (['python', 'node'] as const).map((brain) =>
+    (['python', 'go', 'node'] as const).flatMap((kit) => (['python', 'node'] as const).map((brain) =>
       others.find((o) => o.group === group && o.kit === kit && o.brain === brain) ?? run(brain, undefined, kit, group))))
   return compare('sdk', all) as Calls
 }
-/** By scenario: verdict; the brain's frames with Python's kit and Go's; the driver's with Python's brain and Node's. */
+/** By scenario: verdict; the brain's frames with Python's kit, Go's and Node's; the driver's with Python's brain and Node's. */
 const cells = (...others: Run[]): Record<string, string> =>
   Object.fromEntries((matrix(...others).groups[0]?.scenarios ?? []).map((s) => [s.name, Object.values(s.cells).map((c) => c.status).join(' ')]))
 
@@ -137,22 +137,29 @@ test('runs that agree, and one that does not', () => {
   const [same, no] = ['same', 'n/a']
   expect(matrix().errors).toEqual([])
   expect(cells()).toEqual({
-    '(probe)': `${no} same same same same`, one: 'same same same same same', two: 'same same same same same',
-    three: `${same} ${no} ${no} ${no} ${no}`,
+    '(probe)': `${no} same same same same same`, one: 'same same same same same same', two: 'same same same same same same',
+    three: `${same} ${no} ${no} ${no} ${no} ${no}`,
   })
   const spoken = run('node', (t, r) => [t.replaceAll('"text":"hi"', '"text":"ho"'), r])
-  expect(cells(spoken)['one']).toBe('same differs same same same')
+  expect(cells(spoken)['one']).toBe('same differs same same same same')
   const driven = run('node', (t, r) => [t.replaceAll('"init":"{', '"init":"{ \\"x\\": 1, '), r], 'go')
-  expect(cells(driven)['one']).toBe('same same same same differs')
+  expect(cells(driven)['one']).toBe('same same same same same differs')
+  const own = (brain: Run['brain'], from: string, to: string) => run(brain, (t, r) => [t.replaceAll(from, to), r], 'node')
+  expect(cells(own('node', '"init":"{', '"init":"{ \\"x\\": 1, '))['one']).toBe('same same same same same differs')
+  expect(cells(own('python', '"init":"{', '"init":"{ \\"x\\": 1, '))['one']).toBe('same same same same differs same')
+  expect(cells(own('node', '"text":"hi"', '"text":"ho"'))['one']).toBe('same same same differs same same')
   const failed = run('node', (t, r) => [t, r.replace('[PASS]', '[FAIL]')])
-  expect(cells(failed)['one']).toBe('differs same same same same')
+  expect(cells(failed)['one']).toBe('differs same same same same same')
 })
 
-test('two kits that print something else about one brain are an error of the bench; their times may differ', () => {
-  const report = (from: string, to: string): Run => run('node', (t, r) => [t, r.replace(from, to)], 'go')
+test('kits that print something else about one brain are an error of the bench; their times may differ', () => {
+  const report = (from: string, to: string, kit: Run['kit'] = 'go'): Run => run('node', (t, r) => [t, r.replace(from, to)], kit)
   expect(matrix(report('(12 ms)', '(99 ms)')).errors).toEqual([])
   expect(matrix(report('why', 'because')).errors).toEqual([
     'reference: the reports differ: event 6 of 7/7 differs:\n  python kit + node brain:   1 skipped: why\n  go kit + node brain:   1 skipped: because',
+  ])
+  expect(matrix(report('why', 'because', 'node')).errors).toEqual([
+    'reference: the reports differ: event 6 of 7/7 differs:\n  python kit + node brain:   1 skipped: why\n  node kit + node brain:   1 skipped: because',
   ])
 })
 
@@ -167,7 +174,7 @@ test('calls that cannot be matched to the scenarios are errors of the bench', ()
   expect(run('node', (t, r) => [t.replace('say conformance-probe', 'hello'), r]).errors).toEqual([
     'reference: python kit + node brain: connection 1 is not the probe',
   ])
-  expect(cells(run('node', (t, r) => [t.replaceAll('"conn":3', '"conn":2'), r]))['two']).toBe('same differs same same differs')
+  expect(cells(run('node', (t, r) => [t.replaceAll('"conn":3', '"conn":2'), r]))['two']).toBe('same differs same same same differs')
 })
 
 test('the counts and the provider of a step stay', () => {
@@ -194,7 +201,7 @@ test('the errors of a run are in calls.json', () => {
 
 test('calls.json holds the exit code of each kit, and -1 for one that was killed', () => {
   const { runs } = matrix({ ...run('node'), exit: 7 }, { ...run('python'), exit: null }) as unknown as { runs: { exit: number }[] }
-  expect(runs.map((r) => r.exit).toSorted((a, b) => a - b)).toEqual([-1, 1, 1, 1, 1, 1, 1, 7])
+  expect(runs.map((r) => r.exit).toSorted((a, b) => a - b)).toEqual([-1, ...Array<number>(10).fill(1), 7])
 })
 
 test('a brain that goes on after its input closed is an error, and one that ends is not', async () => {

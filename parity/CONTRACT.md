@@ -22,15 +22,15 @@ script holds only claims.
 
 **What Python can produce is not committed.** `make generate` runs the pinned package and writes `generated/`: the
 interface, the golden frames, Python's own results for layers 3 to 6, the bodies its packages send (layer 5), and data for unit tests
-(`conformance/reference.json`: what the reference brain does with every command). `generated.sha256` holds one checksum per
+(`conformance/reference.json`: what the reference brain does with every command; `conformance/texts.json`: what the
+kit's report and checks print, without the values, which Node writes as JSON). `generated.sha256` holds one checksum per
 file, and the Python version they are of. `make check` fails when a file is not the recorded one, so a change in what
 Python does, in a generator, in a case or in a library is never silent. `python/checksums.py --record` writes new
 checksums. While `PIN` is the same it refuses to, unless the changed file is named.
 
 More data that Python makes, for the unit tests of a phase, comes when that phase starts. Until then its generators are
 in voqalize/voqalize-go: `internal/callguard`, `internal/pyunicode`, `internal/tsgen`, `testdata`, `voice/testdata`,
-`stage/testdata`, `gemini/testdata`, `openai/testdata` and `conformance/testdata` (what the kit's report and checks print:
-phase 3).
+`stage/testdata`, `gemini/testdata` and `openai/testdata`.
 
 ## Commands
 
@@ -1325,12 +1325,13 @@ Two published conformance kits, Python's (the pinned package) and Go's (`voqaliz
 their suite against Python's brains and against the other language's, every call through a recording relay. The runs must
 agree on the verdict of each scenario and on what crossed the wire. A language with a kit of its own runs that one too.
 
-**Node's own kit comes in phase 3.** Until then its overlay says so, and the runs, aspects and cells of that kit must not
-be in `calls.json`; the runs of the two published kits are judged in full:
+**Python's kit is the reference.** Node's own kit is the third, and is held to the traces of Python's against the same
+brains. A language whose own kit is not written yet says so in its overlay, and the runs, aspects and cells of that kit
+must then not be in `calls.json`; the runs of the two published kits are judged in full:
 
 ```yaml
 layers:
-  calls: {pending: 3, part: own_kit, reason: "the conformance kit arrives in phase 3"}
+  calls: {pending: 3, part: own_kit, reason: "the conformance kit is not written yet"}
 ```
 
 `own_kit` is the only part of a layer that can be pending by itself. The report lists it with the pending layers.
@@ -1358,9 +1359,10 @@ layers:
   last call: one that has to be killed is a failure of the run.
 - **`gokit/`** is a Go module that names Go's published kit and its version, and holds no code. It is apart from the judge's
   module, which keeps its one dependency.
-- **`runners/calls.ts`** makes one key pair and the runs, {Python's kit, Go's kit} × {Python's brain, Node's brain} ×
+- **Node's own kit** is `voqalize conformance` as it is in `src/cli/main.ts`, started as a developer would start it.
+- **`runners/calls.ts`** makes one key pair and the runs, {Python's kit, Go's kit, Node's kit} × {Python's brain, Node's brain} ×
   {reference, plain}, each with a new brain process and a new relay, and writes `calls.json`. The raw traces and the kit's reports stay in `results-calls/`. So does `state.json`, a checksum of `src/`, of all else that the runs are made from, and of `calls.json`: `judge.ts` refuses a `calls.json` that does not match it.
-  With `--node-brain python` it proves itself without the SDK; the judge refuses that file, by its `source`.
+  With `--node-brain python` it proves itself without a brain of the SDK; the judge refuses that file, by its `source`.
 
 ### One connection per scenario
 
@@ -1434,7 +1436,7 @@ catalog scenario in order. Aspects (cells):
 | `brain frames, Python kit` | brain → driver events with that kit, Python's brain vs Node's | same driver, so the brains must answer alike |
 | `brain frames, Go kit` | the same with Go's kit | same |
 | `brain frames, Node kit` (`own_kit`) | the same with Node's kit | same |
-| `driver frames, Python brain` | driver → brain events with that brain, one kit vs the other | same brain, so the kits must drive alike |
+| `driver frames, Python brain` | driver → brain events with that brain, Python's kit vs each of the others; the first that differs | same brain, so the kits must drive alike |
 | `driver frames, Node brain` | the same with Node's brain | same |
 | `same across repeats` (only with `-repeat` > 1) | each run's verdict and both directions, repeat 1 vs every later repeat | a value that varies run to run without being timing is a finding |
 
@@ -1467,7 +1469,7 @@ runs' normalized traces of a scenario equal.
   are conformant by definition);
 - a plain run that did not run 4 scenarios (greeting, single_turn,
   multi_turn, reject_bad_token) and skip 13;
-- the kits' printed reports for the same brain differing (durations
+- the printed reports of Python's kit and of another for the same brain differing (durations
   masked as `(N ms)`), first differing line.
 
 Expected: 0 differences, 0 bench errors; reference runs 17 passed; plain runs
