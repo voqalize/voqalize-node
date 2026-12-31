@@ -287,6 +287,53 @@ func TestSpokenLines(t *testing.T) {
 	}
 }
 
+// The rule takes only the page's words out of a line, whatever they are.
+func TestPageWords(t *testing.T) {
+	for line, want := range map[string]string{
+		"WARNING stage: the page runs contract -1 (a) (b\n), this brain 9), this brain 1":   "WARNING stage: the page runs another contract, this brain 1",
+		`WARNING stage: no event "it's" in the spec; ignored`:                               "WARNING stage: no such event in the spec; ignored",
+		"INFO stage: c1 answered as x, minted for y, minted for core.show":                  "INFO stage: c1 answered as another move, minted for core.show",
+		"INFO stage: c1 a.b -> partial (late) refused [\"x'] [1\", 'b'] [3 ms acting; end]": "INFO stage: c1 a.b -> partial (late) refused arguments [3 ms acting; end]",
+		// No words of the page, or another level.
+		"INFO stage: c1 a.b -> refused [3 ms acting; end]":                         "",
+		"INFO stage: c1 a.b -> refused: sold refused ['x'] [3 ms acting]":          "",
+		"DEBUG stage: no event 'x' in the spec; ignored":                           "",
+		"INFO stage: no event 'x' in the spec; ignored":                            "",
+		"INFO stage: abandon c1: not in flight; nothing to do":                     "",
+		"WARNING stage: c1 core.show never answered (last phase none); unknown":    "",
+		"INFO stage: c1 core.page moved on to another page":                        "",
+		"INFO stage: result for c1 (x) after it was answered; ignored, and so on":  "",
+		"WARNING stage: the page runs contract 2 (x), this brain 1 and some more.": "",
+	} {
+		if got, _ := withoutPageWords(line); got != want {
+			t.Errorf("%q: got %q, want %q", line, got, want)
+		}
+	}
+}
+
+// Each line of the list stands in a shared case.
+func TestPageLines(t *testing.T) {
+	all, err := stagecases.Load(filepath.Join(benchDir(), "stage", "cases"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	hit := map[int]bool{}
+	for _, c := range all {
+		for _, s := range c.Steps {
+			for _, line := range s.Expect.Log {
+				for i, l := range pageLines {
+					hit[i] = hit[i] || l.line.MatchString(line)
+				}
+			}
+		}
+	}
+	for i, l := range pageLines {
+		if !hit[i] {
+			t.Errorf("no shared case logs a line like %s", l.line)
+		}
+	}
+}
+
 func TestRulesSchema(t *testing.T) {
 	in := loadClean(t)
 	in.Overlay.Rules = map[string]Accepted{"round_numbers": {ruleReason}, RuleJSONText: {"why"}}

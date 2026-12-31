@@ -1,12 +1,15 @@
-import { fileURLToPath } from 'node:url'
-import { notImplemented } from '../internal/not-implemented.ts'
-import { Move, MoveSet } from './moves.ts'
-import { MoveClass } from './policy.ts'
+import { readFileSync } from 'node:fs'
+import { pyStripStart } from '../internal/py-space.ts'
+import type { Move, MoveSet } from './moves.ts'
+import type { MoveClass } from './policy.ts'
+import { fromDocument, parseSpecText } from './spec-json.ts'
+import { kitOf, StageSpecModel } from './spec-model.ts'
+import { checkSpecDocument, readKit, SCHEMA_FILE, type PluginSide } from './spec-rules.ts'
+
+export { KITS_DIR, PLUGIN_CLASSES, PLUGIN_DEADLINES_MS, WINDOW, type PluginSide } from './spec-rules.ts'
 
 /** The version of the Stage Spec format that this SDK reads. */
 export const SPEC_VERSION = 1
-/** How many entries of a list the model reads at once, unless the slice says otherwise. */
-export const WINDOW = 20
 /** The shortest time between two remarks of the agent about what the visitor did. */
 export const REACT_GAP_MS = 30_000
 /** How long the visitor must be quiet before the agent remarks on what they did. */
@@ -99,14 +102,19 @@ export interface EventSpec {
   readonly slice: string
   /** `set` replaces the slice, `merge` changes the fields that came, `clear` empties it. */
   readonly op: 'set' | 'merge' | 'clear'
-  /** The line for the model, such as `'{by} added to the cart: {count} items'`. Empty for none. */
+  /**
+   * The line for the model, such as `'{by} added to the cart: {count} items'`. Empty for none.
+   *
+   * A width or a precision, as in `{count:>5}`, is at most 1,048,576 characters, and so is the padding of all fields
+   * together. Above either limit the note is left out and an ERROR names the event and the limit; the event still counts.
+   */
   readonly note: string
   /**
    * What the agent makes of it when the visitor does it: nothing (`silent`), a line for the model's
    * next turn (`note`), or also a remark of its own once the visitor is quiet (`speak`).
    */
   readonly react: 'silent' | 'note' | 'speak'
-  /** For `speak`: what the agent should say, as an instruction for the model. */
+  /** For `speak`: what the agent should say, as an instruction for the model. The limits of `note` hold here too. */
   readonly ask: string
   readonly doc: string
 }
@@ -140,18 +148,6 @@ export interface KitUse {
   /** What to make of the kit's events, by their id, where you want something else than the kit. */
   readonly events: Readonly<Record<string, Reaction>>
 }
-
-/** Where a plugin runs. */
-export type PluginSide = 'brain' | 'page'
-
-/** The most that a plugin may change, by where it runs. */
-export const PLUGIN_CLASSES: Readonly<Record<PluginSide, ReadonlySet<MoveClass>>> = {
-  brain: new Set([MoveClass.LOOK]),
-  page: new Set([MoveClass.LOOK, MoveClass.NAVIGATE, MoveClass.REVERSIBLE]),
-}
-
-/** The longest that a plugin may run, by where it runs. */
-export const PLUGIN_DEADLINES_MS: Readonly<Record<PluginSide, number>> = { brain: 20, page: 5_000 }
 
 /** Code of Voqalize's own that does one thing the steps of a move cannot. */
 export interface PluginSpec {
@@ -204,23 +200,40 @@ export interface StageSpec {
   readonly sha256: string
 }
 
-/** The folder of the kits that come with this SDK, one `<id>.json` each. */
-export const KITS_DIR: string = fileURLToPath(new URL('../../src/stage/kits', import.meta.url))
-
 /** A kit that comes with this SDK. Throws a `RangeError` when there is none with this id. */
-export function loadKit(_id: string): KitSpec {
-  return notImplemented('loadKit', 2)
+export function loadKit(id: string): KitSpec {
+  const kit = readKit(id)
+  if (kit === null) throw new RangeError(`no kit '${id}'`)
+  return kitOf(kit)
 }
 
 /**
  * Reads a Stage Spec: the path of a JSON file, a file URL, JSON text, or the parsed document.
- * Throws a `RangeError` that says what is wrong with it, and where.
+ * Throws a `RangeError` that says what is wrong with it, and where: a line for each problem, such as
+ * `moves.0.args.1.name: Field required`. A file that cannot be read throws Node's own error.
+ *
+ * Give the file or its text where you compare hashes with a page. A parsed document no longer says
+ * whether a default was written `1` or `1.0`, or its digits beyond 2^53: `sha256` then takes a whole
+ * number for `1`, and can differ from the hash of the text.
  */
-export function loadSpec(_source: string | URL | Readonly<Record<string, unknown>>): StageSpec {
-  return notImplemented('loadSpec', 2)
+export function loadSpec(source: string | URL | Readonly<Record<string, unknown>>): StageSpec {
+  const isText = typeof source === 'string' && pyStripStart(source).startsWith('{')
+  const document = typeof source !== 'string' && !(source instanceof URL)
+    ? fromDocument(source)
+    : parseSpecText(isText ? source : readText(source))
+  return new StageSpecModel(checkSpecDocument(document))
+}
+
+function readText(path: string | URL): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(readFileSync(path))
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ERR_ENCODING_INVALID_ENCODED_DATA') throw error
+    throw new RangeError('Invalid JSON: the file is not UTF-8')
+  }
 }
 
 /** The JSON Schema of a Stage Spec, for your editor. */
 export function specSchema(): Record<string, unknown> {
-  return notImplemented('specSchema', 2)
+  return JSON.parse(readFileSync(SCHEMA_FILE, 'utf8')) as Record<string, unknown>
 }

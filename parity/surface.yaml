@@ -134,13 +134,13 @@ items:
   voqalize.sdk._portable.PortableBrain: {status: left_out, reason: "the private base OpenAIBrain and LiteLLMBrain share. Node has only OpenAIBrain, so it is part of that"}
   voqalize.sdk._portable.Request: {status: left_out, reason: "private in Python: what PortableBrain hands to its own provider hooks"}
   voqalize.sdk._portable.Tool: {status: differs, node: voqalize/voice.Tool, reason: "public in Node, and an interface: only tool() makes one"}
-  voqalize.sdk._portable.Tool.call: {status: pending, phase: 2, node: voqalize/voice.Tool.call, reason: "takes the turn as well, for its signal"}
+  voqalize.sdk._portable.Tool.call: {status: differs, node: voqalize/voice.Tool.call, reason: "takes the turn as well, for its signal"}
   voqalize.sdk._portable.Tool.description: {status: differs, node: voqalize/voice.Tool.description, reason: "written in tool(); Python reads the docstring"}
   voqalize.sdk._portable.Tool.fn: {status: differs, node: voqalize/voice.Tool.run, reason: "has the name it is given by in tool(), and takes one object and the turn; Python passes keywords"}
   voqalize.sdk._portable.Tool.name: {status: differs, node: voqalize/voice.Tool.name, reason: "written in tool(); Python reads the name of the function"}
-  voqalize.sdk._portable.Tool.parameters: {status: pending, phase: 2, node: voqalize/voice.Tool.parameters, reason: "the JSON Schema that the input schema gives of itself, always without a wrapper; param says what Gemini gets around it"}
+  voqalize.sdk._portable.Tool.parameters: {status: differs, node: voqalize/voice.Tool.parameters, reason: "the JSON Schema that the input schema gives of itself, always without a wrapper; param says what Gemini gets around it"}
   voqalize.sdk._portable.Turn: {status: left_out, reason: "private in Python: how PortableBrain keeps one turn of the history"}
-  voqalize.sdk._portable.declare: {status: pending, phase: 2, node: voqalize/voice.tool, reason: "public in Node: takes the name, the description, the schema and the function, because a function has no docstring or types at run time"}
+  voqalize.sdk._portable.declare: {status: differs, node: voqalize/voice.tool, reason: "public in Node: takes the name, the description, the schema and the function, because a function has no docstring or types at run time"}
   voqalize.sdk.actions: {status: differs, node: voqalize, reason: "how Python lays out its files; its names are in voqalize"}
   voqalize.sdk.app_events: {status: differs, node: voqalize, reason: "how Python lays out its files; its names are in voqalize"}
   voqalize.sdk.brain: {status: differs, node: voqalize, reason: "how Python lays out its files; its names are in voqalize"}
@@ -346,7 +346,7 @@ items:
   voqalize.sdk.stage.ArgSpec.items: {status: same, node: voqalize/stage.ArgSpec.items}
   voqalize.sdk.stage.ArgSpec.name: {status: same, node: voqalize/stage.ArgSpec.name}
   voqalize.sdk.stage.ArgSpec.optional: {status: same, node: voqalize/stage.ArgSpec.optional}
-  voqalize.sdk.stage.ArgSpec.required: {status: pending, phase: 2, node: voqalize/stage.ArgSpec.required}
+  voqalize.sdk.stage.ArgSpec.required: {status: same, node: voqalize/stage.ArgSpec.required}
   voqalize.sdk.stage.ArgSpec.type: {status: same, node: voqalize/stage.ArgSpec.type}
   voqalize.sdk.stage.ArgValue: {status: same, node: voqalize/stage.ArgValue}
   voqalize.sdk.stage.AutoCue: {status: same, node: voqalize/stage.AutoCue}
@@ -355,9 +355,9 @@ items:
   voqalize.sdk.stage.CLAIM_GAP: {status: same, node: voqalize/stage.CLAIM_GAP}
   voqalize.sdk.stage.CUE_WAIT_S: {status: differs, node: voqalize/stage.CUE_WAIT_MS, reason: "milliseconds; Python has float seconds"}
   voqalize.sdk.stage.CheckCue: {status: same, node: voqalize/stage.CheckCue}
-  voqalize.sdk.stage.CueParser: {status: pending, phase: 2, node: voqalize/stage.CueParser}
-  voqalize.sdk.stage.CueParser.feed: {status: pending, phase: 2, node: voqalize/stage.CueParser.feed}
-  voqalize.sdk.stage.CueParser.flush: {status: pending, phase: 2, node: voqalize/stage.CueParser.flush}
+  voqalize.sdk.stage.CueParser: {status: same, node: voqalize/stage.CueParser}
+  voqalize.sdk.stage.CueParser.feed: {status: same, node: voqalize/stage.CueParser.feed}
+  voqalize.sdk.stage.CueParser.flush: {status: same, node: voqalize/stage.CueParser.flush}
   voqalize.sdk.stage.Delivery: {status: same, node: voqalize/stage.Delivery}
   voqalize.sdk.stage.Dropped: {status: same, node: voqalize/stage.Dropped}
   voqalize.sdk.stage.EventSpec: {status: same, node: voqalize/stage.EventSpec}
@@ -377,7 +377,7 @@ items:
   voqalize.sdk.stage.FieldSpec.name: {status: same, node: voqalize/stage.FieldSpec.name}
   voqalize.sdk.stage.FieldSpec.optional: {status: same, node: voqalize/stage.FieldSpec.optional}
   voqalize.sdk.stage.FieldSpec.private: {status: same, node: voqalize/stage.FieldSpec.private}
-  voqalize.sdk.stage.FieldSpec.sayable: {status: pending, phase: 2, node: voqalize/stage.FieldSpec.sayable}
+  voqalize.sdk.stage.FieldSpec.sayable: {status: same, node: voqalize/stage.FieldSpec.sayable}
   voqalize.sdk.stage.FieldSpec.type: {status: same, node: voqalize/stage.FieldSpec.type}
   voqalize.sdk.stage.Fired: {status: same, node: voqalize/stage.Fired}
   voqalize.sdk.stage.Folded: {status: same, node: voqalize/stage.Folded}
@@ -418,13 +418,13 @@ items:
   voqalize.sdk.stage.MAX_ARGS: {status: same, node: voqalize/stage.MAX_ARGS}
   voqalize.sdk.stage.MAX_CUE: {status: same, node: voqalize/stage.MAX_CUE}
   voqalize.sdk.stage.MAX_TOOL_ARGS: {status: same, node: voqalize/stage.MAX_TOOL_ARGS}
-  voqalize.sdk.stage.Mirror: {status: pending, phase: 2, node: voqalize/stage.Mirror}
-  voqalize.sdk.stage.Mirror.fold: {status: pending, phase: 2, node: voqalize/stage.Mirror.fold}
-  voqalize.sdk.stage.Mirror.read: {status: pending, phase: 2, node: voqalize/stage.Mirror.read}
-  voqalize.sdk.stage.Mirror.slices: {status: pending, phase: 2, node: voqalize/stage.Mirror.slices}
-  voqalize.sdk.stage.Mirror.value: {status: pending, phase: 2, node: voqalize/stage.Mirror.value}
-  voqalize.sdk.stage.Mirror.version: {status: pending, phase: 2, node: voqalize/stage.Mirror.version, reason: "returns undefined for an id it does not have, where Python raises KeyError"}
-  voqalize.sdk.stage.Move: {status: pending, phase: 2, node: voqalize/stage.Move}
+  voqalize.sdk.stage.Mirror: {status: same, node: voqalize/stage.Mirror}
+  voqalize.sdk.stage.Mirror.fold: {status: same, node: voqalize/stage.Mirror.fold}
+  voqalize.sdk.stage.Mirror.read: {status: same, node: voqalize/stage.Mirror.read}
+  voqalize.sdk.stage.Mirror.slices: {status: same, node: voqalize/stage.Mirror.slices}
+  voqalize.sdk.stage.Mirror.value: {status: same, node: voqalize/stage.Mirror.value}
+  voqalize.sdk.stage.Mirror.version: {status: differs, node: voqalize/stage.Mirror.version, reason: "returns undefined for an id it does not have, where Python raises KeyError"}
+  voqalize.sdk.stage.Move: {status: same, node: voqalize/stage.Move}
   voqalize.sdk.stage.Move.args: {status: same, node: voqalize/stage.Move.args}
   voqalize.sdk.stage.Move.claims: {status: same, node: voqalize/stage.Move.claims}
   voqalize.sdk.stage.Move.cls: {status: differs, node: voqalize/stage.Move.class, reason: "Python writes cls because class is reserved there; the spec's JSON key is class"}
@@ -437,22 +437,22 @@ items:
   voqalize.sdk.stage.MoveClass.LOOK: {status: same, node: voqalize/stage.MoveClass.LOOK}
   voqalize.sdk.stage.MoveClass.NAVIGATE: {status: same, node: voqalize/stage.MoveClass.NAVIGATE}
   voqalize.sdk.stage.MoveClass.REVERSIBLE: {status: same, node: voqalize/stage.MoveClass.REVERSIBLE}
-  voqalize.sdk.stage.MoveSet: {status: pending, phase: 2, node: voqalize/stage.MoveSet}
-  voqalize.sdk.stage.MoveSet.__contains__: {status: pending, phase: 2, node: voqalize/stage.MoveSet.has}
-  voqalize.sdk.stage.MoveSet.__getitem__: {status: pending, phase: 2, node: voqalize/stage.MoveSet.get, reason: "returns undefined for an id it does not have, where Python raises KeyError"}
-  voqalize.sdk.stage.MoveSet.__iter__: {status: pending, phase: 2, node: "voqalize/stage.MoveSet.[Symbol.iterator]"}
-  voqalize.sdk.stage.MoveSet.__len__: {status: pending, phase: 2, node: voqalize/stage.MoveSet.size, kind_ok: "size is a property, as on Map and Set"}
-  voqalize.sdk.stage.MoveSet.add: {status: pending, phase: 2, node: voqalize/stage.MoveSet.add}
-  voqalize.sdk.stage.MoveSet.by_verb: {status: pending, phase: 2, node: voqalize/stage.MoveSet.byVerb}
-  voqalize.sdk.stage.MoveSet.get: {status: pending, phase: 2, node: voqalize/stage.MoveSet.get}
-  voqalize.sdk.stage.MoveSet.verbs: {status: pending, phase: 2, node: voqalize/stage.MoveSet.verbs}
+  voqalize.sdk.stage.MoveSet: {status: same, node: voqalize/stage.MoveSet}
+  voqalize.sdk.stage.MoveSet.__contains__: {status: same, node: voqalize/stage.MoveSet.has}
+  voqalize.sdk.stage.MoveSet.__getitem__: {status: differs, node: voqalize/stage.MoveSet.get, reason: "returns undefined for an id it does not have, where Python raises KeyError"}
+  voqalize.sdk.stage.MoveSet.__iter__: {status: same, node: "voqalize/stage.MoveSet.[Symbol.iterator]"}
+  voqalize.sdk.stage.MoveSet.__len__: {status: same, node: voqalize/stage.MoveSet.size, kind_ok: "size is a property, as on Map and Set"}
+  voqalize.sdk.stage.MoveSet.add: {status: same, node: voqalize/stage.MoveSet.add}
+  voqalize.sdk.stage.MoveSet.by_verb: {status: same, node: voqalize/stage.MoveSet.byVerb}
+  voqalize.sdk.stage.MoveSet.get: {status: same, node: voqalize/stage.MoveSet.get}
+  voqalize.sdk.stage.MoveSet.verbs: {status: same, node: voqalize/stage.MoveSet.verbs}
   voqalize.sdk.stage.MoveSpec: {status: same, node: voqalize/stage.MoveSpec}
   voqalize.sdk.stage.MoveSpec.args: {status: same, node: voqalize/stage.MoveSpec.args}
   voqalize.sdk.stage.MoveSpec.claims: {status: same, node: voqalize/stage.MoveSpec.claims}
   voqalize.sdk.stage.MoveSpec.cls: {status: differs, node: voqalize/stage.MoveSpec.class, reason: "Python writes cls because class is reserved there; the spec's JSON key is class"}
   voqalize.sdk.stage.MoveSpec.doc: {status: same, node: voqalize/stage.MoveSpec.doc}
   voqalize.sdk.stage.MoveSpec.id: {status: same, node: voqalize/stage.MoveSpec.id}
-  voqalize.sdk.stage.MoveSpec.move: {status: pending, phase: 2, node: voqalize/stage.MoveSpec.move}
+  voqalize.sdk.stage.MoveSpec.move: {status: same, node: voqalize/stage.MoveSpec.move}
   voqalize.sdk.stage.MoveSpec.notes: {status: same, node: voqalize/stage.MoveSpec.notes}
   voqalize.sdk.stage.MoveSpec.objects: {status: same, node: voqalize/stage.MoveSpec.objects}
   voqalize.sdk.stage.MoveSpec.say: {status: same, node: voqalize/stage.MoveSpec.say}
@@ -516,42 +516,42 @@ items:
   voqalize.sdk.stage.SliceSpec.fields: {status: same, node: voqalize/stage.SliceSpec.fields}
   voqalize.sdk.stage.SliceSpec.id: {status: same, node: voqalize/stage.SliceSpec.id}
   voqalize.sdk.stage.SliceSpec.window: {status: same, node: voqalize/stage.SliceSpec.window}
-  voqalize.sdk.stage.Stage: {status: pending, phase: 2, node: voqalize/stage.Stage, reason: "milliseconds in the option resultTimeoutMs; Python has result_timeout_s in float seconds"}
-  voqalize.sdk.stage.Stage.abandon: {status: pending, phase: 2, node: voqalize/stage.Stage.abandon}
-  voqalize.sdk.stage.Stage.begin_turn: {status: pending, phase: 2, node: voqalize/stage.Stage.beginTurn}
-  voqalize.sdk.stage.Stage.busy: {status: pending, phase: 2, node: voqalize/stage.Stage.busy}
-  voqalize.sdk.stage.Stage.cue: {status: pending, phase: 2, node: voqalize/stage.Stage.cue}
-  voqalize.sdk.stage.Stage.cued: {status: pending, phase: 2, node: voqalize/stage.Stage.cued}
-  voqalize.sdk.stage.Stage.end_turn: {status: pending, phase: 2, node: voqalize/stage.Stage.endTurn}
-  voqalize.sdk.stage.Stage.expire: {status: pending, phase: 2, node: voqalize/stage.Stage.expire}
-  voqalize.sdk.stage.Stage.handle: {status: pending, phase: 2, node: voqalize/stage.Stage.handle, reason: "takes what StagePageEvents.parse returns, null included"}
+  voqalize.sdk.stage.Stage: {status: differs, node: voqalize/stage.Stage, reason: "milliseconds in the option resultTimeoutMs; Python has result_timeout_s in float seconds"}
+  voqalize.sdk.stage.Stage.abandon: {status: same, node: voqalize/stage.Stage.abandon}
+  voqalize.sdk.stage.Stage.begin_turn: {status: same, node: voqalize/stage.Stage.beginTurn}
+  voqalize.sdk.stage.Stage.busy: {status: same, node: voqalize/stage.Stage.busy}
+  voqalize.sdk.stage.Stage.cue: {status: same, node: voqalize/stage.Stage.cue}
+  voqalize.sdk.stage.Stage.cued: {status: same, node: voqalize/stage.Stage.cued}
+  voqalize.sdk.stage.Stage.end_turn: {status: same, node: voqalize/stage.Stage.endTurn}
+  voqalize.sdk.stage.Stage.expire: {status: same, node: voqalize/stage.Stage.expire}
+  voqalize.sdk.stage.Stage.handle: {status: differs, node: voqalize/stage.Stage.handle, reason: "takes what StagePageEvents.parse returns, null included"}
   voqalize.sdk.stage.Stage.hello: {status: same, node: voqalize/stage.Stage.hello}
-  voqalize.sdk.stage.Stage.holding: {status: pending, phase: 2, node: voqalize/stage.Stage.holding, reason: "takes afterMs in milliseconds, not float seconds"}
-  voqalize.sdk.stage.Stage.landed: {status: pending, phase: 2, node: voqalize/stage.Stage.landed}
-  voqalize.sdk.stage.Stage.lines_waiting: {status: pending, phase: 2, node: voqalize/stage.Stage.linesWaiting}
+  voqalize.sdk.stage.Stage.holding: {status: differs, node: voqalize/stage.Stage.holding, reason: "takes afterMs in milliseconds, not float seconds"}
+  voqalize.sdk.stage.Stage.landed: {status: same, node: voqalize/stage.Stage.landed}
+  voqalize.sdk.stage.Stage.lines_waiting: {status: same, node: voqalize/stage.Stage.linesWaiting}
   voqalize.sdk.stage.Stage.mirror: {status: same, node: voqalize/stage.Stage.mirror}
-  voqalize.sdk.stage.Stage.move_of: {status: pending, phase: 2, node: voqalize/stage.Stage.moveOf}
+  voqalize.sdk.stage.Stage.move_of: {status: same, node: voqalize/stage.Stage.moveOf}
   voqalize.sdk.stage.Stage.moves: {status: same, node: voqalize/stage.Stage.moves}
-  voqalize.sdk.stage.Stage.next_deadline: {status: pending, phase: 2, node: voqalize/stage.Stage.nextDeadlineMs, reason: "milliseconds; Python has float seconds"}
-  voqalize.sdk.stage.Stage.queued: {status: pending, phase: 2, node: voqalize/stage.Stage.queued}
-  voqalize.sdk.stage.Stage.reaction: {status: pending, phase: 2, node: voqalize/stage.Stage.reaction}
-  voqalize.sdk.stage.Stage.running: {status: pending, phase: 2, node: voqalize/stage.Stage.running}
-  voqalize.sdk.stage.Stage.send: {status: pending, phase: 2, node: voqalize/stage.Stage.send}
-  voqalize.sdk.stage.Stage.shown: {status: pending, phase: 2, node: voqalize/stage.Stage.shown}
-  voqalize.sdk.stage.Stage.take_lines: {status: pending, phase: 2, node: voqalize/stage.Stage.takeLines}
-  voqalize.sdk.stage.Stage.take_reaction: {status: pending, phase: 2, node: voqalize/stage.Stage.takeReaction}
-  voqalize.sdk.stage.Stage.timeout: {status: pending, phase: 2, node: voqalize/stage.Stage.timeoutMs, reason: "milliseconds; Python has float seconds"}
-  voqalize.sdk.stage.Stage.visitor_spoke: {status: pending, phase: 2, node: voqalize/stage.Stage.visitorSpoke}
-  voqalize.sdk.stage.Stage.watch: {status: pending, phase: 2, node: voqalize/stage.Stage.watch, reason: "takes pollMs in milliseconds, and a signal that stops it; Python cancels the task"}
-  voqalize.sdk.stage.StageCue: {status: pending, phase: 2, node: voqalize/stage.StageCue, kind_ok: "the type, and the function of its name that makes one"}
-  voqalize.sdk.stage.StageCue.args: {status: pending, phase: 2, node: voqalize/stage.StageCue.args}
-  voqalize.sdk.stage.StageCue.at: {status: pending, phase: 2, node: voqalize/stage.StageCue.at}
-  voqalize.sdk.stage.StageCue.before: {status: pending, phase: 2, node: voqalize/stage.StageCue.before}
-  voqalize.sdk.stage.StageCue.call_ref: {status: pending, phase: 2, node: voqalize/stage.StageCue.callRef}
-  voqalize.sdk.stage.StageCue.move: {status: pending, phase: 2, node: voqalize/stage.StageCue.move}
-  voqalize.sdk.stage.StageCue.to_payload: {status: pending, phase: 2, node: voqalize/stage.StageCue.payload, reason: "the fields as a property: an action is already the plain value the app receives", kind_ok: "a value has no methods: its payload is a property"}
-  voqalize.sdk.stage.StageCue.unit: {status: pending, phase: 2, node: voqalize/stage.StageCue.unit}
-  voqalize.sdk.stage.StageCue.verb: {status: pending, phase: 2, node: voqalize/stage.StageCue.verb}
+  voqalize.sdk.stage.Stage.next_deadline: {status: differs, node: voqalize/stage.Stage.nextDeadlineMs, reason: "milliseconds; Python has float seconds"}
+  voqalize.sdk.stage.Stage.queued: {status: same, node: voqalize/stage.Stage.queued}
+  voqalize.sdk.stage.Stage.reaction: {status: same, node: voqalize/stage.Stage.reaction}
+  voqalize.sdk.stage.Stage.running: {status: same, node: voqalize/stage.Stage.running}
+  voqalize.sdk.stage.Stage.send: {status: same, node: voqalize/stage.Stage.send}
+  voqalize.sdk.stage.Stage.shown: {status: same, node: voqalize/stage.Stage.shown}
+  voqalize.sdk.stage.Stage.take_lines: {status: same, node: voqalize/stage.Stage.takeLines}
+  voqalize.sdk.stage.Stage.take_reaction: {status: same, node: voqalize/stage.Stage.takeReaction}
+  voqalize.sdk.stage.Stage.timeout: {status: differs, node: voqalize/stage.Stage.timeoutMs, reason: "milliseconds; Python has float seconds"}
+  voqalize.sdk.stage.Stage.visitor_spoke: {status: same, node: voqalize/stage.Stage.visitorSpoke}
+  voqalize.sdk.stage.Stage.watch: {status: differs, node: voqalize/stage.Stage.watch, reason: "takes pollMs in milliseconds, and a signal that stops it; Python cancels the task"}
+  voqalize.sdk.stage.StageCue: {status: same, node: voqalize/stage.StageCue, kind_ok: "the type, and the function of its name that makes one"}
+  voqalize.sdk.stage.StageCue.args: {status: same, node: voqalize/stage.StageCue.args}
+  voqalize.sdk.stage.StageCue.at: {status: same, node: voqalize/stage.StageCue.at}
+  voqalize.sdk.stage.StageCue.before: {status: same, node: voqalize/stage.StageCue.before}
+  voqalize.sdk.stage.StageCue.call_ref: {status: same, node: voqalize/stage.StageCue.callRef}
+  voqalize.sdk.stage.StageCue.move: {status: same, node: voqalize/stage.StageCue.move}
+  voqalize.sdk.stage.StageCue.to_payload: {status: differs, node: voqalize/stage.StageCue.payload, reason: "the fields as a property: an action is already the plain value the app receives", kind_ok: "a value has no methods: its payload is a property"}
+  voqalize.sdk.stage.StageCue.unit: {status: same, node: voqalize/stage.StageCue.unit}
+  voqalize.sdk.stage.StageCue.verb: {status: same, node: voqalize/stage.StageCue.verb}
   voqalize.sdk.stage.StageEvent: {status: same, node: voqalize/stage.StageEvent}
   voqalize.sdk.stage.StageEvent.by: {status: same, node: voqalize/stage.StageEvent.by}
   voqalize.sdk.stage.StageEvent.call_ref: {status: same, node: voqalize/stage.StageEvent.callRef}
@@ -563,13 +563,13 @@ items:
   voqalize.sdk.stage.StageHello.runtime: {status: same, node: voqalize/stage.StageHello.runtime}
   voqalize.sdk.stage.StageHello.title: {status: same, node: voqalize/stage.StageHello.title}
   voqalize.sdk.stage.StageHello.url: {status: same, node: voqalize/stage.StageHello.url}
-  voqalize.sdk.stage.StageMove: {status: pending, phase: 2, node: voqalize/stage.StageMove, kind_ok: "the type, and the function of its name that makes one"}
-  voqalize.sdk.stage.StageMove.args: {status: pending, phase: 2, node: voqalize/stage.StageMove.args}
-  voqalize.sdk.stage.StageMove.call_ref: {status: pending, phase: 2, node: voqalize/stage.StageMove.callRef}
-  voqalize.sdk.stage.StageMove.move: {status: pending, phase: 2, node: voqalize/stage.StageMove.move}
-  voqalize.sdk.stage.StageMove.to_payload: {status: pending, phase: 2, node: voqalize/stage.StageMove.payload, reason: "the fields as a property: an action is already the plain value the app receives", kind_ok: "a value has no methods: its payload is a property"}
-  voqalize.sdk.stage.StageMove.when: {status: pending, phase: 2, node: voqalize/stage.StageMove.when}
-  voqalize.sdk.stage.StagePageEvents: {status: pending, phase: 2, node: voqalize/stage.StagePageEvents}
+  voqalize.sdk.stage.StageMove: {status: same, node: voqalize/stage.StageMove, kind_ok: "the type, and the function of its name that makes one"}
+  voqalize.sdk.stage.StageMove.args: {status: same, node: voqalize/stage.StageMove.args}
+  voqalize.sdk.stage.StageMove.call_ref: {status: same, node: voqalize/stage.StageMove.callRef}
+  voqalize.sdk.stage.StageMove.move: {status: same, node: voqalize/stage.StageMove.move}
+  voqalize.sdk.stage.StageMove.to_payload: {status: differs, node: voqalize/stage.StageMove.payload, reason: "the fields as a property: an action is already the plain value the app receives", kind_ok: "a value has no methods: its payload is a property"}
+  voqalize.sdk.stage.StageMove.when: {status: same, node: voqalize/stage.StageMove.when}
+  voqalize.sdk.stage.StagePageEvents: {status: same, node: voqalize/stage.StagePageEvents}
   voqalize.sdk.stage.StageProgress: {status: same, node: voqalize/stage.StageProgress}
   voqalize.sdk.stage.StageProgress.call_ref: {status: same, node: voqalize/stage.StageProgress.callRef}
   voqalize.sdk.stage.StageProgress.move: {status: same, node: voqalize/stage.StageProgress.move}
@@ -591,20 +591,20 @@ items:
   voqalize.sdk.stage.StageResult.refused: {status: same, node: voqalize/stage.StageResult.refused}
   voqalize.sdk.stage.StageResult.ringed_ms: {status: same, node: voqalize/stage.StageResult.ringedMs}
   voqalize.sdk.stage.StageSpec: {status: same, node: voqalize/stage.StageSpec}
-  voqalize.sdk.stage.StageSpec.canonical: {status: pending, phase: 2, node: voqalize/stage.StageSpec.canonical}
-  voqalize.sdk.stage.StageSpec.event: {status: pending, phase: 2, node: voqalize/stage.StageSpec.event, reason: "returns undefined for an id it does not have, where Python raises KeyError"}
+  voqalize.sdk.stage.StageSpec.canonical: {status: same, node: voqalize/stage.StageSpec.canonical}
+  voqalize.sdk.stage.StageSpec.event: {status: differs, node: voqalize/stage.StageSpec.event, reason: "returns undefined for an id it does not have, where Python raises KeyError"}
   voqalize.sdk.stage.StageSpec.events: {status: same, node: voqalize/stage.StageSpec.events}
-  voqalize.sdk.stage.StageSpec.get: {status: pending, phase: 2, node: voqalize/stage.StageSpec.get, reason: "returns undefined for an id it does not have, where Python raises KeyError"}
+  voqalize.sdk.stage.StageSpec.get: {status: differs, node: voqalize/stage.StageSpec.get, reason: "returns undefined for an id it does not have, where Python raises KeyError"}
   voqalize.sdk.stage.StageSpec.id: {status: same, node: voqalize/stage.StageSpec.id}
   voqalize.sdk.stage.StageSpec.kits: {status: same, node: voqalize/stage.StageSpec.kits}
   voqalize.sdk.stage.StageSpec.languages: {status: same, node: voqalize/stage.StageSpec.languages}
-  voqalize.sdk.stage.StageSpec.move_set: {status: pending, phase: 2, node: voqalize/stage.StageSpec.moveSet}
+  voqalize.sdk.stage.StageSpec.move_set: {status: same, node: voqalize/stage.StageSpec.moveSet}
   voqalize.sdk.stage.StageSpec.moves: {status: same, node: voqalize/stage.StageSpec.moves}
   voqalize.sdk.stage.StageSpec.plugins: {status: same, node: voqalize/stage.StageSpec.plugins}
-  voqalize.sdk.stage.StageSpec.prompt_lines: {status: pending, phase: 2, node: voqalize/stage.StageSpec.promptLines}
+  voqalize.sdk.stage.StageSpec.prompt_lines: {status: same, node: voqalize/stage.StageSpec.promptLines}
   voqalize.sdk.stage.StageSpec.schema_: {status: differs, node: voqalize/stage.StageSpec.$schema, reason: "the spec's JSON key; Python cannot write it as a name"}
-  voqalize.sdk.stage.StageSpec.sha256: {status: pending, phase: 2, node: voqalize/stage.StageSpec.sha256}
-  voqalize.sdk.stage.StageSpec.slice: {status: pending, phase: 2, node: voqalize/stage.StageSpec.slice, reason: "returns undefined for an id it does not have, where Python raises KeyError"}
+  voqalize.sdk.stage.StageSpec.sha256: {status: same, node: voqalize/stage.StageSpec.sha256}
+  voqalize.sdk.stage.StageSpec.slice: {status: differs, node: voqalize/stage.StageSpec.slice, reason: "returns undefined for an id it does not have, where Python raises KeyError"}
   voqalize.sdk.stage.StageSpec.slices: {status: same, node: voqalize/stage.StageSpec.slices}
   voqalize.sdk.stage.StageSpec.stage: {status: same, node: voqalize/stage.StageSpec.stage}
   voqalize.sdk.stage.Unkept: {status: same, node: voqalize/stage.Unkept}
@@ -620,34 +620,34 @@ items:
   voqalize.sdk.stage.check.Finding.message: {status: same, node: voqalize/stage.Finding.message}
   voqalize.sdk.stage.check.Finding.where: {status: same, node: voqalize/stage.Finding.where}
   voqalize.sdk.stage.check.PROMPT_BUDGET_TOKENS: {status: same, node: voqalize/stage.PROMPT_BUDGET_TOKENS}
-  voqalize.sdk.stage.check.check_spec: {status: pending, phase: 2, node: voqalize/stage.checkSpec}
+  voqalize.sdk.stage.check.check_spec: {status: same, node: voqalize/stage.checkSpec}
   voqalize.sdk.stage.cueable: {status: same, node: voqalize/stage.cueable}
   voqalize.sdk.stage.cues: {status: differs, node: voqalize/stage, reason: "how Python lays out its files; its names are in voqalize/stage"}
   voqalize.sdk.stage.cues.AT_CHARS: {status: same, node: voqalize/stage.AT_CHARS}
   voqalize.sdk.stage.cues.MAX_ARG: {status: same, node: voqalize/stage.MAX_ARG}
   voqalize.sdk.stage.cues.RELEASE_CHARS: {status: same, node: voqalize/stage.RELEASE_CHARS}
   voqalize.sdk.stage.cues.RELEASE_TOKENS: {status: same, node: voqalize/stage.RELEASE_TOKENS}
-  voqalize.sdk.stage.cues.sentences: {status: pending, phase: 2, node: voqalize/stage.sentences}
+  voqalize.sdk.stage.cues.sentences: {status: same, node: voqalize/stage.sentences}
   voqalize.sdk.stage.director: {status: differs, node: voqalize/stage, reason: "how Python lays out its files; its names are in voqalize/stage"}
-  voqalize.sdk.stage.fold: {status: pending, phase: 2, node: voqalize/stage.fold}
+  voqalize.sdk.stage.fold: {status: same, node: voqalize/stage.fold}
   voqalize.sdk.stage.gen: {status: differs, node: voqalize/stage, reason: "how Python lays out its files; its names are in voqalize/stage"}
-  voqalize.sdk.stage.gen.page_spec: {status: pending, phase: 2, node: voqalize/stage.pageSpec}
-  voqalize.sdk.stage.gen.render_json: {status: pending, phase: 2, node: voqalize/stage.renderJson}
-  voqalize.sdk.stage.gen.render_prompt: {status: pending, phase: 2, node: voqalize/stage.renderPrompt}
+  voqalize.sdk.stage.gen.page_spec: {status: same, node: voqalize/stage.pageSpec}
+  voqalize.sdk.stage.gen.render_json: {status: same, node: voqalize/stage.renderJson}
+  voqalize.sdk.stage.gen.render_prompt: {status: same, node: voqalize/stage.renderPrompt}
   voqalize.sdk.stage.gen.render_python: {status: left_out, reason: "writes Python source. renderBrain writes a Node brain's half"}
-  voqalize.sdk.stage.gen.render_typescript: {status: pending, phase: 2, node: voqalize/stage.renderTypescript}
+  voqalize.sdk.stage.gen.render_typescript: {status: same, node: voqalize/stage.renderTypescript}
   voqalize.sdk.stage.labels: {status: differs, node: voqalize/stage, reason: "how Python lays out its files; its names are in voqalize/stage"}
   voqalize.sdk.stage.labels.OVERLAP: {status: same, node: voqalize/stage.OVERLAP}
-  voqalize.sdk.stage.labels.tokens: {status: pending, phase: 2, node: voqalize/stage.tokens}
+  voqalize.sdk.stage.labels.tokens: {status: same, node: voqalize/stage.tokens}
   voqalize.sdk.stage.landed_ask: {status: same, node: voqalize/stage.landedAsk}
-  voqalize.sdk.stage.load_kit: {status: pending, phase: 2, node: voqalize/stage.loadKit}
-  voqalize.sdk.stage.load_spec: {status: pending, phase: 2, node: voqalize/stage.loadSpec, reason: "an already parsed document no longer says 1 or 1.0, so its sha256 can differ from the text's"}
-  voqalize.sdk.stage.match_label: {status: pending, phase: 2, node: voqalize/stage.matchLabel}
+  voqalize.sdk.stage.load_kit: {status: same, node: voqalize/stage.loadKit}
+  voqalize.sdk.stage.load_spec: {status: differs, node: voqalize/stage.loadSpec, reason: "an already parsed document no longer says 1 or 1.0, so its sha256 can differ from the text's"}
+  voqalize.sdk.stage.match_label: {status: same, node: voqalize/stage.matchLabel}
   voqalize.sdk.stage.moves: {status: differs, node: voqalize/stage, reason: "how Python lays out its files; its names are in voqalize/stage"}
   voqalize.sdk.stage.policy: {status: differs, node: voqalize/stage, reason: "how Python lays out its files; its names are in voqalize/stage"}
-  voqalize.sdk.stage.promise_in: {status: pending, phase: 2, node: voqalize/stage.promiseIn}
+  voqalize.sdk.stage.promise_in: {status: same, node: voqalize/stage.promiseIn}
   voqalize.sdk.stage.promises: {status: differs, node: voqalize/stage, reason: "how Python lays out its files; its names are in voqalize/stage"}
-  voqalize.sdk.stage.promises.claim_in: {status: pending, phase: 2, node: voqalize/stage.claimIn}
+  voqalize.sdk.stage.promises.claim_in: {status: same, node: voqalize/stage.claimIn}
   voqalize.sdk.stage.spec: {status: differs, node: voqalize/stage, reason: "how Python lays out its files; its names are in voqalize/stage"}
   voqalize.sdk.stage.spec.PLUGIN_CLASSES: {status: same, node: voqalize/stage.PLUGIN_CLASSES}
   voqalize.sdk.stage.spec.PLUGIN_DEADLINES_MS: {status: same, node: voqalize/stage.PLUGIN_DEADLINES_MS}
@@ -658,7 +658,7 @@ items:
   voqalize.sdk.stage.spec.Scalar: {status: same, node: voqalize/stage.Scalar}
   voqalize.sdk.stage.spec.Value: {status: same, node: voqalize/stage.Value}
   voqalize.sdk.stage.spec._Strict: {status: left_out, reason: "private in Python: the pydantic base of the spec classes"}
-  voqalize.sdk.stage.spec_schema: {status: pending, phase: 2, node: voqalize/stage.specSchema}
+  voqalize.sdk.stage.spec_schema: {status: same, node: voqalize/stage.specSchema}
   voqalize.sdk.stage.state: {status: differs, node: voqalize/stage, reason: "how Python lays out its files; its names are in voqalize/stage"}
   voqalize.sdk.stage.wire: {status: differs, node: voqalize/stage, reason: "how Python lays out its files; its names are in voqalize/stage"}
 
@@ -689,10 +689,10 @@ items:
   voqalize.sdk.voice.ToolChoice.mode: {status: same, node: voqalize/voice.ToolChoice.mode}
   voqalize.sdk.voice.ToolChoice.name: {status: same, node: voqalize/voice.ToolChoice.name}
   voqalize.sdk.voice.ToolChoice.only: {status: same, node: voqalize/voice.ToolChoice.only}
-  voqalize.sdk.voice.VoiceCore: {status: pending, phase: 2, node: voqalize/voice.VoiceCore}
+  voqalize.sdk.voice.VoiceCore: {status: same, node: voqalize/voice.VoiceCore}
   voqalize.sdk.voice.VoiceCore._answer_now_request: {status: same, node: voqalize/voice.VoiceCore.answerNowRequest}
   voqalize.sdk.voice.VoiceCore._call_name: {status: same, node: voqalize/voice.VoiceCore.callName}
-  voqalize.sdk.voice.VoiceCore._invoke_tool: {status: pending, phase: 2, node: voqalize/voice.VoiceCore.invokeTool, reason: "takes a value tool() returned, or undefined, not a function, and the turn's signal, by which it tells a cut from a failure"}
+  voqalize.sdk.voice.VoiceCore._invoke_tool: {status: differs, node: voqalize/voice.VoiceCore.invokeTool, reason: "takes a value tool() returned, or undefined, not a function, and the turn's signal, by which it tells a cut from a failure"}
   voqalize.sdk.voice.VoiceCore._model_stream: {status: differs, node: voqalize/voice.VoiceCore.modelStream, reason: "takes the turn's signal as well, to stop the model"}
   voqalize.sdk.voice.VoiceCore._new_model_turn: {status: same, node: voqalize/voice.VoiceCore.newModelTurn}
   voqalize.sdk.voice.VoiceCore._new_results_turn: {status: same, node: voqalize/voice.VoiceCore.newResultsTurn}
@@ -708,20 +708,20 @@ items:
   voqalize.sdk.voice.VoiceCore._set_turn_parts: {status: same, node: voqalize/voice.VoiceCore.setTurnParts}
   voqalize.sdk.voice.VoiceCore._turn_parts: {status: same, node: voqalize/voice.VoiceCore.turnParts}
   voqalize.sdk.voice.VoiceCore._turn_request: {status: same, node: voqalize/voice.VoiceCore.turnRequest}
-  voqalize.sdk.voice.VoiceCore.append_note: {status: pending, phase: 2, node: voqalize/voice.VoiceCore.appendNote}
+  voqalize.sdk.voice.VoiceCore.append_note: {status: same, node: voqalize/voice.VoiceCore.appendNote}
   voqalize.sdk.voice.VoiceCore.greet: {status: same, node: voqalize/voice.VoiceCore.greet}
-  voqalize.sdk.voice.VoiceCore.model: {status: pending, phase: 2, node: voqalize/voice.VoiceCore.model}
+  voqalize.sdk.voice.VoiceCore.model: {status: same, node: voqalize/voice.VoiceCore.model}
   voqalize.sdk.voice.VoiceCore.on_error: {status: same, node: voqalize/voice.VoiceCore.onError}
-  voqalize.sdk.voice.VoiceCore.on_finalize: {status: pending, phase: 2, node: voqalize/voice.VoiceCore.onFinalize}
+  voqalize.sdk.voice.VoiceCore.on_finalize: {status: same, node: voqalize/voice.VoiceCore.onFinalize}
   voqalize.sdk.voice.VoiceCore.on_rtvi: {status: differs, node: voqalize/voice.VoiceCore.onRtvi, reason: "messages that wait when the call ends are all dropped, each with a WARNING that names its type; Python drops the first and starts the later ones for a moment"}
   voqalize.sdk.voice.VoiceCore.on_session_end: {status: same, node: voqalize/voice.VoiceCore.onSessionEnd}
   voqalize.sdk.voice.VoiceCore.on_session_start: {status: same, node: voqalize/voice.VoiceCore.onSessionStart}
   voqalize.sdk.voice.VoiceCore.on_user_idle: {status: differs, node: voqalize/voice.VoiceCore.onUserIdle, reason: "takes a third argument, turn: its signal aborts on an interruption, because JavaScript cannot stop code that waits"}
-  voqalize.sdk.voice.VoiceCore.on_user_message: {status: pending, phase: 2, node: voqalize/voice.VoiceCore.onUserMessage, reason: "takes a third argument, turn: its signal aborts on an interruption, because JavaScript cannot stop code that waits"}
+  voqalize.sdk.voice.VoiceCore.on_user_message: {status: differs, node: voqalize/voice.VoiceCore.onUserMessage, reason: "takes a third argument, turn: its signal aborts on an interruption, because JavaScript cannot stop code that waits"}
   voqalize.sdk.voice.VoiceCore.provider: {status: same, node: voqalize/voice.VoiceCore.provider}
-  voqalize.sdk.voice.VoiceCore.respond: {status: pending, phase: 2, node: voqalize/voice.VoiceCore.respond}
-  voqalize.sdk.voice.VoiceCore.respond_with: {status: pending, phase: 2, node: voqalize/voice.VoiceCore.respondWith}
-  voqalize.sdk.voice.VoiceCore.say_line: {status: pending, phase: 2, node: voqalize/voice.VoiceCore.sayLine}
+  voqalize.sdk.voice.VoiceCore.respond: {status: same, node: voqalize/voice.VoiceCore.respond}
+  voqalize.sdk.voice.VoiceCore.respond_with: {status: same, node: voqalize/voice.VoiceCore.respondWith}
+  voqalize.sdk.voice.VoiceCore.say_line: {status: same, node: voqalize/voice.VoiceCore.sayLine}
   voqalize.sdk.voice.VoiceCore.session: {status: same, node: voqalize/voice.VoiceCore.session}
   voqalize.sdk.voice.VoiceCore.tools: {status: differs, node: voqalize/voice.VoiceCore.tools, reason: "gives the values tool() returns, not functions: names, docstrings and types of a function are gone at run time"}
   voqalize.sdk.voice._RETRY_TEXT: {status: same, node: voqalize/voice.RETRY_TEXT}
@@ -735,79 +735,79 @@ items:
   # --- voqalize.sdk.gemini ---
   voqalize.sdk.gemini: {status: same, node: voqalize/gemini}
   voqalize.sdk.gemini.DEFAULT_MODEL: {status: same, node: voqalize/gemini.DEFAULT_MODEL}
-  voqalize.sdk.gemini.GeminiBrain: {status: pending, phase: 2, node: voqalize/gemini.GeminiBrain}
-  voqalize.sdk.gemini.GeminiBrain._answer_now_request: {status: pending, phase: 2, node: voqalize/gemini.GeminiBrain.answerNowRequest}
-  voqalize.sdk.gemini.GeminiBrain._call_name: {status: pending, phase: 2, node: voqalize/gemini.GeminiBrain.callName}
-  voqalize.sdk.gemini.GeminiBrain._model_stream: {status: pending, phase: 2, node: voqalize/gemini.GeminiBrain.modelStream, reason: "takes the turn's signal as well, to stop the model"}
-  voqalize.sdk.gemini.GeminiBrain._new_model_turn: {status: pending, phase: 2, node: voqalize/gemini.GeminiBrain.newModelTurn}
-  voqalize.sdk.gemini.GeminiBrain._new_results_turn: {status: pending, phase: 2, node: voqalize/gemini.GeminiBrain.newResultsTurn}
-  voqalize.sdk.gemini.GeminiBrain._new_text_part: {status: pending, phase: 2, node: voqalize/gemini.GeminiBrain.newTextPart}
-  voqalize.sdk.gemini.GeminiBrain._new_user_turn: {status: pending, phase: 2, node: voqalize/gemini.GeminiBrain.newUserTurn}
-  voqalize.sdk.gemini.GeminiBrain._part_is_call: {status: pending, phase: 2, node: voqalize/gemini.GeminiBrain.partIsCall}
-  voqalize.sdk.gemini.GeminiBrain._part_is_thought: {status: pending, phase: 2, node: voqalize/gemini.GeminiBrain.partIsThought}
-  voqalize.sdk.gemini.GeminiBrain._part_text: {status: pending, phase: 2, node: voqalize/gemini.GeminiBrain.partText}
-  voqalize.sdk.gemini.GeminiBrain._request_tools: {status: pending, phase: 2, node: voqalize/gemini.GeminiBrain.requestTools, reason: "gives the values tool() returns, not functions: names, docstrings and types of a function are gone at run time"}
-  voqalize.sdk.gemini.GeminiBrain._retry_note_turn: {status: pending, phase: 2, node: voqalize/gemini.GeminiBrain.retryNoteTurn}
-  voqalize.sdk.gemini.GeminiBrain._run: {status: pending, phase: 2, node: voqalize/gemini.GeminiBrain.run, reason: "takes a value tool() returned, or undefined, not a function, and the turn's signal"}
-  voqalize.sdk.gemini.GeminiBrain._set_part_text: {status: pending, phase: 2, node: voqalize/gemini.GeminiBrain.setPartText}
-  voqalize.sdk.gemini.GeminiBrain._set_turn_parts: {status: pending, phase: 2, node: voqalize/gemini.GeminiBrain.setTurnParts}
-  voqalize.sdk.gemini.GeminiBrain._turn_parts: {status: pending, phase: 2, node: voqalize/gemini.GeminiBrain.turnParts}
-  voqalize.sdk.gemini.GeminiBrain._turn_request: {status: pending, phase: 2, node: voqalize/gemini.GeminiBrain.turnRequest}
-  voqalize.sdk.gemini.GeminiBrain.append_note: {status: pending, phase: 2, node: voqalize/gemini.GeminiBrain.appendNote}
-  voqalize.sdk.gemini.GeminiBrain.append_to_context: {status: pending, phase: 2, node: voqalize/gemini.GeminiBrain.appendToContext}
+  voqalize.sdk.gemini.GeminiBrain: {status: same, node: voqalize/gemini.GeminiBrain}
+  voqalize.sdk.gemini.GeminiBrain._answer_now_request: {status: same, node: voqalize/gemini.GeminiBrain.answerNowRequest}
+  voqalize.sdk.gemini.GeminiBrain._call_name: {status: same, node: voqalize/gemini.GeminiBrain.callName}
+  voqalize.sdk.gemini.GeminiBrain._model_stream: {status: differs, node: voqalize/gemini.GeminiBrain.modelStream, reason: "takes the turn's signal as well, to stop the model"}
+  voqalize.sdk.gemini.GeminiBrain._new_model_turn: {status: same, node: voqalize/gemini.GeminiBrain.newModelTurn}
+  voqalize.sdk.gemini.GeminiBrain._new_results_turn: {status: same, node: voqalize/gemini.GeminiBrain.newResultsTurn}
+  voqalize.sdk.gemini.GeminiBrain._new_text_part: {status: same, node: voqalize/gemini.GeminiBrain.newTextPart}
+  voqalize.sdk.gemini.GeminiBrain._new_user_turn: {status: same, node: voqalize/gemini.GeminiBrain.newUserTurn}
+  voqalize.sdk.gemini.GeminiBrain._part_is_call: {status: same, node: voqalize/gemini.GeminiBrain.partIsCall}
+  voqalize.sdk.gemini.GeminiBrain._part_is_thought: {status: same, node: voqalize/gemini.GeminiBrain.partIsThought}
+  voqalize.sdk.gemini.GeminiBrain._part_text: {status: same, node: voqalize/gemini.GeminiBrain.partText}
+  voqalize.sdk.gemini.GeminiBrain._request_tools: {status: differs, node: voqalize/gemini.GeminiBrain.requestTools, reason: "gives the values tool() returns, not functions: names, docstrings and types of a function are gone at run time"}
+  voqalize.sdk.gemini.GeminiBrain._retry_note_turn: {status: same, node: voqalize/gemini.GeminiBrain.retryNoteTurn}
+  voqalize.sdk.gemini.GeminiBrain._run: {status: differs, node: voqalize/gemini.GeminiBrain.run, reason: "takes a value tool() returned, or undefined, not a function, and the turn's signal"}
+  voqalize.sdk.gemini.GeminiBrain._set_part_text: {status: same, node: voqalize/gemini.GeminiBrain.setPartText}
+  voqalize.sdk.gemini.GeminiBrain._set_turn_parts: {status: same, node: voqalize/gemini.GeminiBrain.setTurnParts}
+  voqalize.sdk.gemini.GeminiBrain._turn_parts: {status: same, node: voqalize/gemini.GeminiBrain.turnParts}
+  voqalize.sdk.gemini.GeminiBrain._turn_request: {status: same, node: voqalize/gemini.GeminiBrain.turnRequest}
+  voqalize.sdk.gemini.GeminiBrain.append_note: {status: same, node: voqalize/gemini.GeminiBrain.appendNote}
+  voqalize.sdk.gemini.GeminiBrain.append_to_context: {status: same, node: voqalize/gemini.GeminiBrain.appendToContext}
   voqalize.sdk.gemini.GeminiBrain.greet: {status: same, node: voqalize/gemini.GeminiBrain.greet}
-  voqalize.sdk.gemini.GeminiBrain.model: {status: pending, phase: 2, node: voqalize/gemini.GeminiBrain.model}
+  voqalize.sdk.gemini.GeminiBrain.model: {status: same, node: voqalize/gemini.GeminiBrain.model}
   voqalize.sdk.gemini.GeminiBrain.on_error: {status: same, node: voqalize/gemini.GeminiBrain.onError}
-  voqalize.sdk.gemini.GeminiBrain.on_finalize: {status: pending, phase: 2, node: voqalize/gemini.GeminiBrain.onFinalize}
+  voqalize.sdk.gemini.GeminiBrain.on_finalize: {status: same, node: voqalize/gemini.GeminiBrain.onFinalize}
   voqalize.sdk.gemini.GeminiBrain.on_rtvi: {status: differs, node: voqalize/gemini.GeminiBrain.onRtvi, reason: "messages that wait when the call ends are all dropped, each with a WARNING that names its type; Python drops the first and starts the later ones for a moment"}
   voqalize.sdk.gemini.GeminiBrain.on_session_end: {status: same, node: voqalize/gemini.GeminiBrain.onSessionEnd}
   voqalize.sdk.gemini.GeminiBrain.on_session_start: {status: same, node: voqalize/gemini.GeminiBrain.onSessionStart}
   voqalize.sdk.gemini.GeminiBrain.on_user_idle: {status: differs, node: voqalize/gemini.GeminiBrain.onUserIdle, reason: "takes a third argument, turn: its signal aborts on an interruption, because JavaScript cannot stop code that waits"}
-  voqalize.sdk.gemini.GeminiBrain.on_user_message: {status: pending, phase: 2, node: voqalize/gemini.GeminiBrain.onUserMessage, reason: "takes a third argument, turn: its signal aborts on an interruption, because JavaScript cannot stop code that waits"}
+  voqalize.sdk.gemini.GeminiBrain.on_user_message: {status: differs, node: voqalize/gemini.GeminiBrain.onUserMessage, reason: "takes a third argument, turn: its signal aborts on an interruption, because JavaScript cannot stop code that waits"}
   voqalize.sdk.gemini.GeminiBrain.provider: {status: same, node: voqalize/gemini.GeminiBrain.provider}
-  voqalize.sdk.gemini.GeminiBrain.respond: {status: pending, phase: 2, node: voqalize/gemini.GeminiBrain.respond}
-  voqalize.sdk.gemini.GeminiBrain.respond_with: {status: pending, phase: 2, node: voqalize/gemini.GeminiBrain.respondWith}
-  voqalize.sdk.gemini.GeminiBrain.say_line: {status: pending, phase: 2, node: voqalize/gemini.GeminiBrain.sayLine}
+  voqalize.sdk.gemini.GeminiBrain.respond: {status: same, node: voqalize/gemini.GeminiBrain.respond}
+  voqalize.sdk.gemini.GeminiBrain.respond_with: {status: same, node: voqalize/gemini.GeminiBrain.respondWith}
+  voqalize.sdk.gemini.GeminiBrain.say_line: {status: same, node: voqalize/gemini.GeminiBrain.sayLine}
   voqalize.sdk.gemini.GeminiBrain.session: {status: differs, node: voqalize/gemini.GeminiBrain.session, reason: "read before the call started, its error says constructor where Python's says __init__"}
-  voqalize.sdk.gemini.GeminiBrain.system_instruction: {status: pending, phase: 2, node: voqalize/gemini.GeminiBrain.systemInstruction}
+  voqalize.sdk.gemini.GeminiBrain.system_instruction: {status: same, node: voqalize/gemini.GeminiBrain.systemInstruction}
   voqalize.sdk.gemini.GeminiBrain.tools: {status: differs, node: voqalize/gemini.GeminiBrain.tools, reason: "gives the values tool() returns, not functions: names, docstrings and types of a function are gone at run time"}
   voqalize.sdk.gemini.VOICE_THINKING: {status: same, node: voqalize/gemini.VOICE_THINKING, value_ok: "an object, which the two lists write differently; surface-map.test.ts compares it field by field"}
 
   # --- voqalize.sdk.openai ---
   voqalize.sdk.openai: {status: same, node: voqalize/openai}
-  voqalize.sdk.openai.OpenAIBrain: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain}
-  voqalize.sdk.openai.OpenAIBrain._answer_now_request: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain.answerNowRequest}
-  voqalize.sdk.openai.OpenAIBrain._call_name: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain.callName}
-  voqalize.sdk.openai.OpenAIBrain._model_stream: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain.modelStream, reason: "takes the turn's signal as well, to stop the model"}
-  voqalize.sdk.openai.OpenAIBrain._new_model_turn: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain.newModelTurn}
-  voqalize.sdk.openai.OpenAIBrain._new_results_turn: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain.newResultsTurn}
-  voqalize.sdk.openai.OpenAIBrain._new_text_part: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain.newTextPart}
-  voqalize.sdk.openai.OpenAIBrain._new_user_turn: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain.newUserTurn}
-  voqalize.sdk.openai.OpenAIBrain._part_is_call: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain.partIsCall}
-  voqalize.sdk.openai.OpenAIBrain._part_is_thought: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain.partIsThought}
-  voqalize.sdk.openai.OpenAIBrain._part_text: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain.partText}
-  voqalize.sdk.openai.OpenAIBrain._request_tools: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain.requestTools, reason: "gives the values tool() returns, not functions: names, docstrings and types of a function are gone at run time"}
-  voqalize.sdk.openai.OpenAIBrain._run: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain.run, reason: "takes a value tool() returned, or undefined, not a function, and the turn's signal"}
-  voqalize.sdk.openai.OpenAIBrain._set_part_text: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain.setPartText}
-  voqalize.sdk.openai.OpenAIBrain._set_turn_parts: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain.setTurnParts}
-  voqalize.sdk.openai.OpenAIBrain._turn_parts: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain.turnParts}
-  voqalize.sdk.openai.OpenAIBrain._turn_request: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain.turnRequest}
-  voqalize.sdk.openai.OpenAIBrain.append_note: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain.appendNote}
+  voqalize.sdk.openai.OpenAIBrain: {status: same, node: voqalize/openai.OpenAIBrain}
+  voqalize.sdk.openai.OpenAIBrain._answer_now_request: {status: same, node: voqalize/openai.OpenAIBrain.answerNowRequest}
+  voqalize.sdk.openai.OpenAIBrain._call_name: {status: same, node: voqalize/openai.OpenAIBrain.callName}
+  voqalize.sdk.openai.OpenAIBrain._model_stream: {status: differs, node: voqalize/openai.OpenAIBrain.modelStream, reason: "takes the turn's signal as well, to stop the model"}
+  voqalize.sdk.openai.OpenAIBrain._new_model_turn: {status: same, node: voqalize/openai.OpenAIBrain.newModelTurn}
+  voqalize.sdk.openai.OpenAIBrain._new_results_turn: {status: same, node: voqalize/openai.OpenAIBrain.newResultsTurn}
+  voqalize.sdk.openai.OpenAIBrain._new_text_part: {status: same, node: voqalize/openai.OpenAIBrain.newTextPart}
+  voqalize.sdk.openai.OpenAIBrain._new_user_turn: {status: same, node: voqalize/openai.OpenAIBrain.newUserTurn}
+  voqalize.sdk.openai.OpenAIBrain._part_is_call: {status: same, node: voqalize/openai.OpenAIBrain.partIsCall}
+  voqalize.sdk.openai.OpenAIBrain._part_is_thought: {status: same, node: voqalize/openai.OpenAIBrain.partIsThought}
+  voqalize.sdk.openai.OpenAIBrain._part_text: {status: same, node: voqalize/openai.OpenAIBrain.partText}
+  voqalize.sdk.openai.OpenAIBrain._request_tools: {status: differs, node: voqalize/openai.OpenAIBrain.requestTools, reason: "gives the values tool() returns, not functions: names, docstrings and types of a function are gone at run time"}
+  voqalize.sdk.openai.OpenAIBrain._run: {status: differs, node: voqalize/openai.OpenAIBrain.run, reason: "takes a value tool() returned, or undefined, not a function, and the turn's signal"}
+  voqalize.sdk.openai.OpenAIBrain._set_part_text: {status: same, node: voqalize/openai.OpenAIBrain.setPartText}
+  voqalize.sdk.openai.OpenAIBrain._set_turn_parts: {status: same, node: voqalize/openai.OpenAIBrain.setTurnParts}
+  voqalize.sdk.openai.OpenAIBrain._turn_parts: {status: same, node: voqalize/openai.OpenAIBrain.turnParts}
+  voqalize.sdk.openai.OpenAIBrain._turn_request: {status: same, node: voqalize/openai.OpenAIBrain.turnRequest}
+  voqalize.sdk.openai.OpenAIBrain.append_note: {status: same, node: voqalize/openai.OpenAIBrain.appendNote}
   voqalize.sdk.openai.OpenAIBrain.greet: {status: same, node: voqalize/openai.OpenAIBrain.greet}
-  voqalize.sdk.openai.OpenAIBrain.model: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain.model}
+  voqalize.sdk.openai.OpenAIBrain.model: {status: same, node: voqalize/openai.OpenAIBrain.model}
   voqalize.sdk.openai.OpenAIBrain.on_error: {status: same, node: voqalize/openai.OpenAIBrain.onError}
-  voqalize.sdk.openai.OpenAIBrain.on_finalize: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain.onFinalize}
+  voqalize.sdk.openai.OpenAIBrain.on_finalize: {status: same, node: voqalize/openai.OpenAIBrain.onFinalize}
   voqalize.sdk.openai.OpenAIBrain.on_rtvi: {status: differs, node: voqalize/openai.OpenAIBrain.onRtvi, reason: "messages that wait when the call ends are all dropped, each with a WARNING that names its type; Python drops the first and starts the later ones for a moment"}
   voqalize.sdk.openai.OpenAIBrain.on_session_end: {status: same, node: voqalize/openai.OpenAIBrain.onSessionEnd}
   voqalize.sdk.openai.OpenAIBrain.on_session_start: {status: same, node: voqalize/openai.OpenAIBrain.onSessionStart}
   voqalize.sdk.openai.OpenAIBrain.on_user_idle: {status: differs, node: voqalize/openai.OpenAIBrain.onUserIdle, reason: "takes a third argument, turn: its signal aborts on an interruption, because JavaScript cannot stop code that waits"}
-  voqalize.sdk.openai.OpenAIBrain.on_user_message: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain.onUserMessage, reason: "takes a third argument, turn: its signal aborts on an interruption, because JavaScript cannot stop code that waits"}
+  voqalize.sdk.openai.OpenAIBrain.on_user_message: {status: differs, node: voqalize/openai.OpenAIBrain.onUserMessage, reason: "takes a third argument, turn: its signal aborts on an interruption, because JavaScript cannot stop code that waits"}
   voqalize.sdk.openai.OpenAIBrain.provider: {status: same, node: voqalize/openai.OpenAIBrain.provider}
-  voqalize.sdk.openai.OpenAIBrain.respond: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain.respond}
-  voqalize.sdk.openai.OpenAIBrain.respond_with: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain.respondWith}
-  voqalize.sdk.openai.OpenAIBrain.say_line: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain.sayLine}
+  voqalize.sdk.openai.OpenAIBrain.respond: {status: same, node: voqalize/openai.OpenAIBrain.respond}
+  voqalize.sdk.openai.OpenAIBrain.respond_with: {status: same, node: voqalize/openai.OpenAIBrain.respondWith}
+  voqalize.sdk.openai.OpenAIBrain.say_line: {status: same, node: voqalize/openai.OpenAIBrain.sayLine}
   voqalize.sdk.openai.OpenAIBrain.session: {status: differs, node: voqalize/openai.OpenAIBrain.session, reason: "read before the call started, its error says constructor where Python's says __init__"}
-  voqalize.sdk.openai.OpenAIBrain.system_instruction: {status: pending, phase: 2, node: voqalize/openai.OpenAIBrain.systemInstruction}
+  voqalize.sdk.openai.OpenAIBrain.system_instruction: {status: same, node: voqalize/openai.OpenAIBrain.systemInstruction}
   voqalize.sdk.openai.OpenAIBrain.tools: {status: differs, node: voqalize/openai.OpenAIBrain.tools, reason: "gives the values tool() returns, not functions: names, docstrings and types of a function are gone at run time"}
 
   # --- voqalize.conformance -> voqalize/conformance ---
@@ -1022,23 +1022,23 @@ items:
   "cli:python -m voqalize.conformance --self-test": {status: pending, phase: 3, node: cli:voqalize conformance --self-test}
   "cli:python -m voqalize.conformance --timeout": {status: pending, phase: 3, node: cli:voqalize conformance --timeout}
   cli:voqalize: {status: same, node: cli:voqalize}
-  "cli:voqalize stage": {status: pending, phase: 2, node: cli:voqalize stage}
-  "cli:voqalize stage check": {status: pending, phase: 2, node: cli:voqalize stage check}
-  "cli:voqalize stage check --budget": {status: pending, phase: 2, node: cli:voqalize stage check --budget}
-  "cli:voqalize stage check --strict": {status: pending, phase: 2, node: cli:voqalize stage check --strict}
-  "cli:voqalize stage check <spec>": {status: pending, phase: 2, node: "cli:voqalize stage check <spec>"}
-  "cli:voqalize stage gen": {status: pending, phase: 2, node: cli:voqalize stage gen, reason: "writes a Node brain's half where Python writes Python"}
-  "cli:voqalize stage gen --json": {status: pending, phase: 2, node: cli:voqalize stage gen --json}
-  "cli:voqalize stage gen --prompt": {status: pending, phase: 2, node: cli:voqalize stage gen --prompt}
+  "cli:voqalize stage": {status: same, node: cli:voqalize stage}
+  "cli:voqalize stage check": {status: same, node: cli:voqalize stage check}
+  "cli:voqalize stage check --budget": {status: same, node: cli:voqalize stage check --budget}
+  "cli:voqalize stage check --strict": {status: same, node: cli:voqalize stage check --strict}
+  "cli:voqalize stage check <spec>": {status: same, node: "cli:voqalize stage check <spec>"}
+  "cli:voqalize stage gen": {status: differs, node: cli:voqalize stage gen, reason: "writes a Node brain's half where Python writes Python"}
+  "cli:voqalize stage gen --json": {status: same, node: cli:voqalize stage gen --json}
+  "cli:voqalize stage gen --prompt": {status: same, node: cli:voqalize stage gen --prompt}
   "cli:voqalize stage gen --py": {status: left_out, reason: "writes Python source. --brain writes a Node brain's half"}
-  "cli:voqalize stage gen --ts": {status: pending, phase: 2, node: cli:voqalize stage gen --ts}
-  "cli:voqalize stage gen <spec>": {status: pending, phase: 2, node: "cli:voqalize stage gen <spec>"}
-  "cli:voqalize stage schema": {status: pending, phase: 2, node: cli:voqalize stage schema}
-  "cli:voqalize stage schema --out": {status: pending, phase: 2, node: cli:voqalize stage schema --out}
+  "cli:voqalize stage gen --ts": {status: same, node: cli:voqalize stage gen --ts}
+  "cli:voqalize stage gen <spec>": {status: same, node: "cli:voqalize stage gen <spec>"}
+  "cli:voqalize stage schema": {status: same, node: cli:voqalize stage schema}
+  "cli:voqalize stage schema --out": {status: same, node: cli:voqalize stage schema --out}
   "cli:voqalize types": {status: differs, node: cli:voqalize types, reason: "reads defineAction and defineEvent values from a JavaScript or TypeScript module"}
   "cli:voqalize types --event-union-name": {status: same, node: cli:voqalize types --event-union-name}
   "cli:voqalize types --out": {status: same, node: cli:voqalize types --out}
-  "cli:voqalize types --scene": {status: pending, phase: 2, node: cli:voqalize types --scene, reason: "writes the spec as a Node brain's module, like stage gen --brain; Python writes Python"}
+  "cli:voqalize types --scene": {status: differs, node: cli:voqalize types --scene, reason: "writes the spec as a Node brain's module, like stage gen --brain; Python writes Python"}
   "cli:voqalize types --union-name": {status: same, node: cli:voqalize types --union-name}
   "cli:voqalize types <module>": {status: differs, node: "cli:voqalize types <module>", reason: "reads defineAction and defineEvent values from a JavaScript or TypeScript module"}
 
@@ -1092,14 +1092,15 @@ node_only:
   voqalize/voice.VoiceCoreOptions: {reason: "the constructor's options, keywords in Python"}
   voqalize/gemini.GeminiBrainOptions: {reason: "the constructor's options, keywords in Python"}
   voqalize/openai.OpenAIBrainOptions: {reason: "the constructor's options, keywords in Python"}
-  voqalize/stage.renderBrain: {phase: 2, reason: "writes the spec as a Node brain's module, where Python writes Python"}
-  "cli:voqalize stage gen --brain": {phase: 2, reason: "writes the spec as a Node brain's module, where Python writes Python"}
+  voqalize/stage.renderBrain: {reason: "writes the spec as a Node brain's module, where Python writes Python"}
+  "cli:voqalize stage gen --brain": {reason: "writes the spec as a Node brain's module, where Python writes Python"}
   voqalize/voice.Tool.type: {reason: "tells objects apart without instanceof, so two copies of the package can meet"}
   voqalize/voice.Tool.needsResultNow: {reason: "in Python a mark that needs_result_now leaves on the function"}
   voqalize/voice.Tool.param: {reason: "the one parameter that holds the input on Gemini; in Python it follows from the signature"}
+  voqalize/voice.Tool.returns: {reason: "the schema of its result, told to Gemini only. Python reads the return type of the function, which is gone at run time here"}
   voqalize/voice.ToolOptions: {reason: "what tool takes"}
-  voqalize/gemini.GeminiBrain.invokeTool: {phase: 2, reason: "inherited from VoiceCore; Python lists its private helpers there only"}
-  voqalize/openai.OpenAIBrain.invokeTool: {phase: 2, reason: "inherited from VoiceCore; Python lists its private helpers there only"}
+  voqalize/gemini.GeminiBrain.invokeTool: {reason: "inherited from VoiceCore; Python lists its private helpers there only"}
+  voqalize/openai.OpenAIBrain.invokeTool: {reason: "inherited from VoiceCore; Python lists its private helpers there only"}
   voqalize/openai.OpenAIBrain.retryNoteTurn: {reason: "inherited from VoiceCore; Python lists its private helpers there only"}
   voqalize/conformance.BrainServerOptions: {reason: "the constructor's options, or the function's, keywords in Python"}
   voqalize/conformance.ScenarioContextOptions: {reason: "the constructor's options, or the function's, keywords in Python"}
@@ -1112,10 +1113,10 @@ node_only:
   voqalize/conformance.RecordedMessage: {reason: "the type of an entry that is a plain dict in Python"}
   voqalize/conformance.RecordedAppMessage: {reason: "the type of an entry that is a plain dict in Python"}
   voqalize/conformance.RecordedCancel: {reason: "the type of an entry that is a plain dict in Python"}
-  voqalize/stage.StageCue.type: {phase: 2, reason: "says that this is an action: Node tells objects apart by a tag"}
-  voqalize/stage.StageCue.command: {phase: 2, reason: "the name on the wire, written out: Python takes it from the class name"}
-  voqalize/stage.StageMove.type: {phase: 2, reason: "says that this is an action: Node tells objects apart by a tag"}
-  voqalize/stage.StageMove.command: {phase: 2, reason: "the name on the wire, written out: Python takes it from the class name"}
+  voqalize/stage.StageCue.type: {reason: "says that this is an action: Node tells objects apart by a tag"}
+  voqalize/stage.StageCue.command: {reason: "the name on the wire, written out: Python takes it from the class name"}
+  voqalize/stage.StageMove.type: {reason: "says that this is an action: Node tells objects apart by a tag"}
+  voqalize/stage.StageMove.command: {reason: "the name on the wire, written out: Python takes it from the class name"}
   voqalize/conformance.ConformanceState.type: {reason: "says that this is an action: Node tells objects apart by a tag"}
   voqalize/conformance.ConformanceState.command: {reason: "the name on the wire, written out: Python takes it from the class name"}
   voqalize/conformance.OpenPanel.type: {reason: "says that this is an action: Node tells objects apart by a tag"}

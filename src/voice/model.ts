@@ -49,11 +49,11 @@ export class ModelUsage {
       readonly reasoning?: number | null | undefined
     } = {},
   ) {
-    this.input = fields.input ?? null
-    this.cachedInput = fields.cachedInput ?? null
-    this.cacheWrite = fields.cacheWrite ?? null
-    this.output = fields.output ?? null
-    this.reasoning = fields.reasoning ?? null
+    this.input = count(fields.input)
+    this.cachedInput = count(fields.cachedInput)
+    this.cacheWrite = count(fields.cacheWrite)
+    this.output = count(fields.output)
+    this.reasoning = count(fields.reasoning)
   }
 
   /** The numbers under the names that `TurnStep.counts` uses, without those that are null. */
@@ -80,6 +80,9 @@ export class ModelUsage {
     })
   }
 }
+
+/** A log line above DEBUG shows the counts, so whatever else an API sends in the place of one is left out. */
+const count = (given: unknown): number | null => (typeof given === 'number' ? given : null)
 
 /** One step of the model's stream. */
 export class ModelChunk {

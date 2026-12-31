@@ -65,6 +65,9 @@ func TestOverlayErrors(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			in := loadClean(t)
 			tc.mutate(in.Overlay)
+			if hasKey(in.Overlay.Layers, "schemas") {
+				in.SchemasTarget = nil // a pending layer has no results
+			}
 			r := analyze(in)
 			for _, p := range r.Problems {
 				if p.Layer == tc.layer && p.Class == tc.class && p.ID == tc.id {

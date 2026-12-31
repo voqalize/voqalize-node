@@ -16,13 +16,13 @@ import {
 import { ErrorCode } from '../wire/vocabulary.ts'
 import { bindSession } from './brain-session.ts'
 import type { Clock } from './clock.ts'
-import { runInCall, type CallContext } from './context.ts'
+import { runInCall, type CallContext, type SentSpeech } from './context.ts'
 import { log } from './logger.ts'
 import { warnDroppedEvent, type Emitter, type SessionAdapter } from './runner.ts'
 import { errorMessage } from './safe-text.ts'
 import { SessionCore } from './session-core.ts'
 import { SurrogateHold } from './text.ts'
-import { describe, TurnRun } from './turn.ts'
+import { abortError, describe, TurnRun } from './turn.ts'
 
 /** How long closing waits for callbacks that still run, before it logs them and goes on. */
 export const CLOSE_TIMEOUT_MS = 5_000
@@ -131,6 +131,8 @@ export class BrainAdapter implements SessionAdapter {
     const session = new SessionCore({
       start: frame, agentId: this.#context.agentId, emitter: this.#emitter, clock: this.#clock,
     })
+    // A second start: answers go to the new session from here on.
+    this.#session?.disconnected()
     this.#session = session
     if (this.#unreachable) session.disconnected()
     bindSession(this.#brain, session)
@@ -194,7 +196,7 @@ export class BrainAdapter implements SessionAdapter {
     const mouth = this.#mouth(session, turnId)
     const run = new TurnRun({
       turnId,
-      context: this.#context,
+      context: { ...this.#context, sent: mouth.sent },
       speak,
       onSpeech: (speech) => mouth.say(speech),
       onSettled: (how, error) => {
@@ -335,6 +337,7 @@ export class BrainAdapter implements SessionAdapter {
     const turns = [...this.#turns.keys()]
     this.#turns.clear()
     for (const run of turns) run.cut()
+    this.#context.over?.abort(abortError('the call is over'))
     // A hook has no signal. What it can learn is that its request will not be answered.
     this.#session?.discardPending()
     await this.#within(Promise.allSettled(this.#running.keys()), () => {
@@ -372,6 +375,7 @@ class Mouth {
   readonly #emitter: Emitter
   readonly #generated: Map<number, string>
   readonly #turnOf: Map<bigint, number>
+  readonly sent: SentSpeech = { starts: [], words: [] }
   /** The speech that is open: started, and not ended by the brain. */
   #open: { readonly id: number; readonly hold: SurrogateHold } | null = null
 
@@ -393,8 +397,9 @@ class Mouth {
   say(speech: Speech): void {
     const type: unknown = (speech as { type?: unknown } | null | undefined)?.type
     if (type === 'speechStart') this.start(speech as { speechId: number | null })
-    else if (type === 'speechChunk') this.chunk((speech as { text: unknown }).text)
-    else if (type === 'speechEnd') this.end()
+    else if (type === 'speechChunk') {
+      if (this.chunk((speech as { text: unknown }).text)) this.sent.words.push({ chunk: speech, speechId: this.#open!.id })
+    } else if (type === 'speechEnd') this.end()
     else throw new WireError(`a brain may not yield ${describe(speech)}`)
   }
 
@@ -404,17 +409,21 @@ class Mouth {
     }
     const id = this.#session.nextSpeechId()
     speech.speechId = id
+    this.sent.starts.push(id)
     this.#open = { id, hold: new SurrogateHold() }
     this.#generated.set(id, '')
     this.#turnOf.set(BigInt(id), this.#turnId)
     this.#emitter.send(new SpeechStartFrame({ speechId: BigInt(id), turnId: BigInt(this.#turnId) }))
   }
 
-  chunk(text: unknown): void {
+  /** True when words went out. */
+  chunk(text: unknown): boolean {
     if (this.#open === null) throw new WireError('SpeechChunk outside a speech unit')
-    if (!text || this.#session.isClosed(this.#open.id)) return
+    if (!text || this.#session.isClosed(this.#open.id)) return false
     if (typeof text !== 'string') throw new TypeError(`the text of a SpeechChunk must be a string, not ${describe(text)}`)
-    this.#send(this.#open.id, this.#open.hold.push(text))
+    const ready = this.#open.hold.push(text)
+    // Half an emoji goes with the next chunk.
+    return ready === '' || this.#send(this.#open.id, ready)
   }
 
   end(): void {
@@ -436,9 +445,10 @@ class Mouth {
   }
 
   /** Counts as generated only what is on its way: a full queue drops it (Python issue 307). */
-  #send(id: number, text: string): void {
-    if (text === '' || !this.#emitter.send(new SpeechChunkFrame({ speechId: BigInt(id), text }))) return
+  #send(id: number, text: string): boolean {
+    if (text === '' || !this.#emitter.send(new SpeechChunkFrame({ speechId: BigInt(id), text }))) return false
     this.#generated.set(id, (this.#generated.get(id) ?? '') + text)
+    return true
   }
 }
 

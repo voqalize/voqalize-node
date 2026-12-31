@@ -1,0 +1,60 @@
+{
+  "name": "a_thought_ahead_of_speech_with_a_leaked_call",
+  "about": "A thought with text, then speech that turns into a call written as text. The cut leaves the thought alone; in Python the finalize after it does not (issue 311).",
+  "clause": "8",
+  "engines": [
+    "gemini"
+  ],
+  "hops": [
+    [
+      {
+        "thought": "The user wants rooms."
+      },
+      {
+        "say": [
+          "Let me look. ",
+          "{\"name\": \"ping\"}"
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Three are free."
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": "Let me look."
+      }
+    },
+    {
+      "finalize": {
+        "unit": 2,
+        "heard": "Three are free."
+      }
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

@@ -5,15 +5,13 @@ source: "@voqalize/agent-sdk"
 
 # Layers with no results yet, and the phase that brings them. Remove a line when its runner runs.
 layers:
-  stage: {pending: 2, reason: "Stage arrives in phase 2"}
-  contract: {pending: 2, reason: "the Gemini and OpenAI brains arrive in phase 2"}
-  schemas: {pending: 2, reason: "its cases and format are decided in phase 2"}
   calls: {pending: 3, part: own_kit, reason: "the conformance kit arrives in phase 3"}
 
 # Differences that touch many cases.
 rules:
   json_text_by_value: {reason: "init and data are written with JSON.stringify: the same values, other spaces and escapes"}
   spoken_text_at_debug: {reason: "what was said, a move's arguments and values from the page can hold names and phone numbers"}
+  page_words_at_debug: {reason: "a page can put anything into the names it sends, so only a DEBUG line holds them"}
 
 wire:
   session_start_init_numbers: {part: both, status: differs, reason: "a JavaScript number rounds whole numbers beyond 2^53 and writes -0.0 as 0; initJson keeps the exact text"}
@@ -64,5 +62,42 @@ frames:
   session_start_fields: {reason: "a JavaScript number rounds whole numbers beyond 2^53; initJson keeps the exact text"}
   session_end_still_sends: {reason: "after an End or a Cancel, runSession returns when closing is complete; Python waits for the next event of the socket"}
   teardown_close_during_session_end: {reason: "runSession returns only after onSessionEnd has finished (issue 306)"}
-stage: {}
-contract: {}
+stage:
+  on_landed_fails: {reason: "an error of onLanded inside handle is logged at ERROR, and the result counts; landed() of the brain itself still throws it"}
+  on_progress_fails: {reason: "an error of onProgress inside handle is logged at ERROR, and the progress comes back"}
+  note_attribute: {reason: "a note that asks for an attribute of a value is left out with an ERROR, and the event still counts"}
+  note_width_limit: {reason: "a width or a precision above 1048576 is refused: the note is left out with an ERROR, and the event still counts"}
+  note_padding_limit: {reason: "E1: more than 1048576 characters of padding in one note: the note is left out with an ERROR, and the event still counts"}
+  dispatch_fails_queued: {reason: "a queued move that cannot be sent is logged at ERROR, and the result of the move before it still comes back (issue 308)"}
+  hello_versions: {reason: "the schema is followed strictly: \"1\" and true are not 1; a whole number above 2^53 is refused, so its message is dropped"}
+  mirror_equality_nested: {reason: "a whole number above 2^53 is refused, so its message is dropped; a note that cannot be written is left out and the event still counts (issue 309); JavaScript cannot tell 2.0 from 2: equal in value"}
+  mirror_numbers: {reason: "JavaScript cannot tell 2.0 from 2: equal in value; a whole number above 2^53 is refused, so its message is dropped"}
+  mirror_slices: {reason: "JavaScript cannot tell 2.0 from 2: equal in value"}
+  note_brace_in_name: {reason: "a note that cannot be written is left out with an ERROR, and the event still counts (issue 309)"}
+  note_number_format: {reason: "a note that cannot be written is left out with an ERROR, and the event still counts (issue 309)"}
+  progress_fields: {reason: "the schema is followed strictly: \"2\" is not 2"}
+  react_gap: {reason: "JavaScript cannot tell 2.0 from 2: equal in value"}
+  reenter_on_landed_expire_self: {reason: "a move that was given up inside its own onLanded gives its result with late set (issue 310)"}
+  refusal_equality: {reason: "a JavaScript number rounds whole numbers beyond 2^53, so two of them can be the same"}
+  result_fields: {reason: "the schema is followed strictly: \"2\" is not 2"}
+  send_arg_repr: {reason: "JavaScript cannot tell 2.0 from 2: equal in value, and it rounds whole numbers beyond 2^53"}
+  send_arg_values: {reason: "JavaScript cannot tell 2.0 from 2: equal in value"}
+contract:
+  a_finalize_ahead_of_a_leaked_call: {gemini: {reason: "A3: a finalize closes its unit. What the answer says after it is not heard, and a call written as text does not bring the full text back"}, openai: {reason: "A3: a finalize closes its unit. What the answer says after it is not heard, and a call written as text does not bring the full text back"}}
+  a_finalize_while_the_answer_still_runs: {gemini: {reason: "A3: a finalize closes its unit. What the answer says after it is not heard, and a call written as text does not bring the full text back"}, openai: {reason: "A3: a finalize closes its unit. What the answer says after it is not heard, and a call written as text does not bring the full text back"}}
+  a_thought_ahead_of_speech_that_was_cut_off: {gemini: {reason: "issue 311: what the caller heard is never written into a thought, which keeps its own words and its signature"}}
+  a_thought_ahead_of_speech_with_a_leaked_call: {gemini: {reason: "issue 311: what the caller heard is never written into a thought, which keeps its own words and its signature"}}
+  a_thought_signature_goes_back_with_its_part: {gemini: {reason: "issue 311: what the caller heard is never written into a thought, which keeps its own words and its signature"}}
+  interleaved_reasoning_survives_a_cut_unit: {gemini: {reason: "issue 311: what the caller heard is never written into a thought, which keeps its own words and its signature"}}
+  reasoning_left_last_is_not_sent_back: {gemini: {reason: "issue 311: what the caller heard is never written into a thought, which keeps its own words and its signature. So a thought before speech that nobody heard stays as well"}}
+  a_failed_call_shows_whole_numbers_as_written: {gemini: {reason: "JavaScript cannot tell 2.0 from 2: equal in value"}}
+  a_tool_result_nested_with_sorted_keys: {gemini: {reason: "JavaScript cannot tell 2.0 from 2: equal in value"}, openai: {reason: "JavaScript cannot tell 2.0 from 2: equal in value"}}
+  a_tool_result_nested_with_unsorted_keys: {gemini: {reason: "JavaScript cannot tell 2.0 from 2: equal in value"}, openai: {reason: "JavaScript cannot tell 2.0 from 2: equal in value"}}
+  a_tool_result_with_large_numbers_and_text: {gemini: {reason: "a JavaScript number rounds whole numbers beyond 2^53, and cannot tell 1.0 from 1"}, openai: {reason: "a JavaScript number rounds whole numbers beyond 2^53, and cannot tell 1.0 from 1"}}
+  a_tool_result_with_special_floats: {gemini: {reason: "B2: Google's package writes the request with JSON.stringify, which writes -0.0 as 0. And JavaScript cannot tell 3.0 from 3: equal in value"}, openai: {reason: "JavaScript cannot tell 2.0 from 2: equal in value"}}
+  refused_arguments_are_answered: {gemini: {reason: "B1: what is wrong with an argument is told in the words of the schema library, zod here. A class has no module in JavaScript"}, openai: {reason: "B1: what is wrong with an argument is told in the words of the schema library, zod here"}}
+  a_gemini_call_without_its_args_is_answered: {gemini: {reason: "B1: the error names the class of the brain, because a tool does not know the class that defines it. And JavaScript cannot tell 2.0 from 2: equal in value"}}
+  a_sync_tool_is_refused: {left_out: {reason: "B4: JavaScript cannot tell a function that will return a promise from one that will not"}}
+schemas:
+  KeyEvent: {reason: "B3: the names of a map are text in JSON, so the model is told \"1\" and \"2\", not the numbers"}
+  KeyLitInt: {reason: "B3: the names of a map are text in JSON, so the model is told \"1\" and \"2\". Python does not tell it which names there are"}

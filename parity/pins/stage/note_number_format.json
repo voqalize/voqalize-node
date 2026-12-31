@@ -1,0 +1,52 @@
+{
+  "name": "note_number_format",
+  "steps": [
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"cart\", \"version\": 1, \"note\": null, \"changed\": true, \"ask\": null}}"
+      ],
+      "log": [
+        "ERROR stage: cart.changed: its note cannot be written: a format that text does not take",
+        "INFO stage: cart.changed by visitor -> cart v1"
+      ]
+    },
+    {
+      "events": [
+        "return {\"slices\": [\"cart\", \"form\"], \"version\": 1, \"value\": \"{\\\"total\\\": 12.5}\", \"read\": \"The cart, as the page last reported it (version 1):\\ntotal: 12.5\"}"
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"form\", \"version\": 1, \"note\": \"[The visitor filled in the form]\", \"changed\": true, \"ask\": null}}"
+      ],
+      "log": [
+        "ERROR stage: form.changed: its ask cannot be written: a format that text does not take",
+        "INFO stage: form.changed by visitor -> form v1"
+      ]
+    },
+    {
+      "events": [
+        "return {\"slices\": [\"cart\", \"form\"], \"version\": 1, \"value\": \"{\\\"label\\\": \\\"a\\\", \\\"n\\\": 1}\", \"read\": \"The form, as the page last reported it (version 1):\\nlabel: a\\nn: 1\"}"
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"cart\", \"version\": 2, \"note\": \"[SS The visitor cleared]\", \"changed\": true, \"ask\": null}}"
+      ],
+      "log": [
+        "INFO stage: cart.cleared by visitor -> cart v2"
+      ]
+    },
+    {
+      "events": [
+        "return {\"slices\": [\"cart\", \"form\"], \"version\": 2, \"value\": \"{}\", \"read\": \"The cart is empty.\"}"
+      ],
+      "log": []
+    }
+  ]
+}

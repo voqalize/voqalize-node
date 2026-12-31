@@ -18,7 +18,9 @@ export async function main(argv: readonly string[], output: CliOutput): Promise<
   let command = find('')
   let words = 0
   for (; words < argv.length; words++) {
-    const next = COMMANDS.find(({ path }) => path === `${command.path} ${argv[words]}`.trim())
+    const word = argv[words]!
+    // An empty argument is no command, and not the one before it either.
+    const next = COMMANDS.find(({ path }) => word !== '' && path === `${command.path} ${word}`.trim())
     if (next === undefined) break
     command = next
   }

@@ -16,6 +16,7 @@ import (
 	"github.com/voqalize/voqalize-node/parity/judge/internal/calltrace"
 	"github.com/voqalize/voqalize-node/parity/judge/internal/cases"
 	"github.com/voqalize/voqalize-node/parity/judge/internal/contract"
+	"github.com/voqalize/voqalize-node/parity/judge/internal/schemas"
 	"github.com/voqalize/voqalize-node/parity/judge/internal/stagecases"
 	"github.com/voqalize/voqalize-node/parity/judge/internal/strictjson"
 )
@@ -231,8 +232,11 @@ type Inputs struct {
 	// ContractPins are the pinned runs of accepted differences, by
 	// "<script>.<engine>".
 	ContractPins map[string]contract.Run
-	// SchemasFound: schemas.json exists (layer 6 has no format yet).
-	SchemasFound bool
+	// SchemasPython and SchemasTarget are the two schemas.json (layer 6); nil
+	// when absent.
+	SchemasPython, SchemasTarget *schemas.Results
+	// SchemasPins are the pinned results of accepted differences, by case.
+	SchemasPins map[string]schemas.Case
 	// Calls is calls.json (layer 7); nil when absent.
 	Calls *calltrace.Results
 }
@@ -322,8 +326,14 @@ func loadInputs(p Paths) (*Inputs, error) {
 	if in.ContractPins, err = contract.LoadPins(pins(LayerContract)); err != nil {
 		return nil, err
 	}
-	if _, err := os.Stat(result(LayerSchemas)); err == nil {
-		in.SchemasFound = true
+	if in.SchemasPython, err = schemas.LoadResults(python(LayerSchemas)); err != nil {
+		return nil, err
+	}
+	if in.SchemasTarget, err = schemas.LoadResults(result(LayerSchemas)); err != nil {
+		return nil, err
+	}
+	if in.SchemasPins, err = schemas.LoadPins(pins(LayerSchemas)); err != nil {
+		return nil, err
 	}
 	in.Calls, err = calltrace.LoadResults(result(LayerCalls))
 	if errors.Is(err, fs.ErrNotExist) {
@@ -336,7 +346,7 @@ func loadInputs(p Paths) (*Inputs, error) {
 }
 
 // pinnedLayers are the layers whose accepted differences are pinned.
-var pinnedLayers = []int{LayerWire, LayerFrames, LayerStage, LayerContract}
+var pinnedLayers = []int{LayerWire, LayerFrames, LayerStage, LayerContract, LayerSchemas}
 
 // checkFolders makes sure that every file in the pins and results folders is
 // one the judge reads: a misspelt name would otherwise pass unread.
@@ -345,7 +355,7 @@ func checkFolders(p Paths) error {
 	for _, l := range pinnedLayers {
 		pins = append(pins, layerKeys[l])
 	}
-	python := []string{"frames.json", "stage.json", "contract.json"}
+	python := []string{"frames.json", "stage.json", "contract.json", "schemas.json"}
 	return errors.Join(strictjson.Only(p.Pins, pins...), strictjson.Only(p.Results, sortedKeys(layerFiles())...), strictjson.Only(p.PythonResults, python...))
 }
 

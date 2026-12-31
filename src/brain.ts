@@ -74,6 +74,9 @@ export abstract class Brain {
   /**
    * The call is over. Save what you need here: it gets up to five seconds. When the connection is closed
    * already, `session.configure()` and `session.cancelSpeech()` fail at once.
+   *
+   * It does not run for a call that was refused, for example because its `init` is not an object: such a call has no
+   * session, and `onSessionStart` does not run either.
    */
   onSessionEnd(_session: Session): Promise<void> | void {}
 }

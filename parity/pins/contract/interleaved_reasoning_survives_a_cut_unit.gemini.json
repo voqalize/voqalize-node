@@ -1,0 +1,447 @@
+{
+  "name": "interleaved_reasoning_survives_a_cut_unit",
+  "engine": "gemini",
+  "steps": [
+    {
+      "frames": [],
+      "tools": [],
+      "requests": [],
+      "context": [],
+      "tools_read": 0
+    },
+    {
+      "frames": [
+        {
+          "speech_start": {
+            "speech_id": "1",
+            "turn_id": "2"
+          }
+        },
+        {
+          "speech_chunk": {
+            "speech_id": "1",
+            "text": "Let me look."
+          }
+        },
+        {
+          "turn_step": {
+            "turn_id": "2",
+            "kind": "tool",
+            "name": "ping"
+          }
+        },
+        {
+          "speech_end": {
+            "speech_id": "1"
+          }
+        },
+        {
+          "turn_step": {
+            "turn_id": "2",
+            "kind": "model",
+            "name": "gemini-3.5-flash",
+            "provider": "google",
+            "first_output_ms": 0
+          }
+        },
+        {
+          "speech_start": {
+            "speech_id": "2",
+            "turn_id": "2"
+          }
+        },
+        {
+          "speech_chunk": {
+            "speech_id": "2",
+            "text": "Pong."
+          }
+        },
+        {
+          "speech_end": {
+            "speech_id": "2"
+          }
+        },
+        {
+          "turn_step": {
+            "turn_id": "2",
+            "kind": "model",
+            "name": "gemini-3.5-flash",
+            "provider": "google",
+            "first_output_ms": 0
+          }
+        }
+      ],
+      "tools": [
+        "ping {} session=true"
+      ],
+      "requests": [
+        {
+          "model": "gemini-3.5-flash",
+          "contents": [
+            {
+              "role": "user",
+              "parts": [
+                {
+                  "text": "hello"
+                }
+              ]
+            }
+          ],
+          "config": {
+            "systemInstruction": "be brief",
+            "tools": [
+              {
+                "name": "show",
+                "description": "Put a section of the screen in front of the caller.",
+                "parametersJsonSchema": {
+                  "type": "object",
+                  "properties": {
+                    "args": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "enum": [
+                            "glucose",
+                            "meals"
+                          ],
+                          "title": "Name",
+                          "description": "Section to show."
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "description": "Which part of the screen to show.",
+                      "title": "_Section"
+                    }
+                  },
+                  "required": [
+                    "args"
+                  ]
+                },
+                "responseJsonSchema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "ping",
+                "description": "Say hello to nothing in particular."
+              },
+              {
+                "name": "boom",
+                "description": "Fail."
+              }
+            ],
+            "thinkingConfig": {
+              "thinkingLevel": "MINIMAL"
+            }
+          }
+        },
+        {
+          "model": "gemini-3.5-flash",
+          "contents": [
+            {
+              "role": "user",
+              "parts": [
+                {
+                  "text": "hello"
+                }
+              ]
+            },
+            {
+              "role": "model",
+              "parts": [
+                {
+                  "text": "t1",
+                  "thought": true
+                },
+                {
+                  "text": "Let me look."
+                },
+                {
+                  "text": "t2",
+                  "thought": true
+                },
+                {
+                  "functionCall": {
+                    "id": "call_3_ping",
+                    "name": "ping"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "user",
+              "parts": [
+                {
+                  "functionResponse": {
+                    "id": "call_3_ping",
+                    "name": "ping",
+                    "response": {
+                      "result": "pong"
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "config": {
+            "systemInstruction": "be brief",
+            "tools": [
+              {
+                "name": "show",
+                "description": "Put a section of the screen in front of the caller.",
+                "parametersJsonSchema": {
+                  "type": "object",
+                  "properties": {
+                    "args": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "enum": [
+                            "glucose",
+                            "meals"
+                          ],
+                          "title": "Name",
+                          "description": "Section to show."
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "description": "Which part of the screen to show.",
+                      "title": "_Section"
+                    }
+                  },
+                  "required": [
+                    "args"
+                  ]
+                },
+                "responseJsonSchema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "ping",
+                "description": "Say hello to nothing in particular."
+              },
+              {
+                "name": "boom",
+                "description": "Fail."
+              }
+            ],
+            "thinkingConfig": {
+              "thinkingLevel": "MINIMAL"
+            }
+          }
+        }
+      ],
+      "context": [
+        "user: hello",
+        "model: t1",
+        "model: Let me look.",
+        "model: t2",
+        "call: ping{}",
+        "result: ping -> pong",
+        "model: t3",
+        "model: Pong."
+      ],
+      "tools_read": 1
+    },
+    {
+      "frames": [],
+      "tools": [],
+      "requests": [],
+      "context": [
+        "user: hello",
+        "model: t1",
+        "model: Let me",
+        "model: t2",
+        "call: ping{}",
+        "result: ping -> pong",
+        "model: t3",
+        "model: Pong."
+      ],
+      "tools_read": 0
+    },
+    {
+      "frames": [],
+      "tools": [],
+      "requests": [],
+      "context": [
+        "user: hello",
+        "model: t1",
+        "model: Let me",
+        "model: t2",
+        "call: ping{}",
+        "result: ping -> pong",
+        "model: t3"
+      ],
+      "tools_read": 0
+    },
+    {
+      "frames": [
+        {
+          "speech_start": {
+            "speech_id": "3",
+            "turn_id": "3"
+          }
+        },
+        {
+          "speech_chunk": {
+            "speech_id": "3",
+            "text": "Ok."
+          }
+        },
+        {
+          "speech_end": {
+            "speech_id": "3"
+          }
+        },
+        {
+          "turn_step": {
+            "turn_id": "3",
+            "kind": "model",
+            "name": "gemini-3.5-flash",
+            "provider": "google",
+            "first_output_ms": 0
+          }
+        }
+      ],
+      "tools": [],
+      "requests": [
+        {
+          "model": "gemini-3.5-flash",
+          "contents": [
+            {
+              "role": "user",
+              "parts": [
+                {
+                  "text": "hello"
+                }
+              ]
+            },
+            {
+              "role": "model",
+              "parts": [
+                {
+                  "text": "t1",
+                  "thought": true
+                },
+                {
+                  "text": "Let me"
+                },
+                {
+                  "text": "t2",
+                  "thought": true
+                },
+                {
+                  "functionCall": {
+                    "id": "call_3_ping",
+                    "name": "ping"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "user",
+              "parts": [
+                {
+                  "functionResponse": {
+                    "id": "call_3_ping",
+                    "name": "ping",
+                    "response": {
+                      "result": "pong"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "role": "model",
+              "parts": [
+                {
+                  "text": "t3",
+                  "thought": true
+                }
+              ]
+            },
+            {
+              "role": "user",
+              "parts": [
+                {
+                  "text": "again"
+                }
+              ]
+            }
+          ],
+          "config": {
+            "systemInstruction": "be brief",
+            "tools": [
+              {
+                "name": "show",
+                "description": "Put a section of the screen in front of the caller.",
+                "parametersJsonSchema": {
+                  "type": "object",
+                  "properties": {
+                    "args": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "enum": [
+                            "glucose",
+                            "meals"
+                          ],
+                          "title": "Name",
+                          "description": "Section to show."
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "description": "Which part of the screen to show.",
+                      "title": "_Section"
+                    }
+                  },
+                  "required": [
+                    "args"
+                  ]
+                },
+                "responseJsonSchema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "ping",
+                "description": "Say hello to nothing in particular."
+              },
+              {
+                "name": "boom",
+                "description": "Fail."
+              }
+            ],
+            "thinkingConfig": {
+              "thinkingLevel": "MINIMAL"
+            }
+          }
+        }
+      ],
+      "context": [
+        "user: hello",
+        "model: t1",
+        "model: Let me",
+        "model: t2",
+        "call: ping{}",
+        "result: ping -> pong",
+        "model: t3",
+        "user: again",
+        "model: Ok."
+      ],
+      "tools_read": 1
+    }
+  ],
+  "ended": "ok"
+}

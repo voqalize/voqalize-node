@@ -8,3 +8,5 @@ stage:
   key_order: {reason: "Go writes the args sorted"}
 contract:
   p: {left_out: {reason: "Go cannot write it at all"}}
+schemas:
+  tone: {reason: "Go names the tones in the description (a fixture reason)"}

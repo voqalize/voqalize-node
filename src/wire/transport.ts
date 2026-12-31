@@ -38,11 +38,13 @@ export interface WireConfig {
   readonly headersProvider?: (() => Readonly<Record<string, string>>) | null | undefined
 }
 
-/** For the SDK's own tests: a clock and a dice they control. @internal */
+/** For the SDK itself and its tests. @internal */
 export interface WireInternals {
   readonly clock?: Clock | undefined
   /** A number from 0 up to 1, as `Math.random`. */
   readonly random?: (() => number) | undefined
+  /** The connection dropped, and everything it delivered has been read. Long before `onReconnect`, maybe. Must not throw. */
+  readonly onLost?: (() => void) | undefined
 }
 
 /** The largest message that is read, as in Python. */
@@ -181,6 +183,7 @@ class Connector {
   #onReconnect: OnReconnect | null
   #clock: Clock
   #random: () => number
+  #onLost: (() => void) | undefined
 
   #started = false
   #link: Link | null = null
@@ -204,6 +207,7 @@ class Connector {
     this.#onReconnect = onReconnect ?? null
     this.#clock = internals.clock ?? systemClock
     this.#random = internals.random ?? Math.random
+    this.#onLost = internals.onLost
   }
 
   async start(): Promise<void> {
@@ -291,6 +295,7 @@ class Connector {
       const { code, reason } = lost.closed
       log.info(`wire: connection closed code=${code} reason=${pyRepr(reason)}`)
       this.#link = null
+      this.#onLost?.()
       if (code === CLOSE_NO_AGENT) {
         this.#permanent = new PermanentClose(code, reason)
         this.#notify()

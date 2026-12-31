@@ -16,7 +16,7 @@ func nodeInputs(t *testing.T) *Inputs {
 	in.Overlay.Language, in.Overlay.Source = "node", "@voqalize/agent-sdk"
 	const source = "@voqalize/agent-sdk@dev"
 	in.WireResults.Source, in.CasesTarget.Source, in.StageTarget.Source = source, source, source
-	in.ContractTarget.Source, in.Calls.Source = source, source
+	in.ContractTarget.Source, in.SchemasTarget.Source, in.Calls.Source = source, source, source
 	// Python's kit and Go's drive Node's brain; Node's own kit is pending.
 	in.Overlay.Layers = map[string]PendingLayer{"calls": {Phase: 3, Part: partOwnKit, Reason: "the kit arrives in phase 3"}}
 	const goBrain, nodeBrain = "driver frames, Go brain", "driver frames, Node brain"

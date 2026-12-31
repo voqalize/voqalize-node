@@ -1,0 +1,50 @@
+{
+  "name": "a_thought_ahead_of_speech_that_was_cut_off",
+  "about": "A thought with text, then speech, cut off by the caller. Python writes what was heard into the thought and drops the speech (issue 311).",
+  "clause": "8",
+  "engines": [
+    "gemini"
+  ],
+  "hops": [
+    [
+      {
+        "thought": "The user wants rooms."
+      },
+      {
+        "say": [
+          "We have three rooms free tonight."
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": "We have three"
+      }
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "requests",
+      "equals": 2
+    },
+    {
+      "check": "units_balance"
+    }
+  ]
+}

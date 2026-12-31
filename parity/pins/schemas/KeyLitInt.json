@@ -1,0 +1,68 @@
+{
+  "name": "KeyLitInt",
+  "openai": {
+    "name": "show",
+    "description": "Show.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "enum": [
+              "1",
+              "2"
+            ]
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        }
+      },
+      "required": [
+        "v"
+      ]
+    }
+  },
+  "gemini": {
+    "name": "show",
+    "description": "Show.",
+    "parametersJsonSchema": {
+      "type": "object",
+      "properties": {
+        "args": {
+          "type": "object",
+          "properties": {
+            "v": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "enum": [
+                  "1",
+                  "2"
+                ]
+              },
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            }
+          },
+          "required": [
+            "v"
+          ]
+        }
+      },
+      "required": [
+        "args"
+      ]
+    },
+    "responseJsonSchema": {
+      "type": "string"
+    }
+  }
+}

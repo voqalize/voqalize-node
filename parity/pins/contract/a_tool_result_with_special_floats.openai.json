@@ -1,0 +1,223 @@
+{
+  "name": "a_tool_result_with_special_floats",
+  "engine": "openai",
+  "steps": [
+    {
+      "frames": [],
+      "tools": [],
+      "requests": [],
+      "context": [],
+      "tools_read": 0
+    },
+    {
+      "frames": [
+        {
+          "turn_step": {
+            "turn_id": "2",
+            "kind": "tool",
+            "name": "show"
+          }
+        },
+        {
+          "turn_step": {
+            "turn_id": "2",
+            "kind": "model",
+            "name": "gpt-x",
+            "provider": "openai",
+            "first_output_ms": 0
+          }
+        }
+      ],
+      "tools": [
+        "show {\"name\":\"glucose\"} session=true"
+      ],
+      "requests": [
+        {
+          "model": "gpt-x",
+          "instructions": "be brief",
+          "input": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "stream": true,
+          "store": false,
+          "tools": [
+            {
+              "type": "function",
+              "name": "show",
+              "description": "Put a section of the screen in front of the caller.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "enum": [
+                      "glucose",
+                      "meals"
+                    ],
+                    "title": "Name",
+                    "description": "Section to show."
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "description": "Which part of the screen to show."
+              },
+              "strict": false
+            },
+            {
+              "type": "function",
+              "name": "ping",
+              "description": "Say hello to nothing in particular.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "strict": false
+            },
+            {
+              "type": "function",
+              "name": "boom",
+              "description": "Fail.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "strict": false
+            }
+          ],
+          "tool_choice": "auto"
+        }
+      ],
+      "context": [
+        "user: hello",
+        "call: show{\"name\": \"glucose\"}",
+        "result: show -> {'big': 1e+21, 'inf': inf, 'list': [2.5, nan], 'nan': nan, 'ninf': -inf, 'nz': -0.0, 'sum': 0.30000000000000004, 'third': 0.1, 'tiny': 1.5e-07, 'whole': 3}"
+      ],
+      "tools_read": 1
+    },
+    {
+      "frames": [
+        {
+          "speech_start": {
+            "speech_id": "1",
+            "turn_id": "3"
+          }
+        },
+        {
+          "speech_chunk": {
+            "speech_id": "1",
+            "text": "Ok."
+          }
+        },
+        {
+          "speech_end": {
+            "speech_id": "1"
+          }
+        },
+        {
+          "turn_step": {
+            "turn_id": "3",
+            "kind": "model",
+            "name": "gpt-x",
+            "provider": "openai",
+            "first_output_ms": 0
+          }
+        }
+      ],
+      "tools": [],
+      "requests": [
+        {
+          "model": "gpt-x",
+          "instructions": "be brief",
+          "input": [
+            {
+              "role": "user",
+              "content": "hello"
+            },
+            {
+              "type": "function_call",
+              "call_id": "call_0_show",
+              "name": "show",
+              "arguments": "{\"name\":\"glucose\"}"
+            },
+            {
+              "type": "function_call_output",
+              "call_id": "call_0_show",
+              "output": "{\"result\":{\"big\":1e+21,\"inf\":Infinity,\"list\":[2.5,NaN],\"nan\":NaN,\"ninf\":-Infinity,\"nz\":-0.0,\"sum\":0.30000000000000004,\"third\":0.1,\"tiny\":1.5e-7,\"whole\":3}}"
+            },
+            {
+              "role": "user",
+              "content": "again"
+            }
+          ],
+          "stream": true,
+          "store": false,
+          "tools": [
+            {
+              "type": "function",
+              "name": "show",
+              "description": "Put a section of the screen in front of the caller.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "enum": [
+                      "glucose",
+                      "meals"
+                    ],
+                    "title": "Name",
+                    "description": "Section to show."
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "description": "Which part of the screen to show."
+              },
+              "strict": false
+            },
+            {
+              "type": "function",
+              "name": "ping",
+              "description": "Say hello to nothing in particular.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "strict": false
+            },
+            {
+              "type": "function",
+              "name": "boom",
+              "description": "Fail.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "strict": false
+            }
+          ],
+          "tool_choice": "auto"
+        }
+      ],
+      "context": [
+        "user: hello",
+        "call: show{\"name\": \"glucose\"}",
+        "result: show -> {'big': 1e+21, 'inf': inf, 'list': [2.5, nan], 'nan': nan, 'ninf': -inf, 'nz': -0.0, 'sum': 0.30000000000000004, 'third': 0.1, 'tiny': 1.5e-07, 'whole': 3}",
+        "user: again",
+        "model: Ok."
+      ],
+      "tools_read": 1
+    }
+  ],
+  "ended": "ok"
+}

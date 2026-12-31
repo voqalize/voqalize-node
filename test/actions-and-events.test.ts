@@ -3,6 +3,7 @@ import process from 'node:process'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { z } from 'zod'
 import { AppEvents, defineAction, defineEvent, RTVIType, type Schema } from '../src/index.ts'
+import { tool } from '../src/voice/index.ts'
 import { captureLogs, settled } from './support/session.ts'
 
 /** A schema of no library: it takes any value, and gives the JSON Schema it was made with. */
@@ -173,7 +174,7 @@ describe('a schema that answers later', () => {
 })
 
 describe('a refused event is logged with its field and the reason, and at no level with a value', () => {
-  const SECRET = '+91 98765 43210'
+  const SECRET = '+00 00000 00001'
   const LONG = 'a whole number beyond 2^53, which JavaScript cannot hold exactly: send long ids as text'
   const NOT_FINITE = 'NaN or an infinity, which is not a number that can be used'
   const Row = { type: 'object', properties: { id: { type: 'integer' }, price: { type: 'number' } } }
@@ -199,7 +200,7 @@ describe('a refused event is logged with its field and the reason, and at no lev
     override name = SECRET
   }
 
-  /** The one line of a refusal. The value must be in no part of any line. */
+  /** The one line of a refusal above DEBUG. The value must be in no part of any line. */
   const refusal = (schema: Schema<never, never>, payload: unknown): { level: string; message: string } => {
     const logs = captureLogs()
     try {
@@ -208,8 +209,10 @@ describe('a refused event is logged with its field and the reason, and at no lev
     } finally {
       logs.stop()
     }
-    expect(logs.lines).toHaveLength(1)
-    const [{ level, message, error }] = logs.lines as [(typeof logs.lines)[number]]
+    for (const line of logs.lines) expect(line.message).not.toContain(SECRET)
+    const above = logs.lines.filter((line) => line.level !== 'DEBUG')
+    expect(above).toHaveLength(1)
+    const [{ level, message, error }] = above as [(typeof above)[number]]
     expect(error).toBeUndefined()
     expect(message).not.toContain(SECRET)
     expect(message).not.toMatch(/9007199254740992|1152921504606846976/)
@@ -221,7 +224,7 @@ describe('a refused event is logged with its field and the reason, and at no lev
     ['a wrong type', zod, { number: SECRET }, "'number' must be of type integer, and is string"],
     ['a field left out', zod, {}, "'number' is missing"],
     ['a key that the app chose', zod, { number: 1, by: { [SECRET]: { id: 'x' } } }, "'by.*.id' must be of type integer, and is string"],
-    ['an unknown field', zod, { number: 1, extra: SECRET }, "there is no field 'extra'"],
+    ['an unknown field', zod, { number: 1, extra: SECRET }, 'it has a field that the event does not have'],
     ['a fraction', zod, { number: 2.5 }, "'number' must be of type integer, and is number"],
     ['a long number, to a library that refuses it', zod, { number: 2 ** 60 }, `'number' is ${LONG}`],
     ['an infinity, to a library that refuses it', z.object({ price: z.number() }), { price: Infinity }, `'price' is ${NOT_FINITE}`],
@@ -305,11 +308,39 @@ describe('a refused event is logged with its field and the reason, and at no lev
     expect(refusal(schema, { name: SECRET })).toEqual({ level: 'ERROR', message: `app event 'set' is dropped: ${reason}` })
   })
 
-  test('one line says no more than five reasons', () => {
-    const { message } = refusal(any(zod), Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`f${i}`, SECRET])))
-    expect(message).toBe(
-      `app event 'set' is dropped: ${[0, 1, 2, 3, 4].map((i) => `there is no field 'f${i}'`).join('; ')}; and 3 more`,
-    )
+  test('the names of unknown fields are the app\'s words, so they are at DEBUG, and no more than five', () => {
+    const logs = captureLogs()
+    const payload = Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`f${i}`, SECRET]))
+    expect(new AppEvents(defineEvent('set', zod)).parse({ type: RTVIType.UI_EVENT, data: { event: 'set', payload }, id: null })).toBeNull()
+    logs.stop()
+    expect(logs.lines.map(({ level, message }) => `${level} ${message}`)).toEqual([
+      "WARNING app event 'set' is dropped: it has 8 fields that the event does not have",
+      `DEBUG app event 'set' is dropped: ${[0, 1, 2, 3, 4].map((i) => `there is no field 'f${i}'`).join('; ')}; and 3 more`,
+    ])
+  })
+
+  /** Problems that count how often somebody looks at where they are. */
+  const many = (count: number, path: (i: number) => (string | number)[]) => {
+    const looked = { times: 0 }
+    const issues = Array.from({ length: count }, (_, i) => ({ message: `m${i}`, get path() { looked.times++; return path(i) } }))
+    return { looked, schema: any(handMade(json, () => ({ issues }))) }
+  }
+
+  test('a message with very many problems costs the reasons of the first ones only', () => {
+    const { looked, schema } = many(300_000, (i) => ['by', `k${i}`, 'id'])
+    const { message } = refusal(schema, { name: 'x' })
+    expect(message).toMatch(/^app event 'set' is dropped: 'by\.\*\.id' is missing; and 299950 more$/)
+    expect(looked.times).toBe(50)
+  })
+
+  test('an action and a tool say ten problems, and look at no more', async () => {
+    const { looked, schema } = many(300_000, (i) => [`f${i}`])
+    const said = /f0: m0; .*f9: m9; and 299990 more$/
+    expect(() => defineAction('show', schema)({ name: 'x' } as never)).toThrow(said)
+    expect(looked.times).toBe(10)
+    const it = tool({ name: 't', description: '', input: schema, run: () => 1 })
+    await expect(it.call({ name: 'x' } as never, {} as never)).rejects.toThrow(said)
+    expect(looked.times).toBe(20)
   })
 })
 

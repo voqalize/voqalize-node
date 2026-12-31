@@ -1,0 +1,53 @@
+{
+  "name": "a_finalize_ahead_of_a_leaked_call",
+  "about": "The finalize of a unit comes while the model still writes it, and then the model writes a call as text. Cutting that call out puts all the spoken words back in Python's context, also those that nobody heard.",
+  "clause": "8",
+  "hops": [
+    [
+      {
+        "say": [
+          "Opening the long story now. "
+        ]
+      },
+      {
+        "wait": "g"
+      },
+      {
+        "say": [
+          "default_api:show(name='glucose')"
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Done."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": "Opening"
+      }
+    },
+    {
+      "open": "g"
+    }
+  ],
+  "assert": [
+    {
+      "check": "requests",
+      "equals": 2
+    },
+    {
+      "check": "retry_note",
+      "request": 2
+    }
+  ]
+}

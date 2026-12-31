@@ -94,104 +94,91 @@
       "kind": "cli_command",
       "parent": "cli:voqalize",
       "signature": "",
-      "value": "work with a Stage Spec: generate, check, schema",
-      "stub": true
+      "value": "work with a Stage Spec: generate, check, schema"
     },
     {
       "id": "cli:voqalize stage check",
       "kind": "cli_command",
       "parent": "cli:voqalize stage",
       "signature": "",
-      "value": "check one or more specs",
-      "stub": true
+      "value": "check one or more specs"
     },
     {
       "id": "cli:voqalize stage check --budget",
       "kind": "cli_flag",
       "parent": "cli:voqalize stage check",
       "signature": "names=--budget type=int default=800",
-      "value": "how many tokens the cue lines may take (800 by default)",
-      "stub": true
+      "value": "how many tokens the cue lines may take (800 by default)"
     },
     {
       "id": "cli:voqalize stage check --strict",
       "kind": "cli_flag",
       "parent": "cli:voqalize stage check",
       "signature": "names=--strict type=bool default=false",
-      "value": "fail on a warning too",
-      "stub": true
+      "value": "fail on a warning too"
     },
     {
       "id": "cli:voqalize stage check <spec>",
       "kind": "cli_flag",
       "parent": "cli:voqalize stage check",
       "signature": "nargs=+",
-      "value": "path of a Stage Spec (JSON)",
-      "stub": true
+      "value": "path of a Stage Spec (JSON)"
     },
     {
       "id": "cli:voqalize stage gen",
       "kind": "cli_command",
       "parent": "cli:voqalize stage",
       "signature": "",
-      "value": "write a spec out as modules for the brain and the page, and as lines for the prompt",
-      "stub": true
+      "value": "write a spec out as modules for the brain and the page, and as lines for the prompt"
     },
     {
       "id": "cli:voqalize stage gen --brain",
       "kind": "cli_flag",
       "parent": "cli:voqalize stage gen",
       "signature": "names=--brain type=string default=\"\"",
-      "value": "file for the brain's TypeScript module",
-      "stub": true
+      "value": "file for the brain's TypeScript module"
     },
     {
       "id": "cli:voqalize stage gen --json",
       "kind": "cli_flag",
       "parent": "cli:voqalize stage gen",
       "signature": "names=--json type=string default=\"\"",
-      "value": "file for the spec as the page reads it, for a page without a build step",
-      "stub": true
+      "value": "file for the spec as the page reads it, for a page without a build step"
     },
     {
       "id": "cli:voqalize stage gen --prompt",
       "kind": "cli_flag",
       "parent": "cli:voqalize stage gen",
       "signature": "names=--prompt type=string default=\"\"",
-      "value": "file for the lines that teach the model each cue",
-      "stub": true
+      "value": "file for the lines that teach the model each cue"
     },
     {
       "id": "cli:voqalize stage gen --ts",
       "kind": "cli_flag",
       "parent": "cli:voqalize stage gen",
       "signature": "names=--ts type=string default=\"\"",
-      "value": "file for the page's TypeScript module",
-      "stub": true
+      "value": "file for the page's TypeScript module"
     },
     {
       "id": "cli:voqalize stage gen <spec>",
       "kind": "cli_flag",
       "parent": "cli:voqalize stage gen",
       "signature": "",
-      "value": "path of the Stage Spec (JSON)",
-      "stub": true
+      "value": "path of the Stage Spec (JSON)"
     },
     {
       "id": "cli:voqalize stage schema",
       "kind": "cli_command",
       "parent": "cli:voqalize stage",
       "signature": "",
-      "value": "print the JSON Schema of a Stage Spec",
-      "stub": true
+      "value": "print the JSON Schema of a Stage Spec"
     },
     {
       "id": "cli:voqalize stage schema --out",
       "kind": "cli_flag",
       "parent": "cli:voqalize stage schema",
       "signature": "names=-o,--out type=string default=\"\"",
-      "value": "file to write; standard output when left out",
-      "stub": true
+      "value": "file to write; standard output when left out"
     },
     {
       "id": "cli:voqalize types",
@@ -219,8 +206,7 @@
       "kind": "cli_flag",
       "parent": "cli:voqalize types",
       "signature": "names=--scene type=string default=\"\"",
-      "value": "a Stage Spec (JSON): write its moves as a TypeScript module instead, like stage gen --brain",
-      "stub": true
+      "value": "a Stage Spec (JSON): write its moves as a TypeScript module instead, like stage gen --brain"
     },
     {
       "id": "cli:voqalize types --union-name",
@@ -2627,36 +2613,31 @@
       "id": "voqalize/gemini.GeminiBrain",
       "kind": "class",
       "parent": "voqalize/gemini",
-      "signature": "class extends VoiceCore<Content, GenerateContentConfig> (options: GeminiBrainOptions)",
-      "stub": true
+      "signature": "class extends VoiceCore<Content, GenerateContentConfig> (options: GeminiBrainOptions)"
     },
     {
       "id": "voqalize/gemini.GeminiBrain.answerNowRequest",
       "kind": "method",
       "parent": "voqalize/gemini.GeminiBrain",
-      "signature": "(_request: GenerateContentConfig) => GenerateContentConfig [protected]",
-      "stub": true
+      "signature": "(request: GenerateContentConfig) => GenerateContentConfig [protected]"
     },
     {
       "id": "voqalize/gemini.GeminiBrain.appendNote",
       "kind": "method",
       "parent": "voqalize/gemini.GeminiBrain",
-      "signature": "(_text: string) => void",
-      "stub": true
+      "signature": "(text: string) => void"
     },
     {
       "id": "voqalize/gemini.GeminiBrain.appendToContext",
       "kind": "method",
       "parent": "voqalize/gemini.GeminiBrain",
-      "signature": "(_content: Content) => void",
-      "stub": true
+      "signature": "(content: Content) => void"
     },
     {
       "id": "voqalize/gemini.GeminiBrain.callName",
       "kind": "method",
       "parent": "voqalize/gemini.GeminiBrain",
-      "signature": "(_call: FunctionCall) => string [protected]",
-      "stub": true
+      "signature": "(call: FunctionCall) => string [protected]"
     },
     {
       "id": "voqalize/gemini.GeminiBrain.greet",
@@ -2668,50 +2649,43 @@
       "id": "voqalize/gemini.GeminiBrain.invokeTool",
       "kind": "method",
       "parent": "voqalize/gemini.GeminiBrain",
-      "signature": "(_tool: Tool | undefined, _name: string, _signal: AbortSignal, _run: () => Promise<unknown>) => Promise<{ result: unknown; } | { error: string; }> [protected]",
-      "stub": true
+      "signature": "(tool: Tool | undefined, name: string, signal: AbortSignal, run: () => Promise<unknown>) => Promise<{ result: unknown; } | { error: string; }> [protected]"
     },
     {
       "id": "voqalize/gemini.GeminiBrain.model",
       "kind": "attribute",
       "parent": "voqalize/gemini.GeminiBrain",
-      "signature": "string [readonly]",
-      "stub": true
+      "signature": "string [readonly]"
     },
     {
       "id": "voqalize/gemini.GeminiBrain.modelStream",
       "kind": "method",
       "parent": "voqalize/gemini.GeminiBrain",
-      "signature": "(_contents: readonly Content[], _request: GenerateContentConfig, _signal: AbortSignal) => AsyncIterable<ModelChunk> [protected]",
-      "stub": true
+      "signature": "(contents: readonly Content[], request: GenerateContentConfig, signal: AbortSignal) => AsyncIterable<ModelChunk> [protected]"
     },
     {
       "id": "voqalize/gemini.GeminiBrain.newModelTurn",
       "kind": "method",
       "parent": "voqalize/gemini.GeminiBrain",
-      "signature": "(_parts: unknown[]) => Content [protected]",
-      "stub": true
+      "signature": "(parts: unknown[]) => Content [protected]"
     },
     {
       "id": "voqalize/gemini.GeminiBrain.newResultsTurn",
       "kind": "method",
       "parent": "voqalize/gemini.GeminiBrain",
-      "signature": "() => Content [protected]",
-      "stub": true
+      "signature": "() => Content [protected]"
     },
     {
       "id": "voqalize/gemini.GeminiBrain.newTextPart",
       "kind": "method",
       "parent": "voqalize/gemini.GeminiBrain",
-      "signature": "(_text: string) => Part [protected]",
-      "stub": true
+      "signature": "(text: string) => Part [protected]"
     },
     {
       "id": "voqalize/gemini.GeminiBrain.newUserTurn",
       "kind": "method",
       "parent": "voqalize/gemini.GeminiBrain",
-      "signature": "(_text: string) => Content [protected]",
-      "stub": true
+      "signature": "(text: string) => Content [protected]"
     },
     {
       "id": "voqalize/gemini.GeminiBrain.onError",
@@ -2723,8 +2697,7 @@
       "id": "voqalize/gemini.GeminiBrain.onFinalize",
       "kind": "method",
       "parent": "voqalize/gemini.GeminiBrain",
-      "signature": "(_session: Session, _fin: Finalize) => void | Promise<void>",
-      "stub": true
+      "signature": "(_session: Session, fin: Finalize) => void | Promise<void>"
     },
     {
       "id": "voqalize/gemini.GeminiBrain.onRtvi",
@@ -2754,29 +2727,25 @@
       "id": "voqalize/gemini.GeminiBrain.onUserMessage",
       "kind": "method",
       "parent": "voqalize/gemini.GeminiBrain",
-      "signature": "(_session: Session, _msg: UserMessage, _turn: Turn) => AsyncGenerator<Speech, void, void>",
-      "stub": true
+      "signature": "(session: Session, msg: UserMessage, _turn: Turn) => AsyncGenerator<Speech, void, void>"
     },
     {
       "id": "voqalize/gemini.GeminiBrain.partIsCall",
       "kind": "method",
       "parent": "voqalize/gemini.GeminiBrain",
-      "signature": "(_part: Part) => boolean [protected]",
-      "stub": true
+      "signature": "(part: Part) => boolean [protected]"
     },
     {
       "id": "voqalize/gemini.GeminiBrain.partIsThought",
       "kind": "method",
       "parent": "voqalize/gemini.GeminiBrain",
-      "signature": "(_part: Part) => boolean [protected]",
-      "stub": true
+      "signature": "(part: Part) => boolean [protected]"
     },
     {
       "id": "voqalize/gemini.GeminiBrain.partText",
       "kind": "method",
       "parent": "voqalize/gemini.GeminiBrain",
-      "signature": "(_part: Part) => string [protected]",
-      "stub": true
+      "signature": "(part: Part) => string [protected]"
     },
     {
       "id": "voqalize/gemini.GeminiBrain.provider",
@@ -2788,43 +2757,37 @@
       "id": "voqalize/gemini.GeminiBrain.requestTools",
       "kind": "method",
       "parent": "voqalize/gemini.GeminiBrain",
-      "signature": "(_request: GenerateContentConfig) => ReadonlyMap<string, Tool> [protected]",
-      "stub": true
+      "signature": "(request: GenerateContentConfig) => ReadonlyMap<string, Tool> [protected]"
     },
     {
       "id": "voqalize/gemini.GeminiBrain.respond",
       "kind": "method",
       "parent": "voqalize/gemini.GeminiBrain",
-      "signature": "(_session: Session) => AsyncGenerator<Speech, void, void>",
-      "stub": true
+      "signature": "(session: Session) => AsyncGenerator<Speech, void, void>"
     },
     {
       "id": "voqalize/gemini.GeminiBrain.respondWith",
       "kind": "method",
       "parent": "voqalize/gemini.GeminiBrain",
-      "signature": "(_session: Session, _options: { readonly tools: ToolChoice; }) => AsyncGenerator<Speech, void, void>",
-      "stub": true
+      "signature": "(session: Session, { tools }: { readonly tools: ToolChoice; }) => AsyncGenerator<Speech, void, void>"
     },
     {
       "id": "voqalize/gemini.GeminiBrain.retryNoteTurn",
       "kind": "method",
       "parent": "voqalize/gemini.GeminiBrain",
-      "signature": "() => Content [protected]",
-      "stub": true
+      "signature": "() => Content [protected]"
     },
     {
       "id": "voqalize/gemini.GeminiBrain.run",
       "kind": "method",
       "parent": "voqalize/gemini.GeminiBrain",
-      "signature": "(_tool: Tool | undefined, _call: FunctionCall, _signal: AbortSignal) => Promise<Part> [protected]",
-      "stub": true
+      "signature": "(tool: Tool | undefined, call: FunctionCall, signal: AbortSignal) => Promise<Part> [protected]"
     },
     {
       "id": "voqalize/gemini.GeminiBrain.sayLine",
       "kind": "method",
       "parent": "voqalize/gemini.GeminiBrain",
-      "signature": "(_line: string, _options?: { readonly remember?: boolean | undefined; }) => AsyncGenerator<Speech, void, void> {_options = {}}",
-      "stub": true
+      "signature": "(line: string, options?: { readonly remember?: boolean | undefined; }) => AsyncGenerator<Speech, void, void> {options = {}}"
     },
     {
       "id": "voqalize/gemini.GeminiBrain.session",
@@ -2836,22 +2799,19 @@
       "id": "voqalize/gemini.GeminiBrain.setPartText",
       "kind": "method",
       "parent": "voqalize/gemini.GeminiBrain",
-      "signature": "(_part: Part, _text: string) => void [protected]",
-      "stub": true
+      "signature": "(part: Part, text: string) => void [protected]"
     },
     {
       "id": "voqalize/gemini.GeminiBrain.setTurnParts",
       "kind": "method",
       "parent": "voqalize/gemini.GeminiBrain",
-      "signature": "(_turn: Content, _parts: unknown[]) => void [protected]",
-      "stub": true
+      "signature": "(turn: Content, parts: unknown[]) => void [protected]"
     },
     {
       "id": "voqalize/gemini.GeminiBrain.systemInstruction",
       "kind": "attribute",
       "parent": "voqalize/gemini.GeminiBrain",
-      "signature": "string",
-      "stub": true
+      "signature": "string"
     },
     {
       "id": "voqalize/gemini.GeminiBrain.tools",
@@ -2863,15 +2823,13 @@
       "id": "voqalize/gemini.GeminiBrain.turnParts",
       "kind": "method",
       "parent": "voqalize/gemini.GeminiBrain",
-      "signature": "(_turn: Content) => unknown[] [protected]",
-      "stub": true
+      "signature": "(turn: Content) => unknown[] [protected]"
     },
     {
       "id": "voqalize/gemini.GeminiBrain.turnRequest",
       "kind": "method",
       "parent": "voqalize/gemini.GeminiBrain",
-      "signature": "(_tools: ToolChoice | null) => GenerateContentConfig [protected]",
-      "stub": true
+      "signature": "(tools: ToolChoice | null) => GenerateContentConfig [protected]"
     },
     {
       "id": "voqalize/gemini.GeminiBrainOptions",
@@ -2931,29 +2889,25 @@
       "id": "voqalize/openai.OpenAIBrain",
       "kind": "class",
       "parent": "voqalize/openai",
-      "signature": "class extends VoiceCore<object, object> (options: OpenAIBrainOptions)",
-      "stub": true
+      "signature": "class extends VoiceCore<object, object> (options: OpenAIBrainOptions)"
     },
     {
       "id": "voqalize/openai.OpenAIBrain.answerNowRequest",
       "kind": "method",
       "parent": "voqalize/openai.OpenAIBrain",
-      "signature": "(_request: object) => object [protected]",
-      "stub": true
+      "signature": "(request: object) => object [protected]"
     },
     {
       "id": "voqalize/openai.OpenAIBrain.appendNote",
       "kind": "method",
       "parent": "voqalize/openai.OpenAIBrain",
-      "signature": "(_text: string) => void",
-      "stub": true
+      "signature": "(text: string) => void"
     },
     {
       "id": "voqalize/openai.OpenAIBrain.callName",
       "kind": "method",
       "parent": "voqalize/openai.OpenAIBrain",
-      "signature": "(_call: object) => string [protected]",
-      "stub": true
+      "signature": "(call: object) => string [protected]"
     },
     {
       "id": "voqalize/openai.OpenAIBrain.greet",
@@ -2965,50 +2919,43 @@
       "id": "voqalize/openai.OpenAIBrain.invokeTool",
       "kind": "method",
       "parent": "voqalize/openai.OpenAIBrain",
-      "signature": "(_tool: Tool | undefined, _name: string, _signal: AbortSignal, _run: () => Promise<unknown>) => Promise<{ result: unknown; } | { error: string; }> [protected]",
-      "stub": true
+      "signature": "(tool: Tool | undefined, name: string, signal: AbortSignal, run: () => Promise<unknown>) => Promise<{ result: unknown; } | { error: string; }> [protected]"
     },
     {
       "id": "voqalize/openai.OpenAIBrain.model",
       "kind": "attribute",
       "parent": "voqalize/openai.OpenAIBrain",
-      "signature": "string [readonly]",
-      "stub": true
+      "signature": "string [readonly]"
     },
     {
       "id": "voqalize/openai.OpenAIBrain.modelStream",
       "kind": "method",
       "parent": "voqalize/openai.OpenAIBrain",
-      "signature": "(_contents: readonly object[], _request: object, _signal: AbortSignal) => AsyncIterable<ModelChunk> [protected]",
-      "stub": true
+      "signature": "(contents: readonly object[], request: object, signal: AbortSignal) => AsyncIterable<ModelChunk> [protected]"
     },
     {
       "id": "voqalize/openai.OpenAIBrain.newModelTurn",
       "kind": "method",
       "parent": "voqalize/openai.OpenAIBrain",
-      "signature": "(_parts: unknown[]) => object [protected]",
-      "stub": true
+      "signature": "(parts: unknown[]) => object [protected]"
     },
     {
       "id": "voqalize/openai.OpenAIBrain.newResultsTurn",
       "kind": "method",
       "parent": "voqalize/openai.OpenAIBrain",
-      "signature": "() => object [protected]",
-      "stub": true
+      "signature": "() => object [protected]"
     },
     {
       "id": "voqalize/openai.OpenAIBrain.newTextPart",
       "kind": "method",
       "parent": "voqalize/openai.OpenAIBrain",
-      "signature": "(_text: string) => object [protected]",
-      "stub": true
+      "signature": "(text: string) => object [protected]"
     },
     {
       "id": "voqalize/openai.OpenAIBrain.newUserTurn",
       "kind": "method",
       "parent": "voqalize/openai.OpenAIBrain",
-      "signature": "(_text: string) => object [protected]",
-      "stub": true
+      "signature": "(text: string) => object [protected]"
     },
     {
       "id": "voqalize/openai.OpenAIBrain.onError",
@@ -3020,8 +2967,7 @@
       "id": "voqalize/openai.OpenAIBrain.onFinalize",
       "kind": "method",
       "parent": "voqalize/openai.OpenAIBrain",
-      "signature": "(_session: Session, _fin: Finalize) => void | Promise<void>",
-      "stub": true
+      "signature": "(_session: Session, fin: Finalize) => void | Promise<void>"
     },
     {
       "id": "voqalize/openai.OpenAIBrain.onRtvi",
@@ -3051,29 +2997,25 @@
       "id": "voqalize/openai.OpenAIBrain.onUserMessage",
       "kind": "method",
       "parent": "voqalize/openai.OpenAIBrain",
-      "signature": "(_session: Session, _msg: UserMessage, _turn: Turn) => AsyncGenerator<Speech, void, void>",
-      "stub": true
+      "signature": "(session: Session, msg: UserMessage, _turn: Turn) => AsyncGenerator<Speech, void, void>"
     },
     {
       "id": "voqalize/openai.OpenAIBrain.partIsCall",
       "kind": "method",
       "parent": "voqalize/openai.OpenAIBrain",
-      "signature": "(_part: object) => boolean [protected]",
-      "stub": true
+      "signature": "(part: object) => boolean [protected]"
     },
     {
       "id": "voqalize/openai.OpenAIBrain.partIsThought",
       "kind": "method",
       "parent": "voqalize/openai.OpenAIBrain",
-      "signature": "(_part: object) => boolean [protected]",
-      "stub": true
+      "signature": "(part: object) => boolean [protected]"
     },
     {
       "id": "voqalize/openai.OpenAIBrain.partText",
       "kind": "method",
       "parent": "voqalize/openai.OpenAIBrain",
-      "signature": "(_part: object) => string [protected]",
-      "stub": true
+      "signature": "(part: object) => string [protected]"
     },
     {
       "id": "voqalize/openai.OpenAIBrain.provider",
@@ -3085,22 +3027,19 @@
       "id": "voqalize/openai.OpenAIBrain.requestTools",
       "kind": "method",
       "parent": "voqalize/openai.OpenAIBrain",
-      "signature": "(_request: object) => ReadonlyMap<string, Tool> [protected]",
-      "stub": true
+      "signature": "(request: object) => ReadonlyMap<string, Tool> [protected]"
     },
     {
       "id": "voqalize/openai.OpenAIBrain.respond",
       "kind": "method",
       "parent": "voqalize/openai.OpenAIBrain",
-      "signature": "(_session: Session) => AsyncGenerator<Speech, void, void>",
-      "stub": true
+      "signature": "(session: Session) => AsyncGenerator<Speech, void, void>"
     },
     {
       "id": "voqalize/openai.OpenAIBrain.respondWith",
       "kind": "method",
       "parent": "voqalize/openai.OpenAIBrain",
-      "signature": "(_session: Session, _options: { readonly tools: ToolChoice; }) => AsyncGenerator<Speech, void, void>",
-      "stub": true
+      "signature": "(session: Session, { tools }: { readonly tools: ToolChoice; }) => AsyncGenerator<Speech, void, void>"
     },
     {
       "id": "voqalize/openai.OpenAIBrain.retryNoteTurn",
@@ -3112,15 +3051,13 @@
       "id": "voqalize/openai.OpenAIBrain.run",
       "kind": "method",
       "parent": "voqalize/openai.OpenAIBrain",
-      "signature": "(_tool: Tool | undefined, _call: object, _signal: AbortSignal) => Promise<object> [protected]",
-      "stub": true
+      "signature": "(tool: Tool | undefined, call: object, signal: AbortSignal) => Promise<object> [protected]"
     },
     {
       "id": "voqalize/openai.OpenAIBrain.sayLine",
       "kind": "method",
       "parent": "voqalize/openai.OpenAIBrain",
-      "signature": "(_line: string, _options?: { readonly remember?: boolean | undefined; }) => AsyncGenerator<Speech, void, void> {_options = {}}",
-      "stub": true
+      "signature": "(line: string, options?: { readonly remember?: boolean | undefined; }) => AsyncGenerator<Speech, void, void> {options = {}}"
     },
     {
       "id": "voqalize/openai.OpenAIBrain.session",
@@ -3132,22 +3069,19 @@
       "id": "voqalize/openai.OpenAIBrain.setPartText",
       "kind": "method",
       "parent": "voqalize/openai.OpenAIBrain",
-      "signature": "(_part: object, _text: string) => void [protected]",
-      "stub": true
+      "signature": "(part: object, text: string) => void [protected]"
     },
     {
       "id": "voqalize/openai.OpenAIBrain.setTurnParts",
       "kind": "method",
       "parent": "voqalize/openai.OpenAIBrain",
-      "signature": "(_turn: object, _parts: unknown[]) => void [protected]",
-      "stub": true
+      "signature": "(turn: object, parts: unknown[]) => void [protected]"
     },
     {
       "id": "voqalize/openai.OpenAIBrain.systemInstruction",
       "kind": "attribute",
       "parent": "voqalize/openai.OpenAIBrain",
-      "signature": "string",
-      "stub": true
+      "signature": "string"
     },
     {
       "id": "voqalize/openai.OpenAIBrain.tools",
@@ -3159,15 +3093,13 @@
       "id": "voqalize/openai.OpenAIBrain.turnParts",
       "kind": "method",
       "parent": "voqalize/openai.OpenAIBrain",
-      "signature": "(_turn: object) => unknown[] [protected]",
-      "stub": true
+      "signature": "(turn: object) => unknown[] [protected]"
     },
     {
       "id": "voqalize/openai.OpenAIBrain.turnRequest",
       "kind": "method",
       "parent": "voqalize/openai.OpenAIBrain",
-      "signature": "(_tools: ToolChoice | null) => object [protected]",
-      "stub": true
+      "signature": "(tools: ToolChoice | null) => object [protected]"
     },
     {
       "id": "voqalize/openai.OpenAIBrainOptions",
@@ -3276,8 +3208,7 @@
       "id": "voqalize/stage.ArgSpec.required",
       "kind": "field",
       "parent": "voqalize/stage.ArgSpec",
-      "signature": "boolean [readonly]",
-      "stub": true
+      "signature": "boolean [readonly]"
     },
     {
       "id": "voqalize/stage.ArgSpec.type",
@@ -3333,22 +3264,19 @@
       "id": "voqalize/stage.CueParser",
       "kind": "class",
       "parent": "voqalize/stage",
-      "signature": "class (_verbs: Iterable<string>, _options?: CueParserOptions) {_options = {}}",
-      "stub": true
+      "signature": "class (verbs: Iterable<string>, options?: CueParserOptions) {options = {}}"
     },
     {
       "id": "voqalize/stage.CueParser.feed",
       "kind": "method",
       "parent": "voqalize/stage.CueParser",
-      "signature": "(_chunk: string) => [text: string, cues: RawCue[]]",
-      "stub": true
+      "signature": "(chunk: string) => [text: string, cues: RawCue[]]"
     },
     {
       "id": "voqalize/stage.CueParser.flush",
       "kind": "method",
       "parent": "voqalize/stage.CueParser",
-      "signature": "() => [text: string, cues: RawCue[]]",
-      "stub": true
+      "signature": "() => [text: string, cues: RawCue[]]"
     },
     {
       "id": "voqalize/stage.CueParserOptions",
@@ -3499,8 +3427,7 @@
       "id": "voqalize/stage.FieldSpec.sayable",
       "kind": "field",
       "parent": "voqalize/stage.FieldSpec",
-      "signature": "boolean [readonly]",
-      "stub": true
+      "signature": "boolean [readonly]"
     },
     {
       "id": "voqalize/stage.FieldSpec.type",
@@ -3797,50 +3724,43 @@
       "id": "voqalize/stage.Mirror",
       "kind": "class",
       "parent": "voqalize/stage",
-      "signature": "class (_spec: StageSpec)",
-      "stub": true
+      "signature": "class (spec: StageSpec)"
     },
     {
       "id": "voqalize/stage.Mirror.fold",
       "kind": "method",
       "parent": "voqalize/stage.Mirror",
-      "signature": "(_event: StageEvent) => Folded | null",
-      "stub": true
+      "signature": "(event: StageEvent) => Folded | null"
     },
     {
       "id": "voqalize/stage.Mirror.read",
       "kind": "method",
       "parent": "voqalize/stage.Mirror",
-      "signature": "(_slice: string) => string",
-      "stub": true
+      "signature": "(slice: string) => string"
     },
     {
       "id": "voqalize/stage.Mirror.slices",
       "kind": "attribute",
       "parent": "voqalize/stage.Mirror",
-      "signature": "readonly string[] [readonly]",
-      "stub": true
+      "signature": "readonly string[] [readonly]"
     },
     {
       "id": "voqalize/stage.Mirror.value",
       "kind": "method",
       "parent": "voqalize/stage.Mirror",
-      "signature": "(_slice: string) => Readonly<Record<string, unknown>> | undefined",
-      "stub": true
+      "signature": "(slice: string) => Readonly<Record<string, unknown>> | undefined"
     },
     {
       "id": "voqalize/stage.Mirror.version",
       "kind": "method",
       "parent": "voqalize/stage.Mirror",
-      "signature": "(_slice: string) => number | undefined",
-      "stub": true
+      "signature": "(slice: string) => number | undefined"
     },
     {
       "id": "voqalize/stage.Move",
       "kind": "class",
       "parent": "voqalize/stage",
-      "signature": "class (_fields: { readonly id: string; readonly verb: string | null; readonly class: MoveClass; readonly args?: readonly string[] | undefined; readonly say?: string | undefined; readonly claims?: readonly string[] | undefined; readonly objects?: readonly string[] | undefined; })",
-      "stub": true
+      "signature": "class (fields: { readonly id: string; readonly verb: string | null; readonly class: MoveClass; readonly args?: readonly string[] | undefined; readonly say?: string | undefined; readonly claims?: readonly string[] | undefined; readonly objects?: readonly string[] | undefined; })"
     },
     {
       "id": "voqalize/stage.Move.args",
@@ -3922,57 +3842,49 @@
       "id": "voqalize/stage.MoveSet",
       "kind": "class",
       "parent": "voqalize/stage",
-      "signature": "class (_moves?: Iterable<Move>) {_moves = []}",
-      "stub": true
+      "signature": "class (moves?: Iterable<Move>) {moves = []}"
     },
     {
       "id": "voqalize/stage.MoveSet.[Symbol.iterator]",
       "kind": "method",
       "parent": "voqalize/stage.MoveSet",
-      "signature": "() => IterableIterator<Move>",
-      "stub": true
+      "signature": "() => IterableIterator<Move>"
     },
     {
       "id": "voqalize/stage.MoveSet.add",
       "kind": "method",
       "parent": "voqalize/stage.MoveSet",
-      "signature": "(_move: Move) => void",
-      "stub": true
+      "signature": "(move: Move) => void"
     },
     {
       "id": "voqalize/stage.MoveSet.byVerb",
       "kind": "method",
       "parent": "voqalize/stage.MoveSet",
-      "signature": "(_verb: string) => Move | undefined",
-      "stub": true
+      "signature": "(verb: string) => Move | undefined"
     },
     {
       "id": "voqalize/stage.MoveSet.get",
       "kind": "method",
       "parent": "voqalize/stage.MoveSet",
-      "signature": "(_id: string) => Move | undefined",
-      "stub": true
+      "signature": "(id: string) => Move | undefined"
     },
     {
       "id": "voqalize/stage.MoveSet.has",
       "kind": "method",
       "parent": "voqalize/stage.MoveSet",
-      "signature": "(_id: string) => boolean",
-      "stub": true
+      "signature": "(id: string) => boolean"
     },
     {
       "id": "voqalize/stage.MoveSet.size",
       "kind": "attribute",
       "parent": "voqalize/stage.MoveSet",
-      "signature": "number [readonly]",
-      "stub": true
+      "signature": "number [readonly]"
     },
     {
       "id": "voqalize/stage.MoveSet.verbs",
       "kind": "attribute",
       "parent": "voqalize/stage.MoveSet",
-      "signature": "ReadonlySet<string> [readonly]",
-      "stub": true
+      "signature": "ReadonlySet<string> [readonly]"
     },
     {
       "id": "voqalize/stage.MoveSpec",
@@ -4014,8 +3926,7 @@
       "id": "voqalize/stage.MoveSpec.move",
       "kind": "method",
       "parent": "voqalize/stage.MoveSpec",
-      "signature": "() => Move",
-      "stub": true
+      "signature": "() => Move"
     },
     {
       "id": "voqalize/stage.MoveSpec.notes",
@@ -4477,68 +4388,59 @@
       "id": "voqalize/stage.Stage",
       "kind": "class",
       "parent": "voqalize/stage",
-      "signature": "class (_options: StageOptions)",
-      "stub": true
+      "signature": "class (options: StageOptions)"
     },
     {
       "id": "voqalize/stage.Stage.abandon",
       "kind": "method",
       "parent": "voqalize/stage.Stage",
-      "signature": "(_callRef: string, _detail?: string | null | undefined) => StageResult | null",
-      "stub": true
+      "signature": "(callRef: string, detail?: string | null | undefined) => StageResult | null"
     },
     {
       "id": "voqalize/stage.Stage.beginTurn",
       "kind": "method",
       "parent": "voqalize/stage.Stage",
-      "signature": "() => void",
-      "stub": true
+      "signature": "() => void"
     },
     {
       "id": "voqalize/stage.Stage.busy",
       "kind": "attribute",
       "parent": "voqalize/stage.Stage",
-      "signature": "string | null [readonly]",
-      "stub": true
+      "signature": "string | null [readonly]"
     },
     {
       "id": "voqalize/stage.Stage.cue",
       "kind": "method",
       "parent": "voqalize/stage.Stage",
-      "signature": "(_cue: RawCue) => string | null",
-      "stub": true
+      "signature": "(cue: RawCue) => string | null"
     },
     {
       "id": "voqalize/stage.Stage.cued",
       "kind": "method",
       "parent": "voqalize/stage.Stage",
-      "signature": "(_turn: AsyncIterable<Speech>) => AsyncGenerator<Speech, void, void>",
-      "stub": true
+      "signature": "(turn: AsyncIterable<Speech>) => AsyncGenerator<Speech, void, void>"
     },
     {
       "id": "voqalize/stage.Stage.endTurn",
       "kind": "method",
       "parent": "voqalize/stage.Stage",
-      "signature": "() => Unkept[]",
-      "stub": true
+      "signature": "() => Unkept[]"
     },
     {
       "id": "voqalize/stage.Stage.expire",
       "kind": "method",
       "parent": "voqalize/stage.Stage",
-      "signature": "() => StageResult[]",
-      "stub": true
+      "signature": "() => StageResult[]"
     },
     {
       "id": "voqalize/stage.Stage.handle",
       "kind": "method",
       "parent": "voqalize/stage.Stage",
-      "signature": "(_event: AppEvent<'stage_event', StageEvent> | AppEvent<'stage_hello', StageHello> | AppEvent<'stage_progress', StageProgress> | AppEvent<'stage_result', StageResult> | null) => Folded | StageProgress | StageResult | null",
-      "stub": true
+      "signature": "(event: AppEvent<'stage_event', StageEvent> | AppEvent<'stage_hello', StageHello> | AppEvent<'stage_progress', StageProgress> | AppEvent<'stage_result', StageResult> | null) => Folded | StageProgress | StageResult | null"
     },
     {
       "id": "voqalize/stage.Stage.hello",
-      "kind": "field",
+      "kind": "attribute",
       "parent": "voqalize/stage.Stage",
       "signature": "StageHello | null [readonly]"
     },
@@ -4546,22 +4448,19 @@
       "id": "voqalize/stage.Stage.holding",
       "kind": "method",
       "parent": "voqalize/stage.Stage",
-      "signature": "(_afterMs?: number) => Running[] {_afterMs = HOLDING_LINE_MS}",
-      "stub": true
+      "signature": "(afterMs?: number) => Running[] {afterMs = HOLDING_LINE_MS}"
     },
     {
       "id": "voqalize/stage.Stage.landed",
       "kind": "method",
       "parent": "voqalize/stage.Stage",
-      "signature": "(_moves: string | Iterable<string>, _options?: { readonly event?: unknown; readonly callRef?: string | null | undefined; readonly fits?: ((landing: Landing) => boolean) | null | undefined; }) => string | null {_options = {}}",
-      "stub": true
+      "signature": "(moves: string | Iterable<string>, options?: { readonly event?: unknown; readonly callRef?: string | null | undefined; readonly fits?: ((landing: Landing) => boolean) | null | undefined; }) => string | null {options = {}}"
     },
     {
       "id": "voqalize/stage.Stage.linesWaiting",
       "kind": "attribute",
       "parent": "voqalize/stage.Stage",
-      "signature": "boolean [readonly]",
-      "stub": true
+      "signature": "boolean [readonly]"
     },
     {
       "id": "voqalize/stage.Stage.mirror",
@@ -4573,8 +4472,7 @@
       "id": "voqalize/stage.Stage.moveOf",
       "kind": "method",
       "parent": "voqalize/stage.Stage",
-      "signature": "(_callRef: string) => Move | undefined",
-      "stub": true
+      "signature": "(callRef: string) => Move | undefined"
     },
     {
       "id": "voqalize/stage.Stage.moves",
@@ -4586,155 +4484,133 @@
       "id": "voqalize/stage.Stage.nextDeadlineMs",
       "kind": "method",
       "parent": "voqalize/stage.Stage",
-      "signature": "() => number | null",
-      "stub": true
+      "signature": "() => number | null"
     },
     {
       "id": "voqalize/stage.Stage.queued",
       "kind": "attribute",
       "parent": "voqalize/stage.Stage",
-      "signature": "string | null [readonly]",
-      "stub": true
+      "signature": "string | null [readonly]"
     },
     {
       "id": "voqalize/stage.Stage.reaction",
       "kind": "method",
       "parent": "voqalize/stage.Stage",
-      "signature": "() => string | null",
-      "stub": true
+      "signature": "() => string | null"
     },
     {
       "id": "voqalize/stage.Stage.running",
       "kind": "method",
       "parent": "voqalize/stage.Stage",
-      "signature": "() => Running[]",
-      "stub": true
+      "signature": "() => Running[]"
     },
     {
       "id": "voqalize/stage.Stage.send",
       "kind": "method",
       "parent": "voqalize/stage.Stage",
-      "signature": "(move: string, args: Readonly<Record<string, ArgValue>> | null | undefined, options: { readonly when?: 'now' | 'quiet' | undefined; readonly queue: false; }) => string & (move: string, args?: Readonly<Record<string, ArgValue>> | null | undefined, options?: { readonly when?: 'now' | 'quiet' | undefined; readonly queue?: boolean | undefined; } | undefined) => string | null",
-      "stub": true
+      "signature": "(move: string, args: Readonly<Record<string, ArgValue>> | null | undefined, options: { readonly when?: 'now' | 'quiet' | undefined; readonly queue: false; }) => string & (move: string, args?: Readonly<Record<string, ArgValue>> | null | undefined, options?: { readonly when?: 'now' | 'quiet' | undefined; readonly queue?: boolean | undefined; } | undefined) => string | null {options = {}}"
     },
     {
       "id": "voqalize/stage.Stage.shown",
       "kind": "method",
       "parent": "voqalize/stage.Stage",
-      "signature": "(_callRef: string) => boolean",
-      "stub": true
+      "signature": "(callRef: string) => boolean"
     },
     {
       "id": "voqalize/stage.Stage.takeLines",
       "kind": "method",
       "parent": "voqalize/stage.Stage",
-      "signature": "() => string[]",
-      "stub": true
+      "signature": "() => string[]"
     },
     {
       "id": "voqalize/stage.Stage.takeReaction",
       "kind": "method",
       "parent": "voqalize/stage.Stage",
-      "signature": "() => string | null",
-      "stub": true
+      "signature": "() => string | null"
     },
     {
       "id": "voqalize/stage.Stage.timeoutMs",
       "kind": "method",
       "parent": "voqalize/stage.Stage",
-      "signature": "(_moveClass: MoveClass) => number",
-      "stub": true
+      "signature": "(moveClass: MoveClass) => number"
     },
     {
       "id": "voqalize/stage.Stage.visitorSpoke",
       "kind": "method",
       "parent": "voqalize/stage.Stage",
-      "signature": "() => void",
-      "stub": true
+      "signature": "() => void"
     },
     {
       "id": "voqalize/stage.Stage.watch",
       "kind": "method",
       "parent": "voqalize/stage.Stage",
-      "signature": "(_onExpired: (result: StageResult) => void | Promise<void>, _options?: { readonly pollMs?: number | undefined; readonly signal?: AbortSignal | undefined; readonly sleep?: ((ms: number) => Promise<void>) | undefined; }) => Promise<void> {_options = {}}",
-      "stub": true
+      "signature": "(onExpired: (result: StageResult) => void | Promise<void>, options?: { readonly pollMs?: number | undefined; readonly signal?: AbortSignal | undefined; readonly sleep?: ((ms: number) => Promise<void>) | undefined; }) => Promise<void> {options = {}}"
     },
     {
       "id": "voqalize/stage.StageCue",
       "kind": "function",
       "parent": "voqalize/stage",
-      "signature": "(_fields: { readonly callRef: string; readonly move: string; readonly verb: string; readonly args: readonly string[]; readonly at: string; readonly before: number; readonly unit?: number | undefined; }) => StageCue; type: interface extends ActionValue",
-      "stub": true
+      "signature": "(fields: { readonly callRef: string; readonly move: string; readonly verb: string; readonly args: readonly string[]; readonly at: string; readonly before: number; readonly unit?: number | undefined; }) => StageCue; type: interface extends ActionValue"
     },
     {
       "id": "voqalize/stage.StageCue.args",
       "kind": "field",
       "parent": "voqalize/stage.StageCue",
-      "signature": "readonly string[] [readonly]",
-      "stub": true
+      "signature": "readonly string[] [readonly]"
     },
     {
       "id": "voqalize/stage.StageCue.at",
       "kind": "field",
       "parent": "voqalize/stage.StageCue",
-      "signature": "string [readonly]",
-      "stub": true
+      "signature": "string [readonly]"
     },
     {
       "id": "voqalize/stage.StageCue.before",
       "kind": "field",
       "parent": "voqalize/stage.StageCue",
-      "signature": "number [readonly]",
-      "stub": true
+      "signature": "number [readonly]"
     },
     {
       "id": "voqalize/stage.StageCue.callRef",
       "kind": "field",
       "parent": "voqalize/stage.StageCue",
-      "signature": "string [readonly]",
-      "stub": true
+      "signature": "string [readonly]"
     },
     {
       "id": "voqalize/stage.StageCue.command",
       "kind": "field",
       "parent": "voqalize/stage.StageCue",
-      "signature": "string [readonly]",
-      "stub": true
+      "signature": "string [readonly]"
     },
     {
       "id": "voqalize/stage.StageCue.move",
       "kind": "field",
       "parent": "voqalize/stage.StageCue",
-      "signature": "string [readonly]",
-      "stub": true
+      "signature": "string [readonly]"
     },
     {
       "id": "voqalize/stage.StageCue.payload",
       "kind": "field",
       "parent": "voqalize/stage.StageCue",
-      "signature": "Readonly<Record<string, unknown>> [readonly]",
-      "stub": true
+      "signature": "Readonly<Record<string, unknown>> [readonly]"
     },
     {
       "id": "voqalize/stage.StageCue.type",
       "kind": "field",
       "parent": "voqalize/stage.StageCue",
-      "signature": "'action' [readonly]",
-      "stub": true
+      "signature": "'action' [readonly]"
     },
     {
       "id": "voqalize/stage.StageCue.unit",
       "kind": "field",
       "parent": "voqalize/stage.StageCue",
-      "signature": "number [readonly]",
-      "stub": true
+      "signature": "number [readonly]"
     },
     {
       "id": "voqalize/stage.StageCue.verb",
       "kind": "field",
       "parent": "voqalize/stage.StageCue",
-      "signature": "string [readonly]",
-      "stub": true
+      "signature": "string [readonly]"
     },
     {
       "id": "voqalize/stage.StageEvent",
@@ -4800,57 +4676,49 @@
       "id": "voqalize/stage.StageMove",
       "kind": "function",
       "parent": "voqalize/stage",
-      "signature": "(_fields: { readonly callRef: string; readonly move: string; readonly args: Readonly<Record<string, string | number | boolean | readonly string[] | null>>; readonly when?: 'now' | 'quiet' | undefined; }) => StageMove; type: interface extends ActionValue",
-      "stub": true
+      "signature": "(fields: { readonly callRef: string; readonly move: string; readonly args: Readonly<Record<string, string | number | boolean | readonly string[] | null>>; readonly when?: 'now' | 'quiet' | undefined; }) => StageMove; type: interface extends ActionValue"
     },
     {
       "id": "voqalize/stage.StageMove.args",
       "kind": "field",
       "parent": "voqalize/stage.StageMove",
-      "signature": "Readonly<Record<string, string | number | boolean | readonly string[] | null>> [readonly]",
-      "stub": true
+      "signature": "Readonly<Record<string, string | number | boolean | readonly string[] | null>> [readonly]"
     },
     {
       "id": "voqalize/stage.StageMove.callRef",
       "kind": "field",
       "parent": "voqalize/stage.StageMove",
-      "signature": "string [readonly]",
-      "stub": true
+      "signature": "string [readonly]"
     },
     {
       "id": "voqalize/stage.StageMove.command",
       "kind": "field",
       "parent": "voqalize/stage.StageMove",
-      "signature": "string [readonly]",
-      "stub": true
+      "signature": "string [readonly]"
     },
     {
       "id": "voqalize/stage.StageMove.move",
       "kind": "field",
       "parent": "voqalize/stage.StageMove",
-      "signature": "string [readonly]",
-      "stub": true
+      "signature": "string [readonly]"
     },
     {
       "id": "voqalize/stage.StageMove.payload",
       "kind": "field",
       "parent": "voqalize/stage.StageMove",
-      "signature": "Readonly<Record<string, unknown>> [readonly]",
-      "stub": true
+      "signature": "Readonly<Record<string, unknown>> [readonly]"
     },
     {
       "id": "voqalize/stage.StageMove.type",
       "kind": "field",
       "parent": "voqalize/stage.StageMove",
-      "signature": "'action' [readonly]",
-      "stub": true
+      "signature": "'action' [readonly]"
     },
     {
       "id": "voqalize/stage.StageMove.when",
       "kind": "field",
       "parent": "voqalize/stage.StageMove",
-      "signature": "'now' | 'quiet' [readonly]",
-      "stub": true
+      "signature": "'now' | 'quiet' [readonly]"
     },
     {
       "id": "voqalize/stage.StageOptions",
@@ -4928,8 +4796,7 @@
       "id": "voqalize/stage.StagePageEvents",
       "kind": "constant",
       "parent": "voqalize/stage",
-      "signature": "AppEvents<readonly [EventDefinition<'stage_result', StageResult>, EventDefinition<'stage_hello', StageHello>, EventDefinition<'stage_progress', StageProgress>, EventDefinition<'stage_event', StageEvent>]>",
-      "stub": true
+      "signature": "AppEvents<readonly [EventDefinition<'stage_result', StageResult>, EventDefinition<'stage_hello', StageHello>, EventDefinition<'stage_progress', StageProgress>, EventDefinition<'stage_event', StageEvent>]>"
     },
     {
       "id": "voqalize/stage.StageProgress",
@@ -5079,15 +4946,13 @@
       "id": "voqalize/stage.StageSpec.canonical",
       "kind": "method",
       "parent": "voqalize/stage.StageSpec",
-      "signature": "() => string",
-      "stub": true
+      "signature": "() => string"
     },
     {
       "id": "voqalize/stage.StageSpec.event",
       "kind": "method",
       "parent": "voqalize/stage.StageSpec",
-      "signature": "(id: string) => EventSpec | undefined",
-      "stub": true
+      "signature": "(id: string) => EventSpec | undefined"
     },
     {
       "id": "voqalize/stage.StageSpec.events",
@@ -5099,8 +4964,7 @@
       "id": "voqalize/stage.StageSpec.get",
       "kind": "method",
       "parent": "voqalize/stage.StageSpec",
-      "signature": "(id: string) => MoveSpec | undefined",
-      "stub": true
+      "signature": "(id: string) => MoveSpec | undefined"
     },
     {
       "id": "voqalize/stage.StageSpec.id",
@@ -5124,8 +4988,7 @@
       "id": "voqalize/stage.StageSpec.moveSet",
       "kind": "method",
       "parent": "voqalize/stage.StageSpec",
-      "signature": "() => MoveSet",
-      "stub": true
+      "signature": "() => MoveSet"
     },
     {
       "id": "voqalize/stage.StageSpec.moves",
@@ -5143,22 +5006,19 @@
       "id": "voqalize/stage.StageSpec.promptLines",
       "kind": "method",
       "parent": "voqalize/stage.StageSpec",
-      "signature": "() => readonly string[]",
-      "stub": true
+      "signature": "() => readonly string[]"
     },
     {
       "id": "voqalize/stage.StageSpec.sha256",
       "kind": "field",
       "parent": "voqalize/stage.StageSpec",
-      "signature": "string [readonly]",
-      "stub": true
+      "signature": "string [readonly]"
     },
     {
       "id": "voqalize/stage.StageSpec.slice",
       "kind": "method",
       "parent": "voqalize/stage.StageSpec",
-      "signature": "(id: string) => SliceSpec | undefined",
-      "stub": true
+      "signature": "(id: string) => SliceSpec | undefined"
     },
     {
       "id": "voqalize/stage.StageSpec.slices",
@@ -5220,15 +5080,13 @@
       "id": "voqalize/stage.checkSpec",
       "kind": "function",
       "parent": "voqalize/stage",
-      "signature": "(_spec: StageSpec, _options?: { readonly budgetTokens?: number | undefined; }) => Finding[] {_options = {}}",
-      "stub": true
+      "signature": "(spec: StageSpec, options?: { readonly budgetTokens?: number | undefined; }) => Finding[] {options = {}}"
     },
     {
       "id": "voqalize/stage.claimIn",
       "kind": "function",
       "parent": "voqalize/stage",
-      "signature": "(_claim: string, _sentence: string) => boolean",
-      "stub": true
+      "signature": "(claim: string, sentence: string) => boolean"
     },
     {
       "id": "voqalize/stage.cueable",
@@ -5240,8 +5098,7 @@
       "id": "voqalize/stage.fold",
       "kind": "function",
       "parent": "voqalize/stage",
-      "signature": "(_text: string) => string",
-      "stub": true
+      "signature": "(text: string) => string"
     },
     {
       "id": "voqalize/stage.landedAsk",
@@ -5253,85 +5110,73 @@
       "id": "voqalize/stage.loadKit",
       "kind": "function",
       "parent": "voqalize/stage",
-      "signature": "(_id: string) => KitSpec",
-      "stub": true
+      "signature": "(id: string) => KitSpec"
     },
     {
       "id": "voqalize/stage.loadSpec",
       "kind": "function",
       "parent": "voqalize/stage",
-      "signature": "(_source: string | Readonly<Record<string, unknown>> | URL) => StageSpec",
-      "stub": true
+      "signature": "(source: string | Readonly<Record<string, unknown>> | URL) => StageSpec"
     },
     {
       "id": "voqalize/stage.matchLabel",
       "kind": "function",
       "parent": "voqalize/stage",
-      "signature": "(_want: string, _options: Iterable<string>) => string | null",
-      "stub": true
+      "signature": "(want: string, options: Iterable<string>) => string | null"
     },
     {
       "id": "voqalize/stage.pageSpec",
       "kind": "function",
       "parent": "voqalize/stage",
-      "signature": "(_spec: StageSpec) => Record<string, unknown>",
-      "stub": true
+      "signature": "(spec: StageSpec) => Record<string, unknown>"
     },
     {
       "id": "voqalize/stage.promiseIn",
       "kind": "function",
       "parent": "voqalize/stage",
-      "signature": "(_objects: readonly string[], _sentence: string) => string | null",
-      "stub": true
+      "signature": "(objects: readonly string[], sentence: string) => string | null"
     },
     {
       "id": "voqalize/stage.renderBrain",
       "kind": "function",
       "parent": "voqalize/stage",
-      "signature": "(_spec: StageSpec, _options: { readonly source: string; readonly command: string; }) => string",
-      "stub": true
+      "signature": "(spec: StageSpec, { source, command }: { readonly source: string; readonly command: string; }) => string"
     },
     {
       "id": "voqalize/stage.renderJson",
       "kind": "function",
       "parent": "voqalize/stage",
-      "signature": "(_spec: StageSpec) => string",
-      "stub": true
+      "signature": "(spec: StageSpec) => string"
     },
     {
       "id": "voqalize/stage.renderPrompt",
       "kind": "function",
       "parent": "voqalize/stage",
-      "signature": "(_spec: StageSpec) => string",
-      "stub": true
+      "signature": "(spec: StageSpec) => string"
     },
     {
       "id": "voqalize/stage.renderTypescript",
       "kind": "function",
       "parent": "voqalize/stage",
-      "signature": "(_spec: StageSpec, _options: { readonly source: string; readonly command: string; }) => string",
-      "stub": true
+      "signature": "(spec: StageSpec, { source, command }: { readonly source: string; readonly command: string; }) => string"
     },
     {
       "id": "voqalize/stage.sentences",
       "kind": "function",
       "parent": "voqalize/stage",
-      "signature": "(_text: string) => string[]",
-      "stub": true
+      "signature": "(text: string) => string[]"
     },
     {
       "id": "voqalize/stage.specSchema",
       "kind": "function",
       "parent": "voqalize/stage",
-      "signature": "() => Record<string, unknown>",
-      "stub": true
+      "signature": "() => Record<string, unknown>"
     },
     {
       "id": "voqalize/stage.tokens",
       "kind": "function",
       "parent": "voqalize/stage",
-      "signature": "(_text: string) => string[]",
-      "stub": true
+      "signature": "(text: string) => string[]"
     },
     {
       "id": "voqalize/voice",
@@ -5475,8 +5320,7 @@
       "id": "voqalize/voice.Tool.call",
       "kind": "method",
       "parent": "voqalize/voice.Tool",
-      "signature": "(args: Readonly<Record<string, unknown>>, turn: { readonly signal: AbortSignal; }) => Promise<unknown>",
-      "stub": true
+      "signature": "(args: Readonly<Record<string, unknown>>, turn: { readonly signal: AbortSignal; }) => Promise<unknown>"
     },
     {
       "id": "voqalize/voice.Tool.description",
@@ -5506,8 +5350,13 @@
       "id": "voqalize/voice.Tool.parameters",
       "kind": "field",
       "parent": "voqalize/voice.Tool",
-      "signature": "Readonly<Record<string, unknown>> [readonly]",
-      "stub": true
+      "signature": "Readonly<Record<string, unknown>> [readonly]"
+    },
+    {
+      "id": "voqalize/voice.Tool.returns",
+      "kind": "field",
+      "parent": "voqalize/voice.Tool",
+      "signature": "Readonly<Record<string, unknown>> | null [readonly]"
     },
     {
       "id": "voqalize/voice.Tool.run",
@@ -5596,6 +5445,12 @@
       "signature": "boolean [optional, readonly]"
     },
     {
+      "id": "voqalize/voice.ToolOptions.output",
+      "kind": "field",
+      "parent": "voqalize/voice.ToolOptions",
+      "signature": "Schema<unknown, unknown> [optional, readonly]"
+    },
+    {
       "id": "voqalize/voice.ToolOptions.param",
       "kind": "field",
       "parent": "voqalize/voice.ToolOptions",
@@ -5611,8 +5466,7 @@
       "id": "voqalize/voice.VoiceCore",
       "kind": "class",
       "parent": "voqalize/voice",
-      "signature": "abstract class<Message, Request> extends Brain (_options: VoiceCoreOptions)",
-      "stub": true
+      "signature": "abstract class<Message, Request> extends Brain (options: VoiceCoreOptions)"
     },
     {
       "id": "voqalize/voice.VoiceCore.answerNowRequest",
@@ -5624,8 +5478,7 @@
       "id": "voqalize/voice.VoiceCore.appendNote",
       "kind": "method",
       "parent": "voqalize/voice.VoiceCore",
-      "signature": "(_text: string) => void",
-      "stub": true
+      "signature": "(text: string) => void"
     },
     {
       "id": "voqalize/voice.VoiceCore.callName",
@@ -5643,15 +5496,13 @@
       "id": "voqalize/voice.VoiceCore.invokeTool",
       "kind": "method",
       "parent": "voqalize/voice.VoiceCore",
-      "signature": "(_tool: Tool | undefined, _name: string, _signal: AbortSignal, _run: () => Promise<unknown>) => Promise<{ result: unknown; } | { error: string; }> [protected]",
-      "stub": true
+      "signature": "(tool: Tool | undefined, name: string, signal: AbortSignal, run: () => Promise<unknown>) => Promise<{ result: unknown; } | { error: string; }> [protected]"
     },
     {
       "id": "voqalize/voice.VoiceCore.model",
       "kind": "attribute",
       "parent": "voqalize/voice.VoiceCore",
-      "signature": "string [readonly]",
-      "stub": true
+      "signature": "string [readonly]"
     },
     {
       "id": "voqalize/voice.VoiceCore.modelStream",
@@ -5693,8 +5544,7 @@
       "id": "voqalize/voice.VoiceCore.onFinalize",
       "kind": "method",
       "parent": "voqalize/voice.VoiceCore",
-      "signature": "(_session: Session, _fin: Finalize) => void | Promise<void>",
-      "stub": true
+      "signature": "(_session: Session, fin: Finalize) => void | Promise<void>"
     },
     {
       "id": "voqalize/voice.VoiceCore.onRtvi",
@@ -5724,8 +5574,7 @@
       "id": "voqalize/voice.VoiceCore.onUserMessage",
       "kind": "method",
       "parent": "voqalize/voice.VoiceCore",
-      "signature": "(_session: Session, _msg: UserMessage, _turn: Turn) => AsyncGenerator<Speech, void, void>",
-      "stub": true
+      "signature": "(session: Session, msg: UserMessage, _turn: Turn) => AsyncGenerator<Speech, void, void>"
     },
     {
       "id": "voqalize/voice.VoiceCore.partIsCall",
@@ -5761,15 +5610,13 @@
       "id": "voqalize/voice.VoiceCore.respond",
       "kind": "method",
       "parent": "voqalize/voice.VoiceCore",
-      "signature": "(_session: Session) => AsyncGenerator<Speech, void, void>",
-      "stub": true
+      "signature": "(session: Session) => AsyncGenerator<Speech, void, void>"
     },
     {
       "id": "voqalize/voice.VoiceCore.respondWith",
       "kind": "method",
       "parent": "voqalize/voice.VoiceCore",
-      "signature": "(_session: Session, _options: { readonly tools: ToolChoice; }) => AsyncGenerator<Speech, void, void>",
-      "stub": true
+      "signature": "(session: Session, { tools }: { readonly tools: ToolChoice; }) => AsyncGenerator<Speech, void, void>"
     },
     {
       "id": "voqalize/voice.VoiceCore.retryNoteTurn",
@@ -5787,8 +5634,7 @@
       "id": "voqalize/voice.VoiceCore.sayLine",
       "kind": "method",
       "parent": "voqalize/voice.VoiceCore",
-      "signature": "(_line: string, _options?: { readonly remember?: boolean | undefined; }) => AsyncGenerator<Speech, void, void> {_options = {}}",
-      "stub": true
+      "signature": "(line: string, options?: { readonly remember?: boolean | undefined; }) => AsyncGenerator<Speech, void, void> {options = {}}"
     },
     {
       "id": "voqalize/voice.VoiceCore.session",
@@ -5854,12 +5700,11 @@
       "id": "voqalize/voice.tool",
       "kind": "function",
       "parent": "voqalize/voice",
-      "signature": "<Input = Record<string, never>>(_options: ToolOptions<Input>) => Tool",
+      "signature": "<Input = Record<string, never>>(options: ToolOptions<Input>) => Tool",
       "aliases": [
         "voqalize/gemini.tool",
         "voqalize/openai.tool"
-      ],
-      "stub": true
+      ]
     },
     {
       "id": "voqalize/wire",

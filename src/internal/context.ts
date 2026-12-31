@@ -14,6 +14,30 @@ export interface CallContext {
   readonly turnId: number | null
   /** That turn's signal and `race`, for the ready-made brains. Null when `turnId` is. */
   readonly turn: Turn | null
+  /** What this turn has sent so far. Null when `turnId` is, and in a host that runs a turn in another way. */
+  readonly sent: SentSpeech | null
+  /**
+   * Aborted when the call closes, after its turns were cut and before `onSessionEnd`. For work of the
+   * SDK's own that runs beside the turns: `Stage.watch`. It also tells one call from another: ids may be
+   * equal. Null outside a call.
+   */
+  readonly over: AbortController | null
+}
+
+/** What one turn has given to the queue of the socket. `VoiceCore` tells by it which of its speech went out. */
+export interface SentSpeech {
+  /** The ids of its speech, in order. */
+  readonly starts: number[]
+  /** The `SpeechChunk` objects whose words went, as the brain yielded them, and the speech they went in. */
+  readonly words: { readonly chunk: object; readonly speechId: number }[]
+}
+
+/**
+ * The context of a call that begins. To change one, spread the one that runs: a field that was left out
+ * would cut the code inside off from its call.
+ */
+export function newCall(sessionId: string, agentId: string | null): CallContext {
+  return { sessionId, agentId, turnId: null, turn: null, sent: null, over: new AbortController() }
 }
 
 /**

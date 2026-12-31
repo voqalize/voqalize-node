@@ -1,0 +1,177 @@
+{
+  "name": "note_width_limit",
+  "about": "The largest width and precision of a note, and beyond, written in the note or sent by the page.",
+  "topics": [
+    "notes",
+    "mirror"
+  ],
+  "spec": {
+    "stage": 1,
+    "id": "shop",
+    "moves": [
+      {
+        "id": "core.show",
+        "verb": "show",
+        "class": "look",
+        "args": [
+          {
+            "name": "target"
+          }
+        ]
+      }
+    ],
+    "slices": [
+      {
+        "id": "form",
+        "fields": [
+          {
+            "name": "label"
+          },
+          {
+            "name": "n",
+            "type": "integer"
+          }
+        ]
+      }
+    ],
+    "events": [
+      {
+        "id": "form.most",
+        "slice": "form",
+        "op": "set",
+        "note": "{label:.1048576}"
+      },
+      {
+        "id": "form.more",
+        "slice": "form",
+        "op": "set",
+        "note": "{label:.1048577}"
+      },
+      {
+        "id": "form.sent",
+        "slice": "form",
+        "op": "set",
+        "note": "{label:.{n}}"
+      },
+      {
+        "id": "form.wide",
+        "slice": "form",
+        "op": "set",
+        "note": "{label:9223372036854775807}"
+      }
+    ]
+  },
+  "mirror": true,
+  "steps": [
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "form.most",
+          "data": {
+            "label": "abc",
+            "n": 1
+          }
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"form\", \"version\": 1, \"note\": \"[Abc]\", \"changed\": true, \"ask\": null}}"
+        ],
+        "log": [
+          "INFO stage: form.most by visitor -> form v1"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "form.more",
+          "data": {
+            "label": "abc",
+            "n": 2
+          }
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"form\", \"version\": 2, \"note\": \"[Abc]\", \"changed\": true, \"ask\": null}}"
+        ],
+        "log": [
+          "INFO stage: form.more by visitor -> form v2"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "form.sent",
+          "data": {
+            "label": "abc",
+            "n": 1048576
+          }
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"form\", \"version\": 3, \"note\": \"[Abc]\", \"changed\": true, \"ask\": null}}"
+        ],
+        "log": [
+          "INFO stage: form.sent by visitor -> form v3"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "form.sent",
+          "data": {
+            "label": "abc",
+            "n": 1048577
+          }
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"form\", \"version\": 4, \"note\": \"[Abc]\", \"changed\": true, \"ask\": null}}"
+        ],
+        "log": [
+          "INFO stage: form.sent by visitor -> form v4"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "form.wide",
+          "data": {
+            "label": "abc",
+            "n": 3
+          }
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "raised MemoryError \"\""
+        ]
+      }
+    },
+    {
+      "mirror": "form",
+      "expect": {
+        "events": [
+          "return {\"slices\": [\"form\"], \"version\": 5, \"value\": \"{\\\"label\\\": \\\"abc\\\", \\\"n\\\": 3}\", \"read\": \"The form, as the page last reported it (version 5):\\nlabel: abc\\nn: 3\"}"
+        ]
+      }
+    }
+  ]
+}

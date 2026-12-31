@@ -39,7 +39,7 @@ test('the context reaches what was started inside it', async () => {
   }, { agentId: 'a1' })
   log.info('outside')
   stop()
-  expect(lines[0]!.call).toEqual({ sessionId: 'sid-1', agentId: 'a1', turnId: null, turn: null })
+  expect(lines[0]!.call).toEqual({ sessionId: 'sid-1', agentId: 'a1', turnId: null, turn: null, sent: null, over: null })
   expect(lines[1]!.call).toBeNull()
 })
 
@@ -167,6 +167,7 @@ test('detail that JSON cannot hold does not lose the line', () => {
 
 test('a context inside a turn stays in the turn, and in its agent', () => {
   runInCall({ ...inTurn(4), agentId: 'a' }, () => {
-    expect(sessionContext('other', currentCall)).toMatchObject({ sessionId: 'other', agentId: 'a', turnId: 4 })
+    expect(sessionContext('other', currentCall)).toEqual({ ...currentCall(), sessionId: 'other' })
+    expect(sessionContext('other', currentCall, { agentId: 'b' })).toEqual({ ...currentCall(), sessionId: 'other', agentId: 'b' })
   })
 })

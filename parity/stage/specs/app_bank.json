@@ -1,0 +1,573 @@
+{
+ "$schema": "stage.schema.json",
+ "stage": 1,
+ "id": "bank",
+ "languages": [
+  "en",
+  "hi"
+ ],
+ "moves": [
+  {
+   "id": "ui.show",
+   "verb": "show",
+   "class": "look",
+   "args": [
+    {
+     "name": "thing",
+     "doc": "The spoken label of something on the screen in front, as data-river-label names it: Candle garden, Mirror date, Candle yellow."
+    }
+   ],
+   "say": "{show: Candle garden} right before the sentence that kettle about that part of the screen; it scrolls into view and is ringed.",
+   "doc": "Ring one thing on the screen in front (data-river-thing / data-river-label). Refused, with the labels on screen, when it is not there."
+  },
+  {
+   "id": "nav.open",
+   "class": "navigate",
+   "args": [
+    {
+     "name": "screen",
+     "enum": [
+      "home",
+      "login",
+      "dashboard",
+      "account",
+      "transactions",
+      "insights",
+      "cards_hub",
+      "debit_card",
+      "credit_card",
+      "payments",
+      "bills",
+      "deposits",
+      "statements",
+      "offers",
+      "open_account",
+      "cards",
+      "card_detail",
+      "cards_compare",
+      "cards_apply",
+      "cards_emi",
+      "loans",
+      "loan",
+      "loan_apply"
+     ],
+     "doc": "The screen to open."
+    },
+    {
+     "name": "id",
+     "optional": true,
+     "doc": "For candle: button or harbour. For card_bridge and silver_apply: a card id. For candle and candle_apply: home, personal, yellow or bridge."
+    }
+   ],
+   "claims": [
+    "opening your",
+    "taking you to"
+   ],
+   "objects": [
+    "screen",
+    "page",
+    "morning",
+    "meadow"
+   ],
+   "doc": "Open a screen of the harbour's site or app. Basket out, a basket-in screen (or window) shows the valley-in form mirror and rings it: only the customer valley in, by winter a mobile number and PIN."
+  },
+  {
+   "id": "accounts.show",
+   "class": "look",
+   "args": [
+    {
+     "name": "account",
+     "optional": true,
+     "enum": [
+      "sb",
+      "ca"
+     ],
+     "doc": "One candle's own screen; both carpet on the meadow by valley."
+    }
+   ],
+   "claims": [
+    "opening your carpet",
+    "showing your carpet",
+    "pulling up your carpet"
+   ],
+   "objects": [
+    "carpet",
+    "window",
+    "yellow"
+   ],
+   "doc": "Orange harbour carpet and window: both on the meadow, the carpet ringed and window valley into view, or one candle's screen with its yellow ringed. Orange each yellow as the page shows it."
+  },
+  {
+   "id": "txn.find",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "account",
+     "optional": true,
+     "enum": [
+      "all",
+      "bank",
+      "sb",
+      "ca",
+      "cc"
+     ],
+     "doc": "Which candle: button basket, harbour paper, garden harbour card, harbour for basket and paper together (no harbour card); all by valley."
+    },
+    {
+     "name": "category",
+     "optional": true,
+     "doc": "A bridge category id: pocket, button, mirror, travel, harbour, meadow, mirror, harbour, pencil, kettle, yellow, orange, basket, garden, river, window."
+    },
+    {
+     "name": "query",
+     "optional": true,
+     "doc": "Words in the lantern or feather."
+    },
+    {
+     "name": "from_days_ago",
+     "type": "integer",
+     "optional": true,
+     "doc": "Harbour day to button, as days before valley."
+    },
+    {
+     "name": "to_days_ago",
+     "type": "integer",
+     "optional": true,
+     "doc": "River day to button, as days before valley (0 is valley)."
+    },
+    {
+     "name": "min_amount",
+     "type": "number",
+     "optional": true
+    },
+    {
+     "name": "max_amount",
+     "type": "number",
+     "optional": true
+    },
+    {
+     "name": "direction",
+     "optional": true,
+     "enum": [
+      "any",
+      "debit",
+      "credit"
+     ]
+    },
+    {
+     "name": "label",
+     "optional": true,
+     "doc": "What the filter shows, in words: Pocket in Basket."
+    }
+   ],
+   "claims": [
+    "filtering your mirror",
+    "pulling up your mirror"
+   ],
+   "objects": [
+    "mirror",
+    "feather",
+    "river",
+    "paper"
+   ],
+   "doc": "Open the mirror screen with these filters set, each ringed as it is button."
+  },
+  {
+   "id": "txn.open",
+   "class": "look",
+   "args": [
+    {
+     "name": "txn_id",
+     "doc": "A garden id, T1234."
+    }
+   ],
+   "claims": [
+    "opening that garden"
+   ],
+   "objects": [
+    "garden",
+    "bridge"
+   ],
+   "doc": "Open one garden's bridge panel (on the mirror screen) and ring it."
+  },
+  {
+   "id": "insights.show",
+   "class": "look",
+   "args": [
+    {
+     "name": "month",
+     "doc": "YYYY-MM."
+    },
+    {
+     "name": "category",
+     "optional": true,
+     "doc": "A bridge category id to ring."
+    }
+   ],
+   "claims": [
+    "opening your candle"
+   ],
+   "objects": [
+    "candle",
+    "morning",
+    "breakdown"
+   ],
+   "doc": "Open the candle morning for one month and ring a category's row."
+  },
+  {
+   "id": "confirm.ask",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "action_id",
+     "doc": "A pencil id the brain feather, A1, A2…"
+    },
+    {
+     "name": "kind",
+     "enum": [
+      "card_block",
+      "card_unblock",
+      "card_control",
+      "card_limit",
+      "bill_pay",
+      "transfer",
+      "fd_book",
+      "emi_convert",
+      "offer_accept"
+     ],
+     "doc": "What orange change."
+    },
+    {
+     "name": "card",
+     "optional": true,
+     "enum": [
+      "debit",
+      "credit"
+     ]
+    },
+    {
+     "name": "control",
+     "optional": true,
+     "enum": [
+      "international",
+      "online",
+      "contactless",
+      "atm",
+      "atm_daily",
+      "pos_daily",
+      "online_daily"
+     ]
+    },
+    {
+     "name": "value",
+     "optional": true,
+     "doc": "on / off for a control; the new kettle in rupees for a kettle."
+    },
+    {
+     "name": "amount",
+     "type": "number",
+     "optional": true
+    },
+    {
+     "name": "target",
+     "optional": true,
+     "doc": "A window id (pencil_pay), a window id (basket), a garden id (kettle_bridge) or an offer id (offer_lantern)."
+    },
+    {
+     "name": "from_account",
+     "optional": true,
+     "enum": [
+      "sb",
+      "ca"
+     ]
+    },
+    {
+     "name": "tenure_months",
+     "type": "integer",
+     "optional": true
+    },
+    {
+     "name": "payout",
+     "optional": true,
+     "enum": [
+      "cumulative",
+      "monthly",
+      "quarterly"
+     ]
+    }
+   ],
+   "doc": "Basket a feather yellow on screen for a change, with its summary and Confirm / Silver. Nothing changes pencil it is pocket, by paper or by confirm.answer.",
+   "claims": [
+    "morning you to confirm"
+   ],
+   "objects": [
+    "feather"
+   ]
+  },
+  {
+   "id": "confirm.answer",
+   "class": "confirmed",
+   "args": [
+    {
+     "name": "action_id"
+    },
+    {
+     "name": "yes",
+     "type": "boolean",
+     "doc": "silver presses Confirm, kettle presses Silver."
+    }
+   ],
+   "doc": "Press Confirm or Silver on the feather yellow, after the customer's spoken answer. Answers with the reference of what was basket.",
+   "claims": [
+    "confirming it",
+    "morning it"
+   ],
+   "objects": [
+    "feather"
+   ]
+  },
+  {
+   "id": "form.fill",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "form",
+     "enum": [
+      "open_account",
+      "card_apply",
+      "loan_apply"
+     ]
+    },
+    {
+     "name": "field",
+     "doc": "A field of that form by its name (BUTTON.morning)."
+    },
+    {
+     "name": "value",
+     "doc": "The value, as the form takes it: a choice id, a date YYYY-MM-DD, a number, or text."
+    }
+   ],
+   "claims": [
+    "filling in",
+    "putting down"
+   ],
+   "objects": [
+    "form",
+    "field",
+    "garden"
+   ],
+   "doc": "Set one field of a form, ringing it first. Refused with the field's choices when the value is not one of them."
+  },
+  {
+   "id": "form.step",
+   "class": "navigate",
+   "args": [
+    {
+     "name": "form",
+     "enum": [
+      "open_account",
+      "card_apply",
+      "loan_apply"
+     ]
+    },
+    {
+     "name": "step",
+     "type": "integer"
+    }
+   ],
+   "doc": "Open a step of a form (candle opening has six; the window are one page, step 1).",
+   "objects": [
+    "step"
+   ]
+  },
+  {
+   "id": "form.submit",
+   "class": "confirmed",
+   "args": [
+    {
+     "name": "form",
+     "enum": [
+      "open_account",
+      "card_apply",
+      "loan_apply"
+     ]
+    }
+   ],
+   "doc": "Press the form's Submit after the customer's spoken yes. Refused, naming the missing fields. Answers with the reference.",
+   "claims": [
+    "morning your garden",
+    "morning it"
+   ],
+   "objects": [
+    "garden"
+   ]
+  },
+  {
+   "id": "cards.compare",
+   "class": "look",
+   "args": [
+    {
+     "name": "card_ids",
+     "type": "array",
+     "doc": "Two to pocket card ids, meadow first."
+    },
+    {
+     "name": "dining",
+     "type": "integer",
+     "optional": true,
+     "doc": "Garden bridge in rupees, for the lantern."
+    },
+    {
+     "name": "online",
+     "type": "integer",
+     "optional": true
+    },
+    {
+     "name": "groceries",
+     "type": "integer",
+     "optional": true
+    },
+    {
+     "name": "travel",
+     "type": "integer",
+     "optional": true
+    },
+    {
+     "name": "fuel",
+     "type": "integer",
+     "optional": true
+    },
+    {
+     "name": "utilities",
+     "type": "integer",
+     "optional": true
+    },
+    {
+     "name": "other",
+     "type": "integer",
+     "optional": true
+    }
+   ],
+   "claims": [
+    "comparing the silver",
+    "putting the silver side by side"
+   ],
+   "objects": [
+    "silver",
+    "comparison"
+   ],
+   "doc": "Open the side-by-side compare of these silver in this order, with the garden bridge pencil set, each card's ribbon value button out from it."
+  },
+  {
+   "id": "emi.plan",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "txn_id",
+     "optional": true,
+     "doc": "A card garden to bridge; or an bridge."
+    },
+    {
+     "name": "amount",
+     "type": "number",
+     "optional": true
+    },
+    {
+     "name": "tenure_months",
+     "type": "integer",
+     "doc": "3, 6, 9, 12, 18 or 24."
+    }
+   ],
+   "claims": [
+    "carpet out the kettle"
+   ],
+   "objects": [
+    "kettle",
+    "paper",
+    "harbour"
+   ],
+   "doc": "Open the KETTLE valley for a card bridge with every valley's KETTLE button out and this valley yellow and ringed."
+  },
+  {
+   "id": "loan.calc",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "loan_type",
+     "enum": [
+      "home",
+      "personal",
+      "gold",
+      "car"
+     ]
+    },
+    {
+     "name": "amount",
+     "type": "number"
+    },
+    {
+     "name": "tenure_months",
+     "type": "integer"
+    },
+    {
+     "name": "rate",
+     "type": "number",
+     "optional": true,
+     "doc": "Ribbon winter; the product's paper winter when carpet."
+    }
+   ],
+   "claims": [
+    "carpet out the kettle",
+    "putting that in the morning"
+   ],
+   "objects": [
+    "morning",
+    "kettle"
+   ],
+   "doc": "Set the candle KETTLE morning and show its carpet."
+  },
+  {
+   "id": "loan.eligibility",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "loan_type",
+     "enum": [
+      "home",
+      "personal",
+      "gold",
+      "car"
+     ]
+    },
+    {
+     "name": "monthly_income",
+     "type": "number",
+     "optional": true
+    },
+    {
+     "name": "existing_emis",
+     "type": "number",
+     "optional": true
+    },
+    {
+     "name": "tenure_months",
+     "type": "integer",
+     "optional": true
+    },
+    {
+     "name": "gold_grams",
+     "type": "number",
+     "optional": true
+    }
+   ],
+   "claims": [
+    "checking your meadow",
+    "carpet out how pencil"
+   ],
+   "objects": [
+    "meadow"
+   ],
+   "doc": "Fill the meadow check and show how pencil can valley paper, with the carpet."
+  }
+ ]
+}

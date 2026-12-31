@@ -5,7 +5,7 @@ import { log } from './internal/logger.ts'
 import { pyRepr } from './internal/py-repr.ts'
 import { badNumber, reasonAt } from './internal/refusals.ts'
 import { isA } from './internal/safe-text.ts'
-import { AsyncSchemaError, depthReason, objectSchema, type pathOf, unknownFields, validateNow, type JsonSchema } from './internal/standard-schema.ts'
+import { AsyncSchemaError, depthReason, isDeclared, objectSchema, type pathOf, unknownFields, validateNow, type JsonSchema } from './internal/standard-schema.ts'
 import type { Schema } from './schema.ts'
 import { RTVIType } from './wire/vocabulary.ts'
 
@@ -100,27 +100,32 @@ export class AppEvents<const Definitions extends readonly EventDefinition[] = re
     if (typeof name !== 'string') return null
     const known = knownTo(this).get(name)
     if (known === undefined) {
-      log.warning(`no app event answers to ${pyRepr(name)}; the app knows an act this brain does not`)
+      // The app chose the name.
+      log.warning('no app event answers to what the app sent; the app knows an act this brain does not')
+      log.debug(`no app event answers to ${pyRepr(name)}; the app knows an act this brain does not`)
       return null
     }
     const sent = msg.data['payload']
     const payload = isObject(sent) ? sent : {}
+    const shown = (field: string): string => (isDeclared(field, known.input) ? pyRepr(field) : 'a field that the event does not have')
     // The page is not to blame for a schema that fails, and a page must never end a call.
     try {
-      checkFields(payload)
+      checkFields(payload, shown)
       const unknown = unknownFields(payload, known.input)
-      if (unknown.length > 0) return refused(name, unknown.map((field) => `there is no field ${pyRepr(field)}`))
-      const number = badNumber(payload, known.input)
-      if (number !== null) return refused(name, [number])
-      const result = validateNow(known.definition.schema, payload)
-      if (result.issues !== undefined) {
-        return refused(name, result.issues.map((issue) => reasonAt(partsOf(issue), payload, known.input)))
+      if (unknown.length > 0) {
+        refused(name, 1, () => (unknown.length === 1 ? 'it has a field' : `it has ${unknown.length} fields`) + ' that the event does not have')
+        return refused(name, unknown.length, (i) => `there is no field ${pyRepr(unknown[i]!)}`, log.debug)
       }
+      const number = badNumber(payload, known.input)
+      if (number !== null) return refused(name, 1, () => number)
+      const result = validateNow(known.definition.schema, payload)
+      const { issues } = result
+      if (issues !== undefined) return refused(name, issues.length, (i) => reasonAt(partsOf(issues[i]!), payload, known.input))
       const kept = badNumber(payload, known.input, result.value)
-      if (kept !== null) return refused(name, [kept])
+      if (kept !== null) return refused(name, 1, () => kept)
       return { event: name, payload: result.value } as never
     } catch (error) {
-      const deep = depthReason(error, payload)
+      const deep = depthReason(error, payload, shown)
       // Not what was thrown: a library's error can quote what somebody said.
       const reason = deep !== null
         ? deep
@@ -154,11 +159,17 @@ const kindOf = (error: unknown): string =>
 
 /** How many reasons one line gives. */
 const REASONS = 5
+/** How many problems it looks at to find them: a schema may say the same thing several times. */
+const LOOKED_AT = 50
 
-/** Says where and why, and never what was there. */
-function refused(name: string, reasons: readonly string[]): null {
-  const all = [...new Set(reasons)]
-  const more = all.length > REASONS ? `; and ${all.length - REASONS} more` : ''
-  log.warning(`app event ${pyRepr(name)} is dropped: ${all.slice(0, REASONS).join('; ')}${more}`)
+/**
+ * Says where and why, and never what was there. A page can cause hundreds of thousands of problems with one message:
+ * a reason is made only for the first ones, and the rest is counted.
+ */
+function refused(name: string, count: number, reason: (i: number) => string, write: (line: string) => void = log.warning): null {
+  const looked = Math.min(count, LOOKED_AT)
+  const all = [...new Set(Array.from({ length: looked }, (_, i) => reason(i)))]
+  const more = Math.max(all.length - REASONS, 0) + count - looked
+  write(`app event ${pyRepr(name)} is dropped: ${all.slice(0, REASONS).join('; ')}${more > 0 ? `; and ${more} more` : ''}`)
   return null
 }

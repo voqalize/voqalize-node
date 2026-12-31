@@ -146,6 +146,9 @@ function jsonText(value: unknown): string {
   return `{${entries.map(([key, each]) => `${JSON.stringify(key)}: ${jsonText(each)}`).join(', ')}}`
 }
 
+const isReadOnlySet = (value: unknown): value is ReadonlySet<unknown> =>
+  typeof value === 'object' && value !== null && 'isSubsetOf' in value && Symbol.iterator in value
+
 /**
  * A constant as "Constant values" in `CONTRACT.md` wants it: a set as a sorted list, a folder of kits
  * by what is in it. Undefined for any other path, because a path differs from machine to machine.
@@ -159,7 +162,8 @@ function dataOf(value: unknown): unknown {
       return [name.slice(0, -'.json'.length), { sha256: createHash('sha256').update(bytes).digest('hex'), version }]
     }))
   }
-  if (value instanceof Set) return [...value].map(dataOf).sort()
+  // A Set, or one of ours that cannot be changed.
+  if (value instanceof Set || isReadOnlySet(value)) return [...value].map(dataOf).sort()
   if (Array.isArray(value)) return value.map(dataOf)
   if (typeof value === 'object' && value !== null) {
     return Object.fromEntries(Object.entries(value).map(([key, each]) => [key, dataOf(each)]))

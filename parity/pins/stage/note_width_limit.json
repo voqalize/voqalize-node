@@ -1,0 +1,59 @@
+{
+  "name": "note_width_limit",
+  "steps": [
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"form\", \"version\": 1, \"note\": \"[Abc]\", \"changed\": true, \"ask\": null}}"
+      ],
+      "log": [
+        "INFO stage: form.most by visitor -> form v1"
+      ]
+    },
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"form\", \"version\": 2, \"note\": null, \"changed\": true, \"ask\": null}}"
+      ],
+      "log": [
+        "ERROR stage: form.more: its note cannot be written: a width or a precision above the limit of 1,048,576 characters",
+        "INFO stage: form.more by visitor -> form v2"
+      ]
+    },
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"form\", \"version\": 3, \"note\": \"[Abc]\", \"changed\": true, \"ask\": null}}"
+      ],
+      "log": [
+        "INFO stage: form.sent by visitor -> form v3"
+      ]
+    },
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"form\", \"version\": 4, \"note\": null, \"changed\": true, \"ask\": null}}"
+      ],
+      "log": [
+        "ERROR stage: form.sent: its note cannot be written: a width or a precision above the limit of 1,048,576 characters",
+        "INFO stage: form.sent by visitor -> form v4"
+      ]
+    },
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"form\", \"version\": 5, \"note\": null, \"changed\": true, \"ask\": null}}"
+      ],
+      "log": [
+        "ERROR stage: form.wide: its note cannot be written: a width or a precision above the limit of 1,048,576 characters",
+        "INFO stage: form.wide by visitor -> form v5"
+      ]
+    },
+    {
+      "events": [
+        "return {\"slices\": [\"form\"], \"version\": 5, \"value\": \"{\\\"label\\\": \\\"abc\\\", \\\"n\\\": 3}\", \"read\": \"The form, as the page last reported it (version 5):\\nlabel: abc\\nn: 3\"}"
+      ],
+      "log": []
+    }
+  ]
+}

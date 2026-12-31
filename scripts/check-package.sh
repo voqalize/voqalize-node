@@ -34,12 +34,13 @@ for (const [path, to] of Object.entries(exports)) {
   if (imported === 0 || required === 0) throw new Error(`${id} exports nothing`)
   console.log(`ok  ${id}`)
 }
-const { KITS_DIR } = await import(`${name}/stage`)
+const { KITS_DIR, loadKit, specSchema } = await import(`${name}/stage`)
 for (const kit of ['commerce', 'watch']) {
   const { id } = JSON.parse(readFileSync(`${KITS_DIR}/${kit}.json`, 'utf8'))
-  if (id !== kit) throw new Error(`the kit ${kit} calls itself ${id}`)
+  if (id !== kit || loadKit(kit).id !== kit) throw new Error(`the kit ${kit} calls itself ${id}`)
 }
-console.log('ok  the kits')
+if (specSchema().title !== 'Stage Spec') throw new Error('the schema of a Stage Spec is another one')
+console.log('ok  the kits and the schema')
 EOF
 node entries.mjs
 

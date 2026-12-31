@@ -255,7 +255,7 @@ func TestGosKitRunsForEveryLanguage(t *testing.T) {
 func TestFilesNothingReads(t *testing.T) {
 	for _, tc := range []struct{ folder, name string }{
 		{"pins", "frame/overlap.json"}, {"pins", "overlap.json"}, {"pins", "frames/overlap.jsn"}, {"pins", "frames/old/overlap.json"},
-		{"pins", "schemas/x.json"}, {"results", "frames2.json"}, {"results", "Wire.json"}, {"results", "old/wire.json"}, {"python", "wire.json"},
+		{"results", "frames2.json"}, {"results", "Wire.json"}, {"results", "old/wire.json"}, {"python", "wire.json"},
 	} {
 		dir, p := copyClean(t)
 		at := filepath.Join(dir, tc.folder, filepath.FromSlash(tc.name))
@@ -268,19 +268,5 @@ func TestFilesNothingReads(t *testing.T) {
 		if code, _, stderr := runPaths(t, dir, p); code != 1 || !strings.Contains(stderr, filepath.Dir(tc.name)) && !strings.Contains(stderr, tc.name) {
 			t.Errorf("%s/%s: exit %d, %q", tc.folder, tc.name, code, stderr)
 		}
-	}
-}
-
-// Layer 6 has no rule yet: the report says so, a mark is allowed, and
-// results would be an error rather than silently unread.
-func TestSchemasLayer(t *testing.T) {
-	dir, p := copyClean(t)
-	code, md, _ := runPaths(t, dir, p)
-	if code != 0 || !strings.Contains(md, "Not judged for any language") {
-		t.Fatalf("exit %d:\n%s", code, md)
-	}
-	os.WriteFile(p.result("schemas"), []byte("{}"), 0o644)
-	if code, md, _ = runPaths(t, dir, p); code != 1 || !strings.Contains(md, ClassLayerUndefined) {
-		t.Fatalf("with schemas.json: exit %d:\n%s", code, md)
 	}
 }

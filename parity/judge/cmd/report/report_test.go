@@ -680,9 +680,9 @@ func TestRunMissingInputs(t *testing.T) {
 
 // A results file that is not there is an error for every layer, unless the
 // overlay marks the whole layer pending; a file for a pending layer is an
-// error too. (Layer 6 has no results yet: TestSchemasLayer.)
+// error too.
 func TestMissingResultsFile(t *testing.T) {
-	for _, layer := range []string{"wire", "frames", "stage", "contract", "calls"} {
+	for _, layer := range []string{"wire", "frames", "stage", "contract", "schemas", "calls"} {
 		t.Run(layer, func(t *testing.T) {
 			dir, p := copyClean(t)
 			mark := func() {
@@ -717,7 +717,7 @@ func TestMissingResultsFile(t *testing.T) {
 		})
 	}
 	// Python's own results are the reference: they may not be missing.
-	for _, layer := range []string{"frames", "stage", "contract"} {
+	for _, layer := range []string{"frames", "stage", "contract", "schemas"} {
 		dir, p := copyClean(t)
 		os.Remove(p.python(layer))
 		if code, md, _ := runPaths(t, dir, p); code != 1 || !strings.Contains(md, "Python's "+layer+".json is absent") {
@@ -729,7 +729,7 @@ func TestMissingResultsFile(t *testing.T) {
 // A results file must come from the overlay's source.
 func TestResultsSource(t *testing.T) {
 	for layer, class := range map[string]string{
-		"wire": ClassGoldenSource, "frames": ClassCaseSource, "stage": ClassStageSource, "contract": ClassContractSource, "calls": ClassCallSource,
+		"wire": ClassGoldenSource, "frames": ClassCaseSource, "stage": ClassStageSource, "contract": ClassContractSource, "schemas": ClassSchemaSource, "calls": ClassCallSource,
 	} {
 		_, p := copyClean(t)
 		editJSON(t, p.result(layer), func(m map[string]any) { m["source"] = "voqalize-agent-sdk 0.18.0" })

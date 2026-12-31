@@ -181,7 +181,18 @@ Accepted or left out by the overlay (2):
 
 ## Layer 6: tool schemas
 
-Not judged for any language: the bench has no cases, format or rule for this layer yet.
+Python (the reference) declares 3 tools to each API.
+
+| Go result | Cases |
+| --- | ---: |
+| same | 2 |
+| differs | 0 |
+| exempt | 1 |
+| total | 3 |
+
+Accepted by the overlay (1):
+
+- `tone`: Go names the tones in the description (a fixture reason). openai: $.parameters.properties.v.enum: want ["soft","firm"], got (absent); gemini: $.parametersJsonSchema.properties.args.properties.v.enum: want ["soft","firm"], got (absent)
 
 ## Layer 7: full calls (conformance)
 

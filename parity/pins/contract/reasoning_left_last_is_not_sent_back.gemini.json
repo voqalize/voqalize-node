@@ -1,0 +1,370 @@
+{
+  "name": "reasoning_left_last_is_not_sent_back",
+  "engine": "gemini",
+  "steps": [
+    {
+      "frames": [],
+      "tools": [],
+      "requests": [],
+      "context": [],
+      "tools_read": 0
+    },
+    {
+      "frames": [
+        {
+          "turn_step": {
+            "turn_id": "2",
+            "kind": "model",
+            "name": "gemini-3.5-flash",
+            "provider": "google",
+            "first_output_ms": 0
+          }
+        }
+      ],
+      "tools": [],
+      "requests": [
+        {
+          "model": "gemini-3.5-flash",
+          "contents": [
+            {
+              "role": "user",
+              "parts": [
+                {
+                  "text": "hello"
+                }
+              ]
+            }
+          ],
+          "config": {
+            "systemInstruction": "be brief",
+            "tools": [
+              {
+                "name": "show",
+                "description": "Put a section of the screen in front of the caller.",
+                "parametersJsonSchema": {
+                  "type": "object",
+                  "properties": {
+                    "args": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "enum": [
+                            "glucose",
+                            "meals"
+                          ],
+                          "title": "Name",
+                          "description": "Section to show."
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "description": "Which part of the screen to show.",
+                      "title": "_Section"
+                    }
+                  },
+                  "required": [
+                    "args"
+                  ]
+                },
+                "responseJsonSchema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "ping",
+                "description": "Say hello to nothing in particular."
+              },
+              {
+                "name": "boom",
+                "description": "Fail."
+              }
+            ],
+            "thinkingConfig": {
+              "thinkingLevel": "MINIMAL"
+            }
+          }
+        }
+      ],
+      "context": [
+        "user: hello",
+        "model: enc-only"
+      ],
+      "tools_read": 1
+    },
+    {
+      "frames": [
+        {
+          "speech_start": {
+            "speech_id": "1",
+            "turn_id": "3"
+          }
+        },
+        {
+          "speech_chunk": {
+            "speech_id": "1",
+            "text": "Hello there."
+          }
+        },
+        {
+          "speech_end": {
+            "speech_id": "1"
+          }
+        },
+        {
+          "turn_step": {
+            "turn_id": "3",
+            "kind": "model",
+            "name": "gemini-3.5-flash",
+            "provider": "google",
+            "first_output_ms": 0
+          }
+        }
+      ],
+      "tools": [],
+      "requests": [
+        {
+          "model": "gemini-3.5-flash",
+          "contents": [
+            {
+              "role": "user",
+              "parts": [
+                {
+                  "text": "hello"
+                }
+              ]
+            },
+            {
+              "role": "model",
+              "parts": [
+                {
+                  "text": "enc-only",
+                  "thought": true
+                }
+              ]
+            },
+            {
+              "role": "user",
+              "parts": [
+                {
+                  "text": "hi"
+                }
+              ]
+            }
+          ],
+          "config": {
+            "systemInstruction": "be brief",
+            "tools": [
+              {
+                "name": "show",
+                "description": "Put a section of the screen in front of the caller.",
+                "parametersJsonSchema": {
+                  "type": "object",
+                  "properties": {
+                    "args": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "enum": [
+                            "glucose",
+                            "meals"
+                          ],
+                          "title": "Name",
+                          "description": "Section to show."
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "description": "Which part of the screen to show.",
+                      "title": "_Section"
+                    }
+                  },
+                  "required": [
+                    "args"
+                  ]
+                },
+                "responseJsonSchema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "ping",
+                "description": "Say hello to nothing in particular."
+              },
+              {
+                "name": "boom",
+                "description": "Fail."
+              }
+            ],
+            "thinkingConfig": {
+              "thinkingLevel": "MINIMAL"
+            }
+          }
+        }
+      ],
+      "context": [
+        "user: hello",
+        "model: enc-only",
+        "user: hi",
+        "model: enc-then-speech",
+        "model: Hello there."
+      ],
+      "tools_read": 1
+    },
+    {
+      "frames": [],
+      "tools": [],
+      "requests": [],
+      "context": [
+        "user: hello",
+        "model: enc-only",
+        "user: hi",
+        "model: enc-then-speech"
+      ],
+      "tools_read": 0
+    },
+    {
+      "frames": [
+        {
+          "speech_start": {
+            "speech_id": "2",
+            "turn_id": "4"
+          }
+        },
+        {
+          "speech_chunk": {
+            "speech_id": "2",
+            "text": "Ok."
+          }
+        },
+        {
+          "speech_end": {
+            "speech_id": "2"
+          }
+        },
+        {
+          "turn_step": {
+            "turn_id": "4",
+            "kind": "model",
+            "name": "gemini-3.5-flash",
+            "provider": "google",
+            "first_output_ms": 0
+          }
+        }
+      ],
+      "tools": [],
+      "requests": [
+        {
+          "model": "gemini-3.5-flash",
+          "contents": [
+            {
+              "role": "user",
+              "parts": [
+                {
+                  "text": "hello"
+                }
+              ]
+            },
+            {
+              "role": "model",
+              "parts": [
+                {
+                  "text": "enc-only",
+                  "thought": true
+                }
+              ]
+            },
+            {
+              "role": "user",
+              "parts": [
+                {
+                  "text": "hi"
+                }
+              ]
+            },
+            {
+              "role": "model",
+              "parts": [
+                {
+                  "text": "enc-then-speech",
+                  "thought": true
+                }
+              ]
+            },
+            {
+              "role": "user",
+              "parts": [
+                {
+                  "text": "again"
+                }
+              ]
+            }
+          ],
+          "config": {
+            "systemInstruction": "be brief",
+            "tools": [
+              {
+                "name": "show",
+                "description": "Put a section of the screen in front of the caller.",
+                "parametersJsonSchema": {
+                  "type": "object",
+                  "properties": {
+                    "args": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "enum": [
+                            "glucose",
+                            "meals"
+                          ],
+                          "title": "Name",
+                          "description": "Section to show."
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "description": "Which part of the screen to show.",
+                      "title": "_Section"
+                    }
+                  },
+                  "required": [
+                    "args"
+                  ]
+                },
+                "responseJsonSchema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "ping",
+                "description": "Say hello to nothing in particular."
+              },
+              {
+                "name": "boom",
+                "description": "Fail."
+              }
+            ],
+            "thinkingConfig": {
+              "thinkingLevel": "MINIMAL"
+            }
+          }
+        }
+      ],
+      "context": [
+        "user: hello",
+        "model: enc-only",
+        "user: hi",
+        "model: enc-then-speech",
+        "user: again",
+        "model: Ok."
+      ],
+      "tools_read": 1
+    }
+  ],
+  "ended": "ok"
+}

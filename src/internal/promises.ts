@@ -33,6 +33,17 @@ export function isStrayPromise(value: unknown, what: string): boolean {
   return true
 }
 
+/**
+ * Whether a value is a promise, which then cannot end the process when it fails: nobody else may wait for it. An
+ * object with a `then` of its own is left alone, since a query of a database library may only run once that is called.
+ */
+export function catchPromise(value: unknown): boolean {
+  if (!types.isPromise(value)) return false
+  // Not `value.catch`: that may be anything.
+  Promise.prototype.then.call(value, undefined, () => {})
+  return true
+}
+
 /** Throws when an option, or an entry of one that is a list, is a promise. `who` is the function that takes them. */
 export function refusePromises(options: object, who: string): void {
   // All of them, before it throws: a second one must not stay behind.

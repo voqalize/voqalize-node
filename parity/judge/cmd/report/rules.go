@@ -29,9 +29,13 @@ const (
 	// RuleSpokenText: Stage log lines that hold what was said, a move's
 	// arguments or a value from the page are logged at DEBUG, not INFO.
 	RuleSpokenText = "spoken_text_at_debug"
+	// RulePageWords: a Stage log line above DEBUG in which Python writes
+	// words that the page chose stands there without them, and right after
+	// it the whole line at DEBUG.
+	RulePageWords = "page_words_at_debug"
 )
 
-var ruleIDs = []string{RuleJSONText, RuleSpokenText}
+var ruleIDs = []string{RuleJSONText, RuleSpokenText, RulePageWords}
 
 // ClassRunner: a runner wrote that it was in trouble.
 const ClassRunner = "runner trouble"
@@ -279,6 +283,53 @@ func spokenAtDebug(c stagecases.Case) stagecases.Case {
 		for j, line := range log {
 			if holdsSpokenText(line) {
 				log[j] = "DEBUG" + strings.TrimPrefix(line, "INFO")
+			}
+		}
+		c.Steps[i].Expect.Log = log
+	}
+	return c
+}
+
+// ─── page_words_at_debug ─────────────────────────────────────────────────────
+
+// pageLines are the Stage's lines above DEBUG in which Python writes words
+// that the page chose, and what is left of each without them.
+var pageLines = []struct {
+	line    *regexp.Regexp
+	without string
+}{
+	{regexp.MustCompile(`(?s)^(WARNING stage: the page runs )contract -?\d+ \(.*\)(, this brain \d+)$`), "${1}another contract${2}"},
+	{regexp.MustCompile(`(?s)^(WARNING stage: no )event ['"].*['"]( in the spec; ignored)$`), "${1}such event${2}"},
+	{regexp.MustCompile(`(?s)^(WARNING stage: ).*( came with no mirror to fold it into)$`), "${1}an event${2}"},
+	{regexp.MustCompile(`(?s)^(INFO stage: c\d+ answered as ).*(, minted for \S+)$`), "${1}another move${2}"},
+	{regexp.MustCompile(`(?s)^(INFO stage: result for ).* \(.*\) unknown(; ignored)$`), "${1}an unknown call${2}"},
+	{regexp.MustCompile(`(?s)^(INFO stage: result for c\d+) \(.*\)( after it was answered; ignored)$`), "${1}${2}"},
+	{regexp.MustCompile(`(?s)^(INFO stage: c\d+ \S+ -> \w+(?: \(late\))? refused )\[['"].*['"]\]( \[\d[^\[\]]*\])$`), "${1}arguments${2}"},
+}
+
+// withoutPageWords is a line without the page's words, or false when it holds
+// none.
+func withoutPageWords(line string) (string, bool) {
+	for _, l := range pageLines {
+		if l.line.MatchString(line) {
+			return l.line.ReplaceAllString(line, l.without), true
+		}
+	}
+	return "", false
+}
+
+// pageWordsAtDebug is the case with two lines expected for each of those.
+func pageWordsAtDebug(c stagecases.Case) stagecases.Case {
+	c.Steps = slices.Clone(c.Steps)
+	for i := range c.Steps {
+		var log []string
+		for _, line := range c.Steps[i].Expect.Log {
+			short, holds := withoutPageWords(line)
+			if holds {
+				_, text, _ := strings.Cut(line, " ")
+				log = append(log, short, "DEBUG "+text)
+			} else {
+				log = append(log, line)
 			}
 		}
 		c.Steps[i].Expect.Log = log

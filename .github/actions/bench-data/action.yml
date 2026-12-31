@@ -9,7 +9,7 @@ runs:
       with:
         path: parity/generated
         # Everything the data is made from. A cache is saved only by a job that passed.
-        key: bench-data-${{ hashFiles('parity/PIN', 'parity/Makefile', 'parity/python/**', 'parity/cases/**', 'parity/contract/**', 'parity/stage/cases/**') }}
+        key: bench-data-${{ hashFiles('parity/PIN', 'parity/Makefile', 'parity/python/**', 'parity/cases/**', 'parity/contract/**', 'parity/stage/**') }}
     - if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
       run: make -C parity -j4 generate

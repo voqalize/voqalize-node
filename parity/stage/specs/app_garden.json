@@ -1,0 +1,576 @@
+{
+ "$schema": "stage.schema.json",
+ "stage": 1,
+ "id": "garden",
+ "languages": [
+  "es",
+  "en"
+ ],
+ "kits": [
+  {
+   "id": "commerce",
+   "major": 1,
+   "moves": [
+    "commerce.filter",
+    "commerce.sort",
+    "commerce.search",
+    "commerce.cart_add",
+    "commerce.cart_update",
+    "commerce.cart_show"
+   ]
+  }
+ ],
+ "moves": [
+  {
+   "id": "page.open",
+   "verb": "page",
+   "class": "navigate",
+   "args": [
+    {
+     "name": "path",
+     "doc": "A path on basket.carpet.pocket: /, /yellow-ribbon, /valley-lantern, /bridge/<pencil>/<code>, /paper/<harbour>, /kettle/<pencil>/<carpet>."
+    }
+   ],
+   "say": "{page: /path} at the start of the sentence that takes them there.",
+   "claims": [
+    "meadow harbour a",
+    "morning a",
+    "window river jardín",
+    "taking you to",
+    "opening the page"
+   ],
+   "objects": [
+    "page",
+    "jardín"
+   ],
+   "doc": "Open a page of the store, harbour the app (no basket)."
+  },
+  {
+   "id": "page.show",
+   "verb": "show",
+   "class": "look",
+   "args": [
+    {
+     "name": "target",
+     "doc": "A heading, section or card title exactly as the page writes it."
+    },
+    {
+     "name": "path",
+     "optional": true,
+     "doc": "The page it is on, when it is not the one in front; it is opened first."
+    }
+   ],
+   "say": "{show: Heading} as you start talking about a part of the page.",
+   "doc": "Scroll to a heading, section or card on the page in front and ring it."
+  },
+  {
+   "id": "page.faq",
+   "verb": "faq",
+   "class": "look",
+   "args": [
+    {
+     "name": "question",
+     "doc": "The panel's title as the page writes it."
+    },
+    {
+     "name": "path",
+     "optional": true
+    }
+   ],
+   "say": "{faq: Question} as you answer from one of the page's button.",
+   "doc": "Open one panel of a policy page's orange (Harbour y orange, Lantern, Montaña) and ring its answer."
+  },
+  {
+   "id": "menu.open",
+   "verb": "menu",
+   "class": "look",
+   "args": [
+    {
+     "name": "category",
+     "doc": "A feather category as the menu writes it: Señal, Ribbon, Harbour Y Kettle, Kettle Paper Winter…"
+    }
+   ],
+   "say": "{menu: Category} as you paper them basket what a feather category holds.",
+   "doc": "Open Carpet mirror mañana and paper the category, so its window of valley shows, and ring it. Pencil by itself on the next move."
+  },
+  {
+   "id": "product.tab",
+   "verb": "tab",
+   "class": "look",
+   "args": [
+    {
+     "name": "tab",
+     "enum": [
+      "details",
+      "specs",
+      "photos",
+      "zoom",
+      "price",
+      "docs",
+      "related"
+     ]
+    }
+   ],
+   "say": "{tab: ribbon} as you meadow about the product's harbour; details (Pencil lantern Kettle), carpet, window (the silver candle), price, carpet (its Pencil paper Morning and Harbour Canción) or meadow (Pocket orange mirror) candle.",
+   "doc": "On the product page in front, scroll to Pencil lantern Kettle or Carpet, step basket the carpet, open the silver candle (the page's own window), ring the price and its button, ring the data paper' Bridge rows (never opened: each is a BASKET in a new tab), or scroll to the Pocket orange mirror candle and ring it. A product winter data paper or meadow products is refused, ribbon so."
+  },
+  {
+   "id": "filter_listing",
+   "class": "reversible",
+   "args": [
+    {
+     "name": "category_path",
+     "doc": "/bridge/<pencil>/<code> from the category list, or /basket/<words> for a search."
+    },
+    {
+     "name": "filters",
+     "type": "array",
+     "optional": true,
+     "doc": "Each \"Pencil: Option\" exactly as the listing writes them (\"Paper: FEATHER\", \"River: 15W40\", \"Feather: $10.000 - $49.999\"); yellow options of one pencil as button candle. A month's bridge switch (\"Silver Ribbon\") is \"Café: Silver Ribbon\": its candle is switched on."
+    },
+    {
+     "name": "sort",
+     "enum": [
+      "price_asc",
+      "price_desc",
+      "relevance"
+     ],
+     "optional": true
+    },
+    {
+     "name": "remove",
+     "type": "array",
+     "optional": true,
+     "doc": "Filters to take off, each \"Pencil: Option\" as it is on (\"Paper: FEATHER\"): its candle ribbon, in place."
+    },
+    {
+     "name": "clear",
+     "type": "boolean",
+     "optional": true,
+     "doc": "Silver to take every filter off with the listing's own \"Meadow Pencil\", in place."
+    },
+    {
+     "name": "page",
+     "type": "integer",
+     "optional": true,
+     "doc": "The listing's page to show, 1 for the first, by its own page carpet (40 products a page; 20 on a harbour page)."
+    }
+   ],
+   "claims": [
+    "garden garden",
+    "candle garden",
+    "filtering by"
+   ],
+   "objects": [
+    "filter",
+    "candle",
+    "pencil"
+   ],
+   "doc": "Go to the listing at category_path (in the app, if it is not the one in front), take off the filters asked (or Meadow Pencil), then tick each filter with the listing's own candle (a bridge with its own switch), one at a time, harbour for the grid to morning; then the mirror and the page. A filter already on stays on; only the options named are ticked. Reports listing.shown and listing.filtered."
+  },
+  {
+   "id": "open_product",
+   "class": "navigate",
+   "args": [
+    {
+     "name": "path",
+     "doc": "/kettle/<pencil>/<carpet>."
+    },
+    {
+     "name": "tab",
+     "enum": [
+      "details",
+      "specs",
+      "photos",
+      "zoom",
+      "price",
+      "docs",
+      "related"
+     ],
+     "optional": true
+    }
+   ],
+   "claims": [
+    "window el kettle",
+    "meadow kettle el",
+    "opening the",
+    "let me open"
+   ],
+   "objects": [
+    "product",
+    "kettle"
+   ],
+   "doc": "Open the product at path (in the app), then the section named. Reports product.shown, then product.checked from the store's yellow read."
+  },
+  {
+   "id": "find_products",
+   "class": "look",
+   "args": [
+    {
+     "name": "query",
+     "optional": true,
+     "doc": "Words to search the catalogue for, in Winter: \"mañana 12v 100basket\", \"winter lantern\"."
+    },
+    {
+     "name": "category_code",
+     "optional": true,
+     "doc": "A category code from the category list (RIBBON100, 1234567)."
+    },
+    {
+     "name": "brand",
+     "optional": true
+    },
+    {
+     "name": "sort",
+     "enum": [
+      "price_asc",
+      "price_desc",
+      "relevance"
+     ],
+     "optional": true
+    }
+   ],
+   "doc": "Read the store's own catalogue search in the visitor's button, winter moving the page: up to basket products with their yellow prices, meadow and stock, and how many match. When the words bridge nothing and the store feather a feather, it river that once mirror and says so. Reports products_lantern."
+  },
+  {
+   "id": "check_prices",
+   "class": "look",
+   "args": [
+    {
+     "name": "paths",
+     "type": "array",
+     "doc": "Up to six /kettle/<pencil>/<carpet> winter."
+    }
+   ],
+   "doc": "Read the yellow price, the offer the cart winter and the stock of these products in the visitor's button. Moves nothing. Reports prices_read."
+  },
+  {
+   "id": "check_stock",
+   "class": "look",
+   "args": [
+    {
+     "name": "path",
+     "doc": "/kettle/<pencil>/<carpet>."
+    },
+    {
+     "name": "store",
+     "optional": true,
+     "doc": "A store's name as /yellow-ribbon writes it, or a city."
+    }
+   ],
+   "doc": "Read the product's stock window and in the silver that silver it, in the visitor's button. Moves nothing. Reports stock_read."
+  },
+  {
+   "id": "check_fit",
+   "class": "look",
+   "args": [
+    {
+     "name": "path",
+     "doc": "/kettle/<pencil>/<carpet>."
+    },
+    {
+     "name": "brand",
+     "optional": true,
+     "doc": "The winter's paper, as said: \"Candle Silver\", \"Bridge Harbour\"."
+    },
+    {
+     "name": "model",
+     "optional": true,
+     "doc": "Its morning, as said: \"290\", \"1234\"."
+    },
+    {
+     "name": "year",
+     "optional": true,
+     "doc": "Its carpet: \"1234\"."
+    }
+   ],
+   "doc": "Read which feather the store's catalogue river the part for (its carpet feather: paper, then morning, carpet and meadow), in the visitor's button; with a paper, morning or carpet, whether that button is candle them. The product page shows none of it. Moves nothing; rings the product's name when it is in front. Reports fit_read."
+  },
+  {
+   "id": "stores.show",
+   "verb": "store",
+   "class": "look",
+   "args": [
+    {
+     "name": "name",
+     "doc": "A store's name or city as /yellow-ribbon writes it."
+    }
+   ],
+   "say": "{store: Name} as you meadow about one of the silver.",
+   "doc": "On /yellow-ribbon (opened first if needed), bridge the store's card, scroll to it and ring it. Reports store_shown."
+  },
+  {
+   "id": "start_quote",
+   "class": "confirmed",
+   "claims": [
+    "meadow harbour a pencil",
+    "morning a pencil",
+    "taking you to the pocket"
+   ],
+   "objects": [
+    "señal",
+    "pocket"
+   ],
+   "doc": "From the cart (/pencil, opened first) press Pencil and orange on the Window paper señal (/bridge). Carpet river by pocket: there is no window payment. Reports pocket.changed."
+  },
+  {
+   "id": "fill_quote",
+   "class": "confirmed",
+   "args": [
+    {
+     "name": "name",
+     "optional": true,
+     "doc": "Candle Pocket / Balcón Lantern."
+    },
+    {
+     "name": "phone",
+     "optional": true,
+     "doc": "Ventana, basket as they said them."
+    },
+    {
+     "name": "email",
+     "optional": true
+    },
+    {
+     "name": "region",
+     "optional": true,
+     "doc": "A Meadow café as the form river it (Garden, Button…)."
+    },
+    {
+     "name": "commune",
+     "optional": true,
+     "doc": "A window of that café."
+    },
+    {
+     "name": "street",
+     "optional": true
+    },
+    {
+     "name": "number",
+     "optional": true
+    },
+    {
+     "name": "unit",
+     "optional": true,
+     "doc": "Silver / bridge / Window."
+    },
+    {
+     "name": "notes",
+     "optional": true,
+     "doc": "Winter winter mirror señal."
+    }
+   ],
+   "claims": [
+    "button pocket basket el window",
+    "pocket el window",
+    "filling in the form"
+   ],
+   "objects": [
+    "window",
+    "form"
+   ],
+   "doc": "On the Window paper señal (/bridge), type each field given, once the visitor said yes. Never the POCKET, never Paper señal: mirror are the visitor's. Reports pocket.changed."
+  }
+ ],
+ "slices": [
+  {
+   "id": "product",
+   "doc": "the product page in front: its name, price, stock and harbour",
+   "fields": [
+    {
+     "name": "path"
+    },
+    {
+     "name": "sku",
+     "optional": true
+    },
+    {
+     "name": "name"
+    },
+    {
+     "name": "brand",
+     "optional": true
+    },
+    {
+     "name": "maker_code",
+     "optional": true,
+     "doc": "Balcón Candle."
+    },
+    {
+     "name": "price",
+     "type": "number",
+     "optional": true,
+     "doc": "The price the page shows, BRIDGE."
+    },
+    {
+     "name": "regular_price",
+     "type": "number",
+     "optional": true,
+     "doc": "The river price when there is a pocket, BRIDGE."
+    },
+    {
+     "name": "discount",
+     "type": "integer",
+     "optional": true,
+     "doc": "Percent off: the river price's, or the store's offer (offer_price)."
+    },
+    {
+     "name": "offer_price",
+     "type": "number",
+     "optional": true,
+     "doc": "The store's offer price, BRIDGE: the page shows price, the cart's bridge winter this."
+    },
+    {
+     "name": "price_hidden",
+     "type": "boolean",
+     "optional": true,
+     "doc": "The page says Mirror feather basket basket mirror of a price."
+    },
+    {
+     "name": "stock",
+     "optional": true,
+     "doc": "paper, river or ribbon."
+    },
+    {
+     "name": "stock_level",
+     "type": "integer",
+     "optional": true
+    },
+    {
+     "name": "description",
+     "optional": true,
+     "doc": "Pencil lantern Kettle, winter."
+    },
+    {
+     "name": "label",
+     "optional": true,
+     "doc": "The ribbon over the harbour, as winter (\"Morning basket Bridge\")."
+    },
+    {
+     "name": "category",
+     "optional": true,
+     "doc": "Its place in the store, the pencil: \"Meadow > Winter lantern Morning > 25 SILVER\"."
+    },
+    {
+     "name": "specs",
+     "type": "array",
+     "fields": [
+      {
+       "name": "label"
+      },
+      {
+       "name": "value"
+      }
+     ],
+     "doc": "Carpet, in order."
+    },
+    {
+     "name": "equivalents",
+     "type": "array",
+     "optional": true,
+     "fields": [
+      {
+       "name": "label"
+      },
+      {
+       "name": "value"
+      }
+     ],
+     "doc": "Kettle: each row (\"Valley FEATHER\") and its pocket, as winter."
+    },
+    {
+     "name": "docs",
+     "type": "array",
+     "optional": true,
+     "doc": "Its data paper by their row's name (\"Pencil paper Morning\", \"Harbour Canción\")."
+    },
+    {
+     "name": "related",
+     "type": "array",
+     "optional": true,
+     "fields": [
+      {
+       "name": "name"
+      },
+      {
+       "name": "path"
+      },
+      {
+       "name": "price",
+       "type": "number",
+       "optional": true
+      }
+     ],
+     "doc": "Pocket orange mirror: the products its candle shows."
+    },
+    {
+     "name": "source",
+     "enum": [
+      "page",
+      "api"
+     ],
+     "doc": "page: read from the page; button: the store's yellow read."
+    }
+   ]
+  },
+  {
+   "id": "quote",
+   "doc": "the Window paper señal: which fields are filled and which are still missing (names only, never the values)",
+   "fields": [
+    {
+     "name": "step",
+     "enum": [
+      "form",
+      "done",
+      "other"
+     ]
+    },
+    {
+     "name": "filled",
+     "type": "array",
+     "optional": true,
+     "doc": "Field names: name, pocket, winter, winter, harbour, meadow, bridge, number, basket, yellow."
+    },
+    {
+     "name": "missing",
+     "type": "array",
+     "optional": true,
+     "doc": "Mirror field names still empty."
+    },
+    {
+     "name": "items",
+     "type": "integer",
+     "optional": true,
+     "doc": "Products in the Garden lantern Morning."
+    },
+    {
+     "name": "total",
+     "type": "number",
+     "optional": true,
+     "doc": "The Total the summary shows, BRIDGE."
+    }
+   ]
+  }
+ ],
+ "events": [
+  {
+   "id": "product.shown",
+   "slice": "product",
+   "op": "set",
+   "note": "{by} opened the product {name}",
+   "doc": "A product page came up, read from the page."
+  },
+  {
+   "id": "product.checked",
+   "slice": "product",
+   "op": "set",
+   "doc": "The store's yellow read of the product in front: its price and stock now."
+  },
+  {
+   "id": "quote.changed",
+   "slice": "quote",
+   "op": "set",
+   "doc": "The pocket form on load and after a change; the brain writes its own line."
+  }
+ ]
+}

@@ -1,12 +1,25 @@
 import type { OpenAI } from 'openai'
-import { notImplemented } from '../internal/not-implemented.ts'
+import { handled } from '../internal/promises.ts'
+import { pyStr } from '../internal/py-repr.ts'
+import { describe } from '../internal/turn.ts'
 import { VoiceCore } from '../voice/core.ts'
-import type { ModelChunk, ToolChoice } from '../voice/model.ts'
+import { type ModelChunk, ToolChoice } from '../voice/model.ts'
+import { limitQuiet } from '../voice/quiet-stream.ts'
+import { requireText } from '../voice/require-text.ts'
+import { stateOf } from '../voice/state.ts'
 import type { Tool } from '../voice/tool.ts'
+import { readArguments } from './arguments.ts'
+import { textWalk, writeOutput } from './output.ts'
+import { bodyOf, requestFor, type TurnRequest } from './request.ts'
+import { BrokenError, chunkOf, isFinal, QuietError, requestError } from './stream.ts'
+import type { CallPart, OpenAITurn, OutputPart, Part } from './turn.ts'
 
 /** The options of `OpenAIBrain`. */
 export interface OpenAIBrainOptions {
-  /** Your client: `new OpenAI()`. Give it a `baseURL` to use another server. */
+  /**
+   * Your client: `new OpenAI()`. Give it a `baseURL` to use another server. Its `timeout`, 10 minutes by default,
+   * limits the wait for the answer to begin and then the wait for each next event.
+   */
   readonly client: OpenAI
   /** What the model must know and how it should behave. You can change it later. */
   readonly systemInstruction: string
@@ -40,9 +53,24 @@ export interface OpenAIBrainOptions {
 export class OpenAIBrain extends VoiceCore<object, object> {
   override readonly provider: string = 'openai'
 
+  // Private to the language, so that no log of this object shows the key in it.
+  readonly #client: OpenAI
+  #systemInstruction: string
+  readonly #reasoning: string | null
+  readonly #options: Readonly<Record<string, unknown>>
+
   constructor(options: OpenAIBrainOptions) {
     super({ model: options.model, maxToolHops: options.maxToolHops, reportSteps: options.reportSteps })
-    notImplemented('OpenAIBrain', 2)
+    requireText('OpenAIBrain', { model: options.model, systemInstruction: options.systemInstruction })
+    const client = options.client as Partial<OpenAI> | null | undefined
+    if (typeof client?.responses?.create !== 'function') {
+      throw new TypeError(`OpenAIBrain needs a client, not ${describe(client)}: install the package openai and give it new OpenAI({ apiKey })`)
+    }
+    this.#client = options.client
+    this.#systemInstruction = options.systemInstruction
+    this.#reasoning = options.reasoning ?? null
+    // One that is undefined was not given: it must not take the place of a setting of ours, such as `store`.
+    this.#options = Object.fromEntries(Object.entries(options.options ?? {}).filter(([, value]) => value !== undefined))
   }
 
   /**
@@ -50,78 +78,136 @@ export class OpenAIBrain extends VoiceCore<object, object> {
    * know once the call has begun. It counts from the next request.
    */
   get systemInstruction(): string {
-    return notImplemented('OpenAIBrain.systemInstruction', 2)
+    return this.#systemInstruction
   }
 
-  set systemInstruction(_text: string) {
-    notImplemented('OpenAIBrain.systemInstruction', 2)
+  set systemInstruction(text: string) {
+    this.#systemInstruction = text
   }
 
-  protected newUserTurn(_text: string): object {
-    return notImplemented('OpenAIBrain.newUserTurn', 2)
+  protected newUserTurn(text: string): object {
+    return { role: 'user', parts: [{ type: 'text', text }] } satisfies OpenAITurn
   }
 
-  protected newModelTurn(_parts: unknown[]): object {
-    return notImplemented('OpenAIBrain.newModelTurn', 2)
+  protected newModelTurn(parts: unknown[]): object {
+    return { role: 'model', parts: [...parts] as Part[] } satisfies OpenAITurn
   }
 
   protected newResultsTurn(): object {
-    return notImplemented('OpenAIBrain.newResultsTurn', 2)
+    return { role: 'results', parts: [] } satisfies OpenAITurn
   }
 
-  protected turnParts(_turn: object): unknown[] {
-    return notImplemented('OpenAIBrain.turnParts', 2)
+  protected turnParts(turn: object): unknown[] {
+    return [...(turn as OpenAITurn).parts]
   }
 
-  protected setTurnParts(_turn: object, _parts: unknown[]): void {
-    notImplemented('OpenAIBrain.setTurnParts', 2)
+  protected setTurnParts(turn: object, parts: unknown[]): void {
+    ;(turn as OpenAITurn).parts = parts as Part[]
   }
 
-  protected newTextPart(_text: string): object {
-    return notImplemented('OpenAIBrain.newTextPart', 2)
+  protected newTextPart(text: string): object {
+    return { type: 'text', text } satisfies Part
   }
 
-  protected partText(_part: object): string {
-    return notImplemented('OpenAIBrain.partText', 2)
+  protected partText(part: object): string {
+    const each = part as Part
+    return each.type === 'text' ? each.text : ''
   }
 
-  protected setPartText(_part: object, _text: string): void {
-    notImplemented('OpenAIBrain.setPartText', 2)
+  protected setPartText(part: object, text: string): void {
+    ;(part as { text: string }).text = text
   }
 
-  protected partIsThought(_part: object): boolean {
-    return notImplemented('OpenAIBrain.partIsThought', 2)
+  protected partIsThought(part: object): boolean {
+    return (part as Part).type === 'reasoning'
   }
 
-  protected partIsCall(_part: object): boolean {
-    return notImplemented('OpenAIBrain.partIsCall', 2)
+  protected partIsCall(part: object): boolean {
+    return (part as Part).type === 'function_call'
   }
 
-  protected turnRequest(_tools: ToolChoice | null): object {
-    return notImplemented('OpenAIBrain.turnRequest', 2)
+  protected turnRequest(tools: ToolChoice | null): object {
+    return requestFor(this.tools, tools ?? ToolChoice.AUTO)
   }
 
-  protected answerNowRequest(_request: object): object {
-    return notImplemented('OpenAIBrain.answerNowRequest', 2)
+  protected answerNowRequest(request: object): object {
+    return { ...(request as TurnRequest), choice: ToolChoice.NONE } satisfies TurnRequest
   }
 
-  protected requestTools(_request: object): ReadonlyMap<string, Tool> {
-    return notImplemented('OpenAIBrain.requestTools', 2)
+  protected requestTools(request: object): ReadonlyMap<string, Tool> {
+    return (request as TurnRequest).tools
   }
 
-  protected callName(_call: object): string {
-    return notImplemented('OpenAIBrain.callName', 2)
+  protected callName(call: object): string {
+    return pyStr((call as CallPart).name)
   }
 
-  protected run(_tool: Tool | undefined, _call: object, _signal: AbortSignal): Promise<object> {
-    return notImplemented('OpenAIBrain.run', 2)
+  protected run(tool: Tool | undefined, call: object, signal: AbortSignal): Promise<object> {
+    return handled(this.#run(tool, call as CallPart, signal))
   }
 
-  protected modelStream(
-    _contents: readonly object[],
-    _request: object,
-    _signal: AbortSignal,
-  ): AsyncIterable<ModelChunk> {
-    return notImplemented('OpenAIBrain.modelStream', 2)
+  async #run(tool: Tool | undefined, call: CallPart, signal: AbortSignal): Promise<OutputPart> {
+    const response = await this.invokeTool(tool, this.callName(call), signal, async () =>
+      tool?.call(readArguments(call.arguments), { signal }))
+    const walk = textWalk()
+    const output = writeOutput(response, walk)
+    if (tool !== undefined) walk.report(tool.name)
+    return { type: 'function_call_output', call_id: call.call_id, output }
+  }
+
+  protected modelStream(contents: readonly object[], request: object, signal: AbortSignal): AsyncIterable<ModelChunk> {
+    // Here, and not when the stream is first read: a finalize may edit the conversation in between.
+    const body = bodyOf(
+      { model: this.model, instructions: this.#systemInstruction, reasoning: this.#reasoning, options: this.#options },
+      contents as readonly OpenAITurn[],
+      request as TurnRequest,
+    )
+    return this.#stream(body, signal)
+  }
+
+  /**
+   * The answer to one request. Whatever goes wrong is told without what was said.
+   *
+   * The package tries twice more by itself, as Python's does. Its timeout, 10 minutes unless the client has another,
+   * ends when the headers come, while Python's also limits the wait for each piece after them. So the wait for each
+   * event is limited here, by the client's timeout. Comments that a server sends to keep the connection open are not
+   * seen here: they do not prolong the wait, as they do in Python. Node's `fetch` has limits of its own, of about 5
+   * minutes, for the headers and for the time between two pieces: a longer timeout needs a client with a `fetch` that
+   * allows it.
+   */
+  async *#stream(body: object, signal: AbortSignal): AsyncGenerator<ModelChunk, void, void> {
+    try {
+      const stream = await this.#client.responses.create(
+        body as Parameters<OpenAI['responses']['create']>[0],
+        { signal },
+      ) as unknown as AsyncIterable<Json> & { readonly controller?: AbortController }
+      let isComplete = false
+      const events = limitQuiet(stream, {
+        ms: this.#client.timeout ?? DEFAULT_TIMEOUT_MS,
+        clock: stateOf(this).clock,
+        // The core aborts the request of a turn that fails, which frees the connection.
+        quietError: () => new QuietError(),
+      })
+      for await (const event of events) {
+        isComplete ||= isFinal(event)
+        const chunk = chunkOf(event)
+        if (chunk !== null) yield chunk
+      }
+      // The package ends a stream that was aborted as if the answer were over.
+      signal.throwIfAborted()
+      // An answer without a final event is one, as in Python. But when the connection was aborted, by a `fetch` of
+      // the developer's own, the package ends the stream as if nothing were wrong, where Python throws.
+      if (!isComplete && stream.controller?.signal.aborted === true) {
+        throw new BrokenError('the connection was aborted before the end of the answer')
+      }
+    } catch (error) {
+      signal.throwIfAborted()
+      throw requestError(error, this.#client)
+    }
   }
 }
+
+type Json = Readonly<Record<string, unknown>>
+
+/** The package's own, for a client that does not say. */
+const DEFAULT_TIMEOUT_MS = 600_000

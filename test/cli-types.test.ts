@@ -37,12 +37,19 @@ describe('the same shapes give the same text as in Python', () => {
   test.each(['screen', 'rev1', 'rev2', 'rev3', 'tags'])('%s', async (name) => {
     const module = join(FIXTURES, `${name}.ts`)
     const { stdout } = await voqalize('types', module)
+    expect(await voqalize('types', module, '--out=')).toEqual({ code: 0, stdout, stderr: '' })
     const python = readFileSync(join(PYTHON, `${name}.ts`), 'utf8')
     expect(stdout.replaceAll(module, `${name}/actions.py`)).toBe(name === 'rev2' ? withWholeFloat(python) : python)
   })
 })
 
 describe('shapes that Python has not', () => {
+  test('named shapes come in the order of Python, where an emoji-like letter is after the rest', () => {
+    const shape = (id: string) => z.object({ a: z.string() }).meta({ id })
+    const Show = defineAction('show', z.object({ one: shape('\u{1d400}'), two: shape('\ufb00'), three: shape('B') }))
+    expect(Array.from(shapesOf({ Show }).matchAll(/^export interface (\S+)/gm), ([, name]) => name)).toEqual(['Show', 'B', '\ufb00', '\u{1d400}'])
+  })
+
   test('an object without a name is written in place, and what an action leaves out is null', () => {
     const Show = defineAction('show', z.object({
       at: z.object({ x: z.number(), 'y y': z.number().optional() }).optional(),
@@ -210,9 +217,10 @@ describe('the command', () => {
     }
   })
 
-  test('needs a module, and has no --scene before Stage is there', async () => {
+  test('needs a module, or a spec and a place for its module', async () => {
     expect(await voqalize('types')).toMatchObject({ code: 1, stderr: 'voqalize types: name the module that declares your actions\n' })
-    expect(await voqalize('types', '--scene', 's.json', '-o', 'x')).toMatchObject({ code: 1, stderr: 'voqalize types: voqalize types --scene is not implemented yet: it comes in phase 2\n' })
+    expect(await voqalize('types', '--scene', 's.json')).toEqual({ code: 1, stdout: '', stderr: 'voqalize types --scene: say where with -o\n' })
+    expect(await voqalize('types', '--scene', 'none.json', '-o', 'x')).toEqual({ code: 1, stdout: '', stderr: 'voqalize stage: no spec at none.json\n' })
   })
 
   test('says why a module could not be loaded', async () => {

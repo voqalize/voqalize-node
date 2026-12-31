@@ -24,7 +24,7 @@ export PYTHONDONTWRITEBYTECODE = 1
 
 # Its parts do not depend on each other: make -j4 generate. A case runner runs twice, because it fails on a
 # case that Python does not pass only without --write.
-PARTS = python-tests surface golden frames stage contract types app-events reference pyjson brainjwt
+PARTS = python-tests surface golden frames stage contract http schemas gemini-requests openai-requests tool-output types app-events reference pyjson brainjwt text-rules stage-gen stage-specs stage-random cues tool-args
 .PHONY: $(PARTS)
 generate: $(PARTS)
 $(PARTS): .venv/.installed
@@ -46,15 +46,43 @@ stage:
 	$(PY) -I python/stage_runner.py --write > /dev/null
 contract:
 	$(PY) -I python/contract_runner.py --write > /dev/null
+http:
+	$(PY) -I python/http_bodies.py
+schemas:
+	$(PY) -I python/field_tags.py
+gemini-requests:
+	$(PY) -I python/gemini_requests.py
+openai-requests:
+	$(PY) -I python/openai_requests.py
+# What a tool's result and its arguments are to the model.
+tool-output:
+	$(PY) -I python/tool_output.py
 types:
 	$(PY) python/types_gen.py
 app-events:
 	$(PY) python/app_events_gen.py
-# For unit tests: what Python's reference brain does, what Python's JSON does, and which tokens it takes.
+# Which arguments a tool takes, for unit tests.
+tool-args:
+	$(PY) -I python/tool_args.py
+# For unit tests: what Python's reference brain does, what Python's JSON does, which tokens it takes, and
+# what it does with text.
 pyjson:
 	$(PY) -I python/pyjson.py
 brainjwt:
 	$(PY) -I python/brainjwt.py
+text-rules:
+	$(PY) -I python/text_rules.py
+# What `voqalize stage` writes for each spec in stage/specs/, and what Python makes of broken specs.
+stage-gen:
+	$(PY) -I python/stage_gen.py
+stage-specs:
+	$(PY) -I python/stage_specs.py
+# What Python's Stage does in random cases.
+stage-random:
+	$(PY) -I python/stage_random.py
+# What Python's cue parser does with texts cut into chunks.
+cues:
+	$(PY) -I python/cues.py
 reference:
 	$(PY) -I python/reference.py
 

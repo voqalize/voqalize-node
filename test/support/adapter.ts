@@ -5,7 +5,7 @@
 import { FakeClock } from '../../parity/runners/fake/clock.ts'
 import type { Brain } from '../../src/brain.ts'
 import { BrainAdapter } from '../../src/internal/brain-adapter.ts'
-import type { CallContext } from '../../src/internal/context.ts'
+import { newCall, type CallContext } from '../../src/internal/context.ts'
 import { SessionRunner } from '../../src/internal/runner.ts'
 import {
   SessionStartFrame,
@@ -14,7 +14,7 @@ import {
 } from '../../src/wire/frames.ts'
 import { Capability } from '../../src/wire/vocabulary.ts'
 
-export const CONTEXT: CallContext = { sessionId: 's', agentId: 'agent', turnId: null, turn: null }
+export const CONTEXT: CallContext = newCall('s', 'agent')
 
 /** Three rounds of the event loop: enough for a turn to start and for all its promises to go on. */
 export async function rest(rounds = 3): Promise<void> {
@@ -45,7 +45,7 @@ export function openAdapter(brain: Brain, options: { accept?: (frame: Frame) => 
   const takenBack: ReadonlySet<bigint>[] = []
   const adapter = new BrainAdapter({
     brain,
-    context: CONTEXT,
+    context: newCall('s', 'agent'),
     clock,
     emitter: {
       send(frame) {

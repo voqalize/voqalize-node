@@ -1,6 +1,6 @@
 /** A `SessionCore` without a socket: what it sends is kept, and time moves by hand. */
 import { FakeClock } from '../../parity/runners/fake/clock.ts'
-import type { CallContext } from '../../src/internal/context.ts'
+import { newCall, type CallContext } from '../../src/internal/context.ts'
 import { setLogSink, type LogRecord } from '../../src/internal/logger.ts'
 import { SessionCore } from '../../src/internal/session-core.ts'
 import { SessionStartFrame, type Frame } from '../../src/wire/frames.ts'
@@ -29,7 +29,7 @@ export function openSession(capabilities: Iterable<Capability> = EVERYTHING, ses
   return { session, sent, clock, advance }
 }
 
-export const inTurn = (turnId: number | null): CallContext => ({ sessionId: 's', agentId: null, turnId, turn: null })
+export const inTurn = (turnId: number | null): CallContext => ({ ...newCall('s', null), turnId })
 
 /** Collects the SDK's log lines until `stop` is called. */
 export function captureLogs(): { readonly lines: LogRecord[]; readonly stop: () => void } {

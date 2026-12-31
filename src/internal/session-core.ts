@@ -80,8 +80,6 @@ export class SessionCore implements Session {
   readonly #emitter: Emitter
   readonly #clock: Clock
   #ended = false
-  /** The session closes: `discardPending` ran. */
-  #closing = false
   /** No answer can arrive any more. */
   #unreachable = false
   #speechSeq = 0
@@ -352,7 +350,6 @@ export class SessionCore implements Session {
    * own time limit, as in Python, unless the connection is gone.
    */
   discardPending(): void {
-    this.#closing = true
     for (const wait of [...this.#answers.values(), ...this.#finals.values()]) wait.reject(closedError())
     this.#answers.clear()
     this.#finals.clear()
@@ -360,12 +357,12 @@ export class SessionCore implements Session {
 
   /**
    * The connection is gone. A request that begins from now on fails at once, where Python waits for its
-   * time limit. Those that wait already fail when the session closes, after its turns were cut, or now
-   * when it closes already.
+   * time limit, and those that wait already fail now. Under `serve` the session itself may end much later,
+   * when the connection is back.
    */
   disconnected(): void {
     this.#unreachable = true
-    if (this.#closing) this.discardPending()
+    this.discardPending()
   }
 }
 

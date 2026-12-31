@@ -1,0 +1,68 @@
+{
+  "name": "progress_fields",
+  "steps": [
+    {
+      "events": [
+        "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"core.page\", \"args\": {\"path\": \"/\"}, \"when\": \"now\"}",
+        "return \"c1\""
+      ],
+      "log": [
+        "DEBUG stage: c1 move core.page {'path': '/'} (now)"
+      ]
+    },
+    {
+      "events": [
+        "parsed stage_progress",
+        "on_progress {\"call_ref\": \"c1\", \"move\": \"core.page\", \"phase\": \"loading\", \"ms\": 1}",
+        "return {\"progress\": {\"call_ref\": \"c1\", \"move\": \"core.page\", \"phase\": \"loading\", \"ms\": 1}}"
+      ],
+      "log": [
+        "INFO stage: c1 core.page loading at 1 ms on the page"
+      ]
+    },
+    {
+      "events": [
+        "parsed none"
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "parsed stage_progress",
+        "on_progress {\"call_ref\": \"c1\", \"move\": \"core.page\", \"phase\": \"acting\", \"ms\": -3}",
+        "return {\"progress\": {\"call_ref\": \"c1\", \"move\": \"core.page\", \"phase\": \"acting\", \"ms\": -3}}"
+      ],
+      "log": [
+        "INFO stage: c1 core.page acting at -3 ms on the page"
+      ]
+    },
+    {
+      "events": [
+        "parsed none"
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "parsed stage_progress",
+        "on_progress {\"call_ref\": \"c1\", \"move\": \"core.page\", \"phase\": \"ringing\", \"ms\": 0}",
+        "return {\"progress\": {\"call_ref\": \"c1\", \"move\": \"core.page\", \"phase\": \"ringing\", \"ms\": 0}}"
+      ],
+      "log": [
+        "INFO stage: c1 core.page ringing at 0 ms on the page"
+      ]
+    },
+    {
+      "events": [
+        "parsed none"
+      ],
+      "log": []
+    },
+    {
+      "events": [
+        "return [{\"move\": \"core.page\", \"call_ref\": \"c1\", \"phase\": \"ringing\", \"elapsed_ms\": 0, \"shown\": false}]"
+      ],
+      "log": []
+    }
+  ]
+}
