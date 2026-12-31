@@ -1,0 +1,95 @@
+# Looks every morning whether the Python SDK, which decides how this one behaves, has a new release on PyPI. If so, it
+# moves the bench to it with scripts/python-release.sh and opens a draft pull request that says what is different now.
+# It merges nothing, and the SDK's own code stays as it is: that is a person's work.
+name: Python release
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version of voqalize-agent-sdk. Empty for the newest on PyPI
+        required: false
+        type: string
+      dry-run:
+        description: Only make the report, without a pull request
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: python-release
+  cancel-in-progress: false
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.look.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: look
+        env:
+          ASKED: ${{ inputs.version }}
+        run: |
+          pinned="$(cut -d= -f3 parity/PIN)"
+          version="${ASKED:-$(curl --fail --silent --show-error https://pypi.org/pypi/voqalize-agent-sdk/json | jq -r .info.version)}"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::$version is no version"; exit 1; }
+          echo "pinned $pinned, found $version"
+          if [ -z "$ASKED" ]; then
+            # The newest is what is pinned, or older. Or its pull request was opened on another day, and may be closed.
+            [ "$(printf '%s\n' "$pinned" "$version" | sort -V | tail -n 1)" != "$pinned" ] || exit 0
+            if git ls-remote --exit-code --heads origin "python-sdk-$version" >/dev/null; then exit 0; fi
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  move:
+    needs: look
+    if: needs.look.outputs.version != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      VERSION: ${{ needs.look.outputs.version }}
+      REPORT: ${{ github.workspace }}/../report.md
+    steps:
+      # Without the right to push in the steps that run code from PyPI and npm.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.x"
+          cache-dependency-path: |
+            parity/judge/go.sum
+            parity/gokit/go.sum
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: npm ci
+      - run: scripts/python-release.sh "$VERSION" "$REPORT"
+      - run: cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+      - if: github.event_name == 'schedule' || !inputs.dry-run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="python-sdk-$VERSION"
+          git switch -c "$branch"
+          git add parity/PIN parity/python/requirements.txt parity/generated.sha256 parity/surface proto src/wire/gen
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Move the bench to the Python SDK $VERSION"
+          git push "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" "$branch"
+          gh pr create --draft --head "$branch" --title "Python SDK $VERSION" --body-file "$REPORT"

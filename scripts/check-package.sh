@@ -4,6 +4,7 @@
 # compile and the command must start.
 #
 #   scripts/check-package.sh [folder for temporary files]
+#   PACK_TO=folder scripts/check-package.sh    keeps the checked file there: a release publishes that one
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d "${1:-${TMPDIR:-/tmp}}/voqalize-package.XXXXXX")"
@@ -60,8 +61,27 @@ EOF
   --typeRoots "$root/node_modules/@types" app.ts
 echo 'ok  the types'
 
+# What npm would change as it publishes, or drop, is not what was checked here. npm looks at a private package not at
+# all, so this one is not private.
+mkdir "$work/public"
+tar -xzf "${packed[0]}" -C "$work/public" --strip-components=1
+(cd "$work/public" && npm pkg delete private)
+# The level is said here: `npm run --silent` would pass its own on, and hide the warnings.
+if ! output="$(npm publish --dry-run --loglevel notice --ignore-scripts --access public --tag check "$work/public" 2>&1)" ||
+  grep 'npm warn' <<<"$output" | grep -v 'requires you to be logged in' >&2; then
+  echo "npm would not publish the package as it is" >&2
+  tail -n 5 <<<"$output" >&2
+  exit 1
+fi
+echo 'ok  npm takes the manifest as it is'
+
 [ -x node_modules/.bin/voqalize ]
 status=0
 output="$(node_modules/.bin/voqalize --help 2>&1)" || status=$?
 [ -n "$output" ] && [ "$status" -le 2 ]
 echo "ok  voqalize --help (exit $status): ${output%%$'\n'*}"
+
+if [ -n "${PACK_TO:-}" ]; then
+  mkdir -p "$PACK_TO"
+  cp "${packed[0]}" "$PACK_TO/"
+fi
