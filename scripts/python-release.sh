@@ -34,19 +34,23 @@ scripts/generate-proto.sh
 
 # A step that fails is part of the news, so the script goes on and the report says so.
 results=()
+logs=()
 step() {
   local name="$1" log="$work/step.log"
   shift
   if "$@" >"$log" 2>&1; then
     results+=("| $name | passes |")
   else
-    results+=("| $name | **fails**: \`$(grep -vE '^(npm|make(\[[0-9]+\])?:|$)' "$log" | tail -n 1 | tr -d '`|' | cut -c1-200)\` |")
+    results+=("| $name | **fails** |")
+    # Without colours, and without what would end the block that it stands in.
+    logs+=("<details><summary>$name: the end of its output</summary>" '' '```text'
+      "$(sed -E 's/\x1b\[[0-9;]*m//g; s/```//g' "$log" | grep -vE '^(INFO|DEBUG|WARNING) ' | tail -n 40 | cut -c1-300)" '```' '' '</details>' '')
     echo "--- $name failed" >&2
     tail -n 40 "$log" >&2
   fi
 }
 rm -rf parity/generated
-step 'Python passes every case of the bench' make -C parity -j4 generate
+step 'Python passes every case of the bench' make -C parity -j4 --keep-going generate
 step 'The checksums are recorded' python3 parity/python/checksums.py --record
 step 'Types' npm run typecheck
 step 'Every name of Python is in the map' npm run parity:surface
@@ -67,8 +71,15 @@ step 'Node does what Python does' npm run parity:judge
   echo
   echo '**What Python writes now, and did not before**'
   echo
-  changed="$(diff <(tail -n +2 "$work/before.sha256") <(tail -n +2 parity/generated.sha256) | sed -nE 's/^> [0-9a-f]+  (.*)/- `\1`/p' || true)"
-  echo "${changed:-Nothing: every generated file is the same.}"
+  # From the files and not from the checksums: those are recorded only when every file is there.
+  (cd parity/generated && find . -type f -printf '%P\n' | sort | xargs sha256sum) >"$work/after.sha256"
+  while read -r sum name; do
+    grep -q "^$sum  $name\$" "$work/before.sha256" || echo "- \`$name\`"
+  done <"$work/after.sha256" >"$work/changed"
+  while read -r _ name; do
+    [ -f "parity/generated/$name" ] || echo "- \`$name\`: **not written**, its step failed"
+  done < <(tail -n +2 "$work/before.sha256") >>"$work/changed"
+  if [ -s "$work/changed" ]; then cat "$work/changed"; else echo 'Nothing: every generated file is the same.'; fi
   echo
   echo '**Left for a person**'
   echo
@@ -77,5 +88,6 @@ step 'Node does what Python does' npm run parity:judge
   echo '- [ ] A new difference from Python needs the yes of the owner. Never weaken a case.'
   echo '- [ ] Name the new version in `README.md`, `AGENTS.md` and `CHANGELOG.md`.'
   echo
+  printf '%s\n' "${logs[@]}"
   echo 'GitHub starts no checks for a pull request that a workflow opened. Close it and open it again to start them.'
 } >"$report"

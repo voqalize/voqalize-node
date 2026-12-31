@@ -17,7 +17,7 @@ version="${tag#v}"
 [ "$(node -p "require('./package-lock.json').version")" = "$version" ] || fail "package-lock.json has another version: run npm install"
 # It stays there until the owner says yes to a release, so that nothing can be published by accident.
 [ "$(field .private)" != true ] || fail 'package.json says "private": true'
-grep -qF "## $version" CHANGELOG.md || fail "CHANGELOG.md has no section \"## $version\""
+grep -qxF "## $version" CHANGELOG.md || fail "CHANGELOG.md has no section \"## $version\""
 git merge-base --is-ancestor HEAD origin/main || fail "this commit is not on main"
 
 name="$(field .name)"
