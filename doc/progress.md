@@ -11,8 +11,8 @@ no tag and no release.
 - Phase 2 passed the gate from clean clones (3,554 tests, the bench with 0 errors, no leak in the load test), and CI on the pull request and on
   `main`. Separate verifiers checked the voice core, the tool results and Stage, and then the fixes. No serious finding is open.
 
-**The next step, before anything is released:** a test with the real Gemini and OpenAI services, and one real call. The owner gives the keys; never
-commit one.
+**The next step, before anything is released:** a test of `OpenAIBrain` with the real OpenAI service. The owner gives the key; never commit one. The
+real Gemini and a live call were tested on 2026-12-31, without a fault in the SDK: see "The live test".
 
 The owner's standing leave: merge to `main` in this repo without asking, when the gate passes from a clean clone (run by the lead), separate
 verifiers have checked the work and their serious findings are fixed, and CI is green. Still ask first about: a new difference from Python,
@@ -21,10 +21,27 @@ owner" and is asked at the end of the phase.
 
 ## Not verified
 
-- The real Gemini and OpenAI services, the real Voqalize service, a live call with a real page, a token from the real signer.
-- Gemini's address: the JavaScript package uses `v1` unless told, Python uses `v1beta`. Whether `v1` takes every field is not known.
-- macOS, Windows, TLS, real proxies, load through `serve`.
+- The real OpenAI service.
+- `attach` and `runSession` with the real Voqalize service, and a token from the real signer: the live calls came through `serve`.
+- macOS, Windows, TLS of our own server, real proxies, load through `serve`.
 - Express, Fastify, Hono, and schema libraries other than zod.
+
+## The live test (2026-12-31)
+
+With scripts and a small brain that are not in this repo. The model was `gemini-3.5-flash`.
+
+- `GeminiBrain` with the real service, driven by a script: a plain answer, one tool, two tools in one turn, wrong arguments that the model then
+  corrected, odd results, and a follow-up question about what was heard before an interruption.
+- An interruption stops the request: seen from a relay in between, the connection closed 1 to 9 ms after it, while the model wrote and before its
+  first word. A tool that runs gets the stop signal, and its call leaves the conversation.
+- The API versions `v1` and `v1beta` both take every field that these tests send. The docs still name `v1beta`, as Python uses it.
+- Two live calls through `serve` on Voqalize's dev service, with a page that uses `@voqalize/stage`: the greeting, spoken questions, a tool, moves of
+  the page, a move that the page refused, and two interruptions while the agent spoke. After each, the conversation had only the words that were
+  heard.
+- From the caller's text to the model's first words: 0.7 to 1.2 s, and about 2 s with a tool. To the first words by voice, where it could be
+  measured: 1.5 to 2.6 s.
+- Not seen in a live call: an interruption while the model still writes, since the answers were short.
+- Not explained: the end of a call reached the brain about 8 s after the page hung up. The wait seems to be before the SDK.
 
 ## Known limits of phase 2
 
@@ -281,3 +298,4 @@ Node 26.15.1 (checksum verified), Go 1.27.5, uv with Python 3.12, 4 cores, 15 GB
   a `Map`; a failing promise inside a tool's result that ended the process; a 1 MB page message in a union of many kinds that blocked all calls for
   seconds; a page that could name a class in an INFO line. The owner approved E4, the counting of unfilled places (E2) and D7.
 - 2026-12-31. Phase 2 merged as `d71213f`. Work branches deleted.
+- 2026-12-31. The live test with the real Gemini and two calls on Voqalize's dev service: no fault in the SDK. OpenAI is still open.
