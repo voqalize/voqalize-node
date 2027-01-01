@@ -5,11 +5,12 @@ The lead agent's memory. Someone new must be able to continue from this file and
 ## Now
 
 **Phases 0 to 2 are merged. Phase 3 is written and merged, as the owner cut it on 2026-12-31: releasing to npm, the conformance kit, the docs. No trial
-ports.** Nothing is on npm, and there is no tag and no release.
+ports.** Only test versions are on npm.
 
 - Phase 3: releasing to npm (PR 7), the conformance kit (PR 9), the README and `doc/guide/` (PR 10). The page for the docs site is a draft pull
   request in voqalize/voqalize, to be merged after 0.1.0 is on npm.
-- **Next:** the first version on npm, by the steps of `doc/releasing.md`.
+- `0.1.0-rc.1` is on npm since 2027-01-01, uploaded by hand. Installed from npm into an empty project, every entry point loads and the kit passes.
+- **Next:** `0.1.0-rc.2` through the workflow, one real call with the version from npm, hosted with `attach`, and then `0.1.0`.
   Each merge of phase 3, each tag and each release needs the owner's yes.
 - Phase 1: PR 3, `cb94018`. Phase 2: PR 4, `d71213f`, one commit. All work branches are deleted.
 - Phase 2 passed the gate from clean clones (3,554 tests, the bench with 0 errors, no leak in the load test), and CI on the pull request and on

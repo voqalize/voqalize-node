@@ -2,6 +2,10 @@
 
 Every change a customer can notice.
 
+## 0.1.0-rc.2
+
+The same as 0.1.0-rc.1, staged by the release workflow and not by hand.
+
 ## 0.1.0-rc.1
 
 The first version on npm, to try the release itself. 0.1.0 follows.
