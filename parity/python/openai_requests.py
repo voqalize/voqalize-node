@@ -155,11 +155,24 @@ RUNS: dict[str, tuple[dict[str, Any], list[Any], list[list[dict[str, Any]]]]] = 
             OK,
         ],
     ),
-    "two_answers": ({}, [HELLO, HELLO], [[*phased(0, "final_answer", "One."), *phased(1, None, "Two."), done()], OK]),
+    "two_answers": (
+        {},
+        [HELLO, HELLO],
+        [[*phased(0, "final_answer", "One."), *phased(1, None, "Two."), done()], OK],
+    ),
     "an_answer_after_a_call": (
         {},
         [HELLO, HELLO],
-        [[thought(), *phased(1, "commentary", "Ten."), OPEN, *phased(3, "final_answer", "Ten."), done()], OK],
+        [
+            [
+                thought(),
+                *phased(1, "commentary", "Ten."),
+                OPEN,
+                *phased(3, "final_answer", "Ten."),
+                done(),
+            ],
+            OK,
+        ],
     ),
     "reasoning_low": ({"reasoning": "low"}, [HELLO], [HI]),
     "reasoning_empty": ({"reasoning": ""}, [HELLO], [HI]),

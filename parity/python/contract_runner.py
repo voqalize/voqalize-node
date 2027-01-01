@@ -491,8 +491,20 @@ def openai_events(hop: dict[str, Any], gates: Gates) -> list[Any]:
             events.append(("raise", item["raise"]))
         elif "say" in item:
             if "phase" in item:
-                message = {"type": "message", "id": f"msg_{i}", "role": "assistant", "status": "in_progress", "content": []}
-                ev({"type": "response.output_item.added", "output_index": i, "item": {**message, "phase": item["phase"]}})
+                message = {
+                    "type": "message",
+                    "id": f"msg_{i}",
+                    "role": "assistant",
+                    "status": "in_progress",
+                    "content": [],
+                }
+                ev(
+                    {
+                        "type": "response.output_item.added",
+                        "output_index": i,
+                        "item": {**message, "phase": item["phase"]},
+                    }
+                )
             for c in item["say"]:
                 ev(
                     {
