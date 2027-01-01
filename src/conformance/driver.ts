@@ -380,9 +380,9 @@ export class VoqalizeDriver {
    * when no answer to this question comes.
    *
    * An answer does not say which question it is for, so they are matched by their order: while an earlier question has
-   * no answer, the next one that comes is taken for that. Two things cannot be told apart from a late answer and
-   * its opposite: a brain that skipped a question seems to be one answer behind from then on, and one that answers
-   * twice is believed when its second answer comes after the next question.
+   * no answer, the next one that comes is taken for that. So two things cannot be told apart. A brain that skips a
+   * question looks as if it answers late, and its next answer does not count. And when a brain answers one question
+   * twice, the second answer counts for the next question if it comes after that was asked.
    */
   dumpConversation(
     options: { readonly timeoutMs?: number | undefined } = {},
