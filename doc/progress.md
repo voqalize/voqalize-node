@@ -71,7 +71,8 @@ Logs. A tool name that the model made up is logged at WARNING, as in Python.
 
 The conformance kit differs from Python's in these points (owner, 2026-12-31), each in `parity/surface.yaml`: a scenario name that does not exist is
 refused, with 2; an answer about the conversation counts only for its own question; the `barge_in` scenario listens 500 ms longer; messages that
-cannot be read fail their scenario and do not end the run; `--timeout` refuses `inf` and `nan`.
+cannot be read fail their scenario and do not end the run; `--timeout` refuses `inf` and `nan`; and a brain that begins its next speech at once, with
+slow first words, is waited for and passes, where Python's kit calls it faulty now and then (owner, 2027-01-01).
 - As in Python: a brain that is frozen costs up to 10 s to connect and 10 s to close, whatever `--timeout` says.
 - Not tried: `wss://` and proxies.
 
