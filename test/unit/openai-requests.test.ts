@@ -7,7 +7,8 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { BENCH } from '../../parity/runners/bench.ts'
 import { ToolChoice, type OpenAIBrainOptions, type Tool } from '../../src/openai/index.ts'
-import { chunkOf } from '../../src/openai/stream.ts'
+import { SpokenResponse } from '../../src/openai/response.ts'
+import { chunksOf } from '../../src/openai/stream.ts'
 import { captureLogs } from '../support/session.ts'
 import { ApiServer, ask, Guide, heard, type ApiEvent } from '../support/openai-model.ts'
 import { drain, quietSession } from '../support/voice-model.ts'
@@ -78,10 +79,10 @@ test.each(python.runs)('the requests of $name', async ({ name, options, steps, s
 })
 
 test.each(python.events)('the event $event', ({ event, error, chunks }) => {
-  if (error !== undefined) return void expect(() => chunkOf(event)).toThrow(expect.objectContaining({ message: error }) as Error)
-  const got = chunkOf(event)
+  const read = () => chunksOf(event, new SpokenResponse())
+  if (error !== undefined) return void expect(read).toThrow(expect.objectContaining({ message: error }) as Error)
   // As JSON, which tells null from what is not there.
-  expect(got === null ? [] : [{ parts: got.parts.map(({ kind, raw, text }) => ({ kind, raw, text })), finished: got.finished, usage: got.usage }])
+  expect(read().map(({ parts, finished, usage }) => ({ parts: parts.map(({ kind, raw, text }) => ({ kind, raw, text })), finished, usage })))
     .toStrictEqual(chunks!.map(({ usage, ...rest }) => ({
       ...rest,
       usage: usage === null ? null : expect.objectContaining({

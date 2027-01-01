@@ -3,7 +3,7 @@
 The bench proves that the Node.js SDK behaves as the Python SDK, which is always the reference. This folder holds the
 cases, what makes Python and Node write down what they do with them, and the judge.
 
-The Python release is pinned in `PIN` (`voqalize-agent-sdk==0.18.0`), and is the package published on PyPI. The wire
+The Python release is pinned in `PIN` (`voqalize-agent-sdk==0.19.0`), and is the package published on PyPI. The wire
 definition is `proto/voqalize/frames/frames.proto`. The bench comes from the Go SDK's, voqalize/voqalize-go `parity/` at
 `ba604ab`. Where a rule has a note in brackets such as "(Go: …)", it says how Go's runner, the first one written, meets it.
 
@@ -159,7 +159,7 @@ A rule accepts one kind of difference everywhere. A language that does not turn 
 ```json
 {
   "language": "python",
-  "source": "voqalize-agent-sdk 0.18.0",
+  "source": "voqalize-agent-sdk 0.19.0",
   "items": [
     {"id": "voqalize.sdk.Brain.on_user_message",
      "kind": "method",
@@ -171,7 +171,7 @@ A rule accepts one kind of difference everywhere. A language that does not turn 
 ```
 
 - `language`: `"python"`, or the language's id.
-- `source`: `"voqalize-agent-sdk 0.18.0"` for Python; for another language
+- `source`: `"voqalize-agent-sdk 0.19.0"` for Python; for another language
   its package, then its version (`"github.com/voqalize/voqalize-go@dev"`).
 - Item fields:
   - `id` (string, unique).
@@ -331,7 +331,7 @@ How Python items read:
 ## Golden frames (`generated/golden/frames.json`)
 
 ```json
-{"source": "voqalize-agent-sdk 0.18.0",
+{"source": "voqalize-agent-sdk 0.19.0",
  "cases": [{"name": "session_start", "direction": "to_brain", "frame": "SessionStartFrame",
             "fields": {"session_id": "s1"}, "hex": "0a02…"}]}
 ```
@@ -470,7 +470,7 @@ How the judge compares (per case, per part):
 ## The interface map (a language's `surface.yaml`)
 
 ```yaml
-python: voqalize-agent-sdk 0.18.0
+python: voqalize-agent-sdk 0.19.0
 items:
   voqalize.sdk.Brain: {status: pending, phase: 1, node: voqalize.Brain}
   voqalize.sdk.litellm: {status: left_out, reason: "LiteLLM is a Python library"}
@@ -698,7 +698,7 @@ scripted brain exactly as the table says, with the error kinds.
 ### Results (`frames.json`)
 
 ```json
-{"source": "voqalize-agent-sdk 0.18.0",
+{"source": "voqalize-agent-sdk 0.19.0",
  "cases": [{"name": "inv_watermark_one_way",
             "steps": [{"frames": [...], "log": [...], "returned": true}],
             "ended": "ok"}]}
@@ -1070,7 +1070,7 @@ Each records `<name> <args as compact sorted JSON> session=<true|false>`
   whose counts are plain `int32`, cannot tell it from absent; OpenAI
   `usage`: `input_tokens`, `cached_tokens`, `output_tokens` = output +
   reasoning, `reasoning_tokens`, zeros included). Items, exactly one key
-  each (`signature` aside):
+  each (`signature` and `phase` aside):
   - `{"say": [chunks]}`: each chunk its own stream event (Gemini: a chunk
     with one text part, an empty chunk none; OpenAI:
     `response.output_text.delta`).
@@ -1093,6 +1093,10 @@ Each records `<name> <args as compact sorted JSON> session=<true|false>`
     the j-th item's call with id `call_<i>_<j>_<name>`.
   - `"signature": base64` beside a `say`, `call` or `thought`: the Gemini
     `thought_signature` of the item's first part (OpenAI ignores it).
+  - `"phase": name` beside a `say` (the script must run on OpenAI only):
+    what OpenAI calls the message, `commentary` or `final_answer`. The
+    stream then opens the message with a `response.output_item.added` that
+    carries it. Without one, no such event is sent.
   When a request may not call a tool (Gemini tool config mode `NONE`, OpenAI
   `tool_choice` `"none"`), the fake drops the hop's calls, as `engines.py`
   does: the model answers instead. OpenAI's stream starts with
