@@ -2,7 +2,7 @@
  * What the `voqalize` command takes, in one table. `main.ts` reads the command line by it, so an
  * option that is not here does not exist. Importing this file does nothing.
  */
-import { notImplemented } from '../internal/not-implemented.ts'
+import { runConformance } from './conformance.ts'
 import { runStageCheck, runStageGen, runStageSchema } from './stage.ts'
 import { runTypes } from './types.ts'
 
@@ -180,6 +180,6 @@ export const COMMANDS: readonly CliCommand[] = [
       },
       { names: ['--fail-on-skip'], type: 'boolean', help: 'fail when a scenario was left out' },
     ],
-    run: async () => notImplemented('voqalize conformance', 3),
+    run: runConformance,
   },
 ]

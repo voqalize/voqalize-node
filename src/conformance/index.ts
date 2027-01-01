@@ -17,6 +17,7 @@ export {
   type Recorded,
   type VoqalizeDriverOptions,
 } from './driver.ts'
+export { ConformanceError } from './errors.ts'
 export { BrainServer, brainServer, type BrainServerOptions } from './host.ts'
 export {
   BARGE_SENTINEL,
@@ -53,7 +54,6 @@ export {
 export { Report, runSuite, type RunSuiteOptions, type ScenarioResult } from './report.ts'
 export {
   CATALOG,
-  ConformanceError,
   ScenarioContext,
   type Scenario,
   type ScenarioContextOptions,

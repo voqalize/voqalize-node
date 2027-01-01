@@ -73,8 +73,7 @@ async function checkAndRun(
 
 /**
  * The session loop, without a token check: runner, writer and reader over one socket. The caller
- * has checked the token. `runSessionWith` and the conformance kit's `BrainServer` call it. It never
- * closes the socket, except to drop a dead peer. @internal
+ * has checked the token. It never closes the socket, except to drop a dead peer. The tests use it. @internal
  */
 export function hostSession(
   socket: Channel | SessionSocket,

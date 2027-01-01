@@ -71,7 +71,7 @@ export function checkConfig(config: Config): void {
       throw new ConfigError(
         `stt.patience is ${patience}, outside the range ${PATIENCE_MIN} to ${PATIENCE_MAX}. ` +
           `It is a scale, not a duration in milliseconds or frames: ${PATIENCE_MIN} answers as soon as it can and ` +
-          `${PATIENCE_MAX} waits longest. Unset takes the deployment's calibration, which is 7.`,
+          `${PATIENCE_MAX} waits longest. Unset takes the deployment's calibration, which is 3.`,
       )
     }
     // The wire has no fractions. Python finds out only when it sends, and `configure` then waits for nothing.

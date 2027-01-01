@@ -29,7 +29,7 @@ npm install @voqalize/agent-sdk
 ```
 
 It needs Node.js 26.15.1 or later, and is an ES module that `require()` can load too. It behaves as
-[`voqalize-agent-sdk`](https://pypi.org/project/voqalize-agent-sdk/) 0.18.0 for Python does, and has version numbers of its own. Until 1.0 a
+[`voqalize-agent-sdk`](https://pypi.org/project/voqalize-agent-sdk/) 0.19.0 for Python does, and has version numbers of its own. Until 1.0 a
 release may change the interface, so pin the version.
 
 ## Guides

@@ -784,12 +784,12 @@ export type TtsConfig = Message<"voqalize.frames.TtsConfig"> & {
   language?: Language | undefined;
 
   /**
-   * Which voice reads the text, by the id the speech tier serves it under,
-   * such as `aurivox-1/aditya`. The prefix before the slash names the speech
-   * model and its version (`aurivox/` floats to the newest; the older
-   * `omnivoice/` ids still work); there is no other model selector. The voices served are listed by the
-   * control plane's capabilities endpoint, and a voice the speech tier does
-   * not serve is refused with UNSUPPORTED_VOICE.
+   * Which voice reads the text, by its id, such as
+   * `aurivox-1/aditya`. The prefix before the slash names the speech model and
+   * its version (`aurivox/` floats to the newest); there is no other model
+   * selector. The voices served are listed by the public catalog
+   * (`GET /api/v1/catalog.get`), and a voice Voqalize does not serve is
+   * refused with UNSUPPORTED_VOICE.
    *
    * @generated from field: optional string voice_id = 3;
    */
@@ -797,11 +797,12 @@ export type TtsConfig = Message<"voqalize.frames.TtsConfig"> & {
 
   /**
    * Which language it reads in, as a BCP-47 tag such as `hi` or `en-IN`. A
-   * tag matches by its primary subtag, case-insensitively. Not every voice
-   * speaks every language: a cloned persona speaks the ones it has reference
+   * tag with a region (`en-IN`, `es-419`) matches only a voice that lists
+   * that locale; a bare code (`es`) matches the voice's locale for that
+   * language. Not every voice speaks every language: a cloned persona speaks the ones it has reference
    * clips for, and a voice whose accent is baked into its checkpoint speaks
    * only the language that checkpoint was trained on. Which is which is the
-   * speech tier's business rather than the wire's, and a language the voice
+   * catalog's business rather than the wire's, and a language the voice
    * cannot speak, or a malformed tag, is refused with UNSUPPORTED_LANGUAGE.
    *
    * @generated from field: optional string language_tag = 4;
@@ -838,16 +839,16 @@ export type SttConfig = Message<"voqalize.frames.SttConfig"> & {
   language?: Language | undefined;
 
   /**
-   * How long the recognizer waits through a pause before it decides the caller
-   * has finished, on a scale from 0 to 10. Higher waits longer: 0 answers as
+   * How long the recognizer waits through a pause it is unsure about before
+   * it decides the caller has finished, on a scale from 0 to 10. Higher waits longer: 0 answers as
    * soon as it can and will sometimes cut a slow speaker off mid-thought, 10
    * lets a caller finish a sentence they are still assembling and costs a beat
-   * on every turn. Unset takes the deployment's own calibration, which is 7.
+   * on every turn. Unset takes the deployment's own calibration, which is 3.
    *
    * Deliberately a scale and not a duration. What a caller wants to say is
    * "wait longer for this one", and the silence that expresses it depends on
-   * how the recognizer segments audio, which moves when the speech tier is
-   * re-tuned. The speech tier owns the whole mapping; nothing between here and
+   * how the recognizer segments audio, which moves when the recognizer is
+   * re-tuned. Voqalize owns the whole mapping; nothing between here and
    * there converts this to a number of milliseconds or of frames.
    *
    * Unlike language, this applies immediately — mid-turn, to the pause in
@@ -867,14 +868,14 @@ export type SttConfig = Message<"voqalize.frames.SttConfig"> & {
   languageTag?: string | undefined;
 
   /**
-   * Which recognizer model listens, by the name the speech tier serves it
-   * under. `audira` hears one language and is the default. `audira-multi`
-   * hears every one in `languages`, and decides for each turn which one was
-   * spoken.
+   * Which recognizer model listens, by its name. `audira` hears one language
+   * for the call and is the default. `audira-multi` and `likhita` hear a caller
+   * who moves between English and several of the languages of India, and no
+   * other language.
    * As with voice ids, a bare name floats to the newest version and a
-   * versioned one, such as `audira-1` or `audira-1-multi`, stays on that
-   * version. The models served are listed by the control plane's capabilities
-   * endpoint, and a name the speech tier does not serve is refused with
+   * versioned one, such as `audira-1` or `likhita-1`, stays on that version.
+   * The models, and the languages each one hears, are on the catalog page of
+   * the documentation, and a name Voqalize does not serve is refused with
    * UNSUPPORTED_MODEL. Applies once the open turn commits, like `languages`.
    *
    * @generated from field: optional string model = 4;
@@ -883,17 +884,14 @@ export type SttConfig = Message<"voqalize.frames.SttConfig"> & {
 
   /**
    * Every language the caller may speak, as BCP-47 tags, the primary one
-   * first. The primary language is the one a short opening turn is heard in,
-   * and the one the runtime's own acknowledgements are spoken in. A tag
-   * matches by its primary subtag, case-insensitively, and one the recognizer
-   * does not transcribe is refused with UNSUPPORTED_LANGUAGE.
+   * first. The order does not decide how a turn is heard, and the runtime's
+   * own acknowledgements are spoken in the TTS language, not in this one. A
+   * tag matches by its primary subtag, case-insensitively, and one the chosen
+   * model does not hear is refused with UNSUPPORTED_LANGUAGE.
    *
    * More than one needs a multilingual model: under a single-language model
-   * it is refused with INVALID_REQUEST. An Indic language pairs with English
-   * and with other Indic languages only: a list that holds an Indic language
-   * and any other language besides English is refused with
-   * UNSUPPORTED_LANGUAGE. A request that sets the list replaces the whole of
-   * it.
+   * it is refused with INVALID_REQUEST. A request that sets the list replaces
+   * the whole of it.
    *
    * Applies once the open turn commits, never mid-utterance: the recognizer
    * reads its decode language again at every segment, so switching it under a
@@ -939,7 +937,7 @@ export const IdleConfigSchema: GenMessage<IdleConfig> = /*@__PURE__*/
  * begun, chosen from what the caller said. It is said only in the languages
  * the runtime has a vocabulary for, and otherwise nothing is said. A brain that
  * opens its replies with its own nod should turn this off, or the caller hears
- * two. The same switch covers the continuer: the "Mm-hm." the runtime says,
+ * two. The same switch covers the continuer: the "Hmm…" the runtime says,
  * with the avatar's nod, when the caller pauses mid-turn and the runtime cannot
  * yet tell whether they are done. Neither line reaches the brain.
  *
@@ -1284,13 +1282,13 @@ export const StatusSchema: GenEnum<Status> = /*@__PURE__*/
   enumDesc(file_voqalize_frames_frames, 1);
 
 /**
- * The voices the speech tier serves, across every engine it loads. The engine
+ * The voices Voqalize serves, across every engine it loads. The engine
  * is chosen by the voice — by the prefix on `voice_id` — and never by a model
  * field; there is no engine knob on the wire.
  *
  * Deprecated, with TtsConfig's `voice` field that carries it: name a voice by
  * its id in TtsConfig's `voice_id` instead. The enumeration was a copy of a
- * roster that lives in the speech tier, and a copy meant a proto release for
+ * roster that lives in the catalog, and a copy meant a proto release for
  * every voice added. It stays, frozen, so a brain written against it is still
  * understood, and it will be removed. Each value's `voice_id` is the string
  * the same voice goes by. Since Aurivox, our speech model, became the public
@@ -1299,8 +1297,8 @@ export const StatusSchema: GenEnum<Status> = /*@__PURE__*/
  *
  * Which languages a voice speaks is not written down here, and neither is
  * which engine is loaded in a given environment. Both are per-deployment
- * facts that move when the speech tier does; a pairing the voice cannot
- * speak is refused where it is set, and in the worst case by the speech tier
+ * facts that move when the deployment does; a pairing the voice cannot
+ * speak is refused where it is set, and in the worst case by the speech service
  * itself, with a Response that says which languages it does speak.
  *
  * @generated from enum voqalize.frames.Voice
@@ -1315,7 +1313,7 @@ export const Voice = {
 
   /**
    * Retired 2026-11-30; kept, never reserved, because old brains send it.
-   * The speech tier serves it as an alias: emily in English (en-IN read as
+   * It is served as an alias: emily in English (en-IN read as
    * en-US), ananya in hi, bn, gu, mr, or and pa, meera in ta, te, kn and ml.
    *
    * @generated from enum value: VOICE_OMNIVOICE_GAURI = 1 [deprecated = true];
@@ -1333,7 +1331,7 @@ export const Voice = {
 
   /**
    * Retired 2026-11-30; kept, never reserved, because old brains send it.
-   * The speech tier serves it as an alias: aditya, and rohan in ml and or.
+   * It is served as an alias: aditya, and rohan in ml and or.
    *
    * @generated from enum value: VOICE_OMNIVOICE_GAURAV = 2 [deprecated = true];
    * @deprecated
@@ -1350,7 +1348,7 @@ export const Voice = {
 
   /**
    * Retired 2026-11-30; kept, never reserved, because old brains send it.
-   * The speech tier serves it as an alias: aditya, and rohan in ml and or.
+   * It is served as an alias: aditya, and rohan in ml and or.
    *
    * @generated from enum value: VOICE_OMNIVOICE_GAUTAM = 9 [deprecated = true];
    * @deprecated
@@ -1367,7 +1365,7 @@ export const Voice = {
 
   /**
    * Retired 2026-11-30; kept, never reserved, because old brains send it.
-   * The speech tier serves it as an alias: emily in English (en-IN read as
+   * It is served as an alias: emily in English (en-IN read as
    * en-US), ananya in hi, bn, gu, mr, or and pa, meera in ta, te, kn and ml.
    *
    * @generated from enum value: VOICE_OMNIVOICE_GAYATRI = 10 [deprecated = true];
@@ -1866,13 +1864,13 @@ export const Voice = {
 } as const;
 
 /**
- * The voices the speech tier serves, across every engine it loads. The engine
+ * The voices Voqalize serves, across every engine it loads. The engine
  * is chosen by the voice — by the prefix on `voice_id` — and never by a model
  * field; there is no engine knob on the wire.
  *
  * Deprecated, with TtsConfig's `voice` field that carries it: name a voice by
  * its id in TtsConfig's `voice_id` instead. The enumeration was a copy of a
- * roster that lives in the speech tier, and a copy meant a proto release for
+ * roster that lives in the catalog, and a copy meant a proto release for
  * every voice added. It stays, frozen, so a brain written against it is still
  * understood, and it will be removed. Each value's `voice_id` is the string
  * the same voice goes by. Since Aurivox, our speech model, became the public
@@ -1881,8 +1879,8 @@ export const Voice = {
  *
  * Which languages a voice speaks is not written down here, and neither is
  * which engine is loaded in a given environment. Both are per-deployment
- * facts that move when the speech tier does; a pairing the voice cannot
- * speak is refused where it is set, and in the worst case by the speech tier
+ * facts that move when the deployment does; a pairing the voice cannot
+ * speak is refused where it is set, and in the worst case by the speech service
  * itself, with a Response that says which languages it does speak.
  *
  * @generated from enum voqalize.frames.Voice
@@ -1896,9 +1894,9 @@ export const VoiceSchema: GenEnum<Voice> = /*@__PURE__*/
   enumDesc(file_voqalize_frames_frames, 2);
 
 /**
- * English and the Indic languages, which is what the speech tier served when
+ * English and the Indic languages, which is what was served when
  * this enumeration was frozen. The recognizer hears more than it names — the
- * European languages have no value here and never will — so the speech tier,
+ * European languages have no value here and never will — so the recognizer,
  * not this list, is the record of what is heard.
  *
  * Deprecated, with the `language` fields that carry it: name a language by its
@@ -1909,7 +1907,7 @@ export const VoiceSchema: GenEnum<Voice> = /*@__PURE__*/
  * same language goes by.
  *
  * Which of these can be *spoken* is a smaller set, and it is not written down
- * here. Reference clips are a capability of the speech tier, they move when it
+ * here. Reference clips are a capability of the deployment, they move when it
  * does, and a wire contract that froze today's roster would need a new proto
  * every time a clip is recorded. The runtime answers that question at the
  * moment it is asked, with a rejected Response.
@@ -2087,9 +2085,9 @@ export const Language = {
 } as const;
 
 /**
- * English and the Indic languages, which is what the speech tier served when
+ * English and the Indic languages, which is what was served when
  * this enumeration was frozen. The recognizer hears more than it names — the
- * European languages have no value here and never will — so the speech tier,
+ * European languages have no value here and never will — so the recognizer,
  * not this list, is the record of what is heard.
  *
  * Deprecated, with the `language` fields that carry it: name a language by its
@@ -2100,7 +2098,7 @@ export const Language = {
  * same language goes by.
  *
  * Which of these can be *spoken* is a smaller set, and it is not written down
- * here. Reference clips are a capability of the speech tier, they move when it
+ * here. Reference clips are a capability of the deployment, they move when it
  * does, and a wire contract that froze today's roster would need a new proto
  * every time a clip is recorded. The runtime answers that question at the
  * moment it is asked, with a rejected Response.
@@ -2321,9 +2319,9 @@ export const ErrorCodeSchema: GenEnum<ErrorCode> = /*@__PURE__*/
   enumDesc(file_voqalize_frames_frames, 5);
 
 /**
- * The code the speech tier wants for this language. Not derivable from the
+ * The code Voqalize uses for this language. Not derivable from the
  * enum name: the catalog mixes ISO 639-1 two-letter codes with 639-3
- * three-letter ones, because six of these languages have no two-letter code.
+ * three-letter ones, because some of these languages have no two-letter code.
  * The name is the language; this is only its spelling.
  *
  * It lives here rather than in each consumer because it is the identifier a
@@ -2336,7 +2334,7 @@ export const iso_code: GenExtension<EnumValueOptions, string> = /*@__PURE__*/
   extDesc(file_voqalize_frames_frames, 0);
 
 /**
- * The id the speech tier routes on for this voice. The prefix before the
+ * The id Voqalize routes on for this voice. The prefix before the
  * slash picks the engine — that is the only engine selector there is, on
  * the wire or anywhere else — and the part after it is the voice's own name.
  *

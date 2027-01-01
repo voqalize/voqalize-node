@@ -78,7 +78,7 @@ export class Coach extends OpenAIBrain {
 }
 ```
 
-**`OpenAIBrain` is held to Python's by scripted tests. It was not tried with the real OpenAI service yet.**
+When the model writes its answer twice, as commentary and as the final answer, the caller hears it once.
 
 ## Tools
 

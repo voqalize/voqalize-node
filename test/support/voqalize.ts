@@ -1,7 +1,7 @@
 /**
  * A small Voqalize over `openCall`: it opens turns, tells the brain what was heard once a turn is
  * quiet, and honours a cancelled speech as Voqalize does. Only what `cancel-speech.test.ts` needs of
- * Python's `VoqalizeDriver`; Node's own comes with the conformance kit in phase 3.
+ * Python's `VoqalizeDriver`. It is apart from the kit's own, so that a fault in one does not hide one in the other.
  */
 import type { Brain } from '../../src/brain.ts'
 import { SpeechObs, TurnObs } from '../../src/conformance/driver.ts'

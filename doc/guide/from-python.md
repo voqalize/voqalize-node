@@ -1,6 +1,6 @@
 # Coming from Python
 
-This SDK behaves as `voqalize-agent-sdk` 0.18.0 does, and a bench compares the two. The names are Python's, with callbacks and methods in
+This SDK behaves as `voqalize-agent-sdk` 0.19.0 does, and a bench compares the two. The names are Python's, with callbacks and methods in
 camelCase. What goes over the wire keeps its name: actions, events, `init`, and their fields.
 
 | Python | Node |

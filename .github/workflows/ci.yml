@@ -64,7 +64,7 @@ jobs:
         run: |
           npm run parity:surface
           git diff --exit-code -- parity/surface
-      - name: "Whole calls: Python's kit and Go's, against both brains"
+      - name: "Whole calls: the kits of Python, Go and Node, against both brains"
         run: npm run parity:calls
       - run: npm run parity:judge
       - name: Report

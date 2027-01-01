@@ -4,15 +4,17 @@ The lead agent's memory. Someone new must be able to continue from this file and
 
 ## Now
 
-**Phases 0, 1 and 2 are merged. Stopped here: phase 3 has not started, and starts only when the owner says so.** Nothing is on npm, and there is
-no tag and no release.
+**Phases 0 to 2 are merged. Phase 3 is under way, as the owner cut it on 2026-12-31: releasing to npm, the conformance kit, the docs. No trial
+ports.** Nothing is on npm, and there is no tag and no release.
 
+- Phase 3: releasing to npm is merged (PR 7, `c582e86`; `doc/releasing.md`). The conformance kit is PR 9. The README and `doc/guide/` come after it.
+  Each merge of phase 3, each tag and each release needs the owner's yes.
 - Phase 1: PR 3, `cb94018`. Phase 2: PR 4, `d71213f`, one commit. All work branches are deleted.
 - Phase 2 passed the gate from clean clones (3,554 tests, the bench with 0 errors, no leak in the load test), and CI on the pull request and on
   `main`. Separate verifiers checked the voice core, the tool results and Stage, and then the fixes. No serious finding is open.
 
-**The next step, before anything is released:** a test of `OpenAIBrain` with the real OpenAI service. The owner gives the key; never commit one. The
-real Gemini and a live call were tested on 2026-12-31, without a fault in the SDK: see "The live test".
+The real Gemini and a live call were tested on 2026-12-31, and `OpenAIBrain` with the real OpenAI on 2027-01-01, without a fault in the SDK: see
+"The live test". Not tested live with OpenAI: an interruption, and a tool that the model waits for while it speaks.
 
 The owner's standing leave: merge to `main` in this repo without asking, when the gate passes from a clean clone (run by the lead), separate
 verifiers have checked the work and their serious findings are fixed, and CI is green. Still ask first about: a new difference from Python,
@@ -21,7 +23,7 @@ owner" and is asked at the end of the phase.
 
 ## Not verified
 
-- The real OpenAI service.
+- A live call with `OpenAIBrain`, and an interruption of the real OpenAI service.
 - `attach` and `runSession` with the real Voqalize service, and a token from the real signer: the live calls came through `serve`.
 - macOS, Windows, TLS of our own server, real proxies, load through `serve`.
 - Express, Fastify, Hono, and schema libraries other than zod.
@@ -64,6 +66,18 @@ Stage and app events.
   customer's schema can open this.
 
 Logs. A tool name that the model made up is logged at WARNING, as in Python.
+
+## Phase 3
+
+The conformance kit differs from Python's in these points (owner, 2026-12-31), each in `parity/surface.yaml`: a scenario name that does not exist is
+refused, with 2; an answer about the conversation counts only for its own question; the `barge_in` scenario listens 500 ms longer; messages that
+cannot be read fail their scenario and do not end the run; `--timeout` refuses `inf` and `nan`.
+- As in Python: a brain that is frozen costs up to 10 s to connect and 10 s to close, whatever `--timeout` says.
+- Not tried: `wss://` and proxies.
+
+The watch for a new Python release pushes a branch and opens an issue. The organization lets no workflow open a pull request.
+
+`test/docs.test.ts` compiles every TypeScript example of the README and the guides.
 
 ## Open for the owner
 
@@ -299,3 +313,8 @@ Node 26.15.1 (checksum verified), Go 1.27.5, uv with Python 3.12, 4 cores, 15 GB
   seconds; a page that could name a class in an INFO line. The owner approved E4, the counting of unfilled places (E2) and D7.
 - 2026-12-31. Phase 2 merged as `d71213f`. Work branches deleted.
 - 2026-12-31. The live test with the real Gemini and two calls on Voqalize's dev service: no fault in the SDK. OpenAI is still open.
+- 2027-01-01. `OpenAIBrain` spoke an answer twice when the model wrote it as `commentary` and again as `final_answer` in one response. Fixed in
+  Python first (`voqalize-agent-sdk` 0.19.0), then here and in Go by the same rule: commentary is spoken only when no other message follows it in
+  the response (`src/openai/response.ts`). The pin moves to 0.19.0. Tested with the real OpenAI service, `gpt-6-luna`, in two conversations with
+  tools: doubled answers and empty final ones came, and each was spoken once. The recorded responses, replayed through the Go SDK, gave the same
+  speech, calls and requests.
