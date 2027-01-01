@@ -11,6 +11,7 @@ import {
   type CliPositional,
 } from './commands.ts'
 import { notImplemented } from '../internal/not-implemented.ts'
+import { pyFloat, pyInt } from '../internal/py-number.ts'
 import { errorMessage, isA } from '../internal/safe-text.ts'
 
 /** Runs the command with these arguments and gives the exit code: 2 for a command line it cannot read, as in Python. */
@@ -65,7 +66,7 @@ function read(command: CliCommand, argv: readonly string[]): CliArguments | null
   }
   let parsed
   try {
-    parsed = parseArgs({ args: [...argv], options, allowPositionals: true, strict: true })
+    parsed = parseArgs({ args: withNegatives(argv, flags), options, allowPositionals: true, strict: true })
   } catch (error) {
     throw new CliError(errorMessage(error), true)
   }
@@ -76,8 +77,8 @@ function read(command: CliCommand, argv: readonly string[]): CliArguments | null
     if (value === undefined) return [longName(flag), flag.default ?? (flag.type === 'boolean' ? false : undefined)]
     if (flag.pending !== undefined) notImplemented(`voqalize ${command.path} --${longName(flag)}`, flag.pending)
     if (flag.type !== 'integer' && flag.type !== 'number') return [longName(flag), value]
-    const number = String(value).trim() === '' ? NaN : Number(value)
-    if (flag.type === 'integer' ? !Number.isSafeInteger(number) : !Number.isFinite(number)) {
+    const number = flag.type === 'integer' ? pyInt(String(value)) : pyFloat(String(value))
+    if (number === null || !(flag.type === 'integer' ? Number.isSafeInteger(number) : Number.isFinite(number))) {
       throw new CliError(`--${longName(flag)} takes a ${flag.type === 'integer' ? 'whole ' : ''}number, not '${String(value)}'`, true)
     }
     return [longName(flag), number]
@@ -86,6 +87,18 @@ function read(command: CliCommand, argv: readonly string[]): CliArguments | null
     ? { command: parsed.positionals }
     : shareOut(command.positionals ?? [], parsed.positionals)
   return { flags: Object.fromEntries(values), positionals }
+}
+
+/** `--timeout -1` as `--timeout=-1`: Python takes a negative number for a value, and Node for another option. */
+function withNegatives(argv: readonly string[], flags: readonly CliFlag[]): string[] {
+  const numeric = new Set(flags.filter(({ type }) => type === 'integer' || type === 'number').flatMap(({ names }) => names))
+  const out: string[] = []
+  for (const word of argv) {
+    const before = out.at(-1)
+    if (before !== undefined && numeric.has(before) && /^-(?:\d+|\d*\.\d+)$/.test(word)) out[out.length - 1] = `${before}=${word}`
+    else out.push(word)
+  }
+  return out
 }
 
 /** Gives each positional its words. Only the last one of a command takes more than one. */

@@ -27,6 +27,7 @@ FILES = (
     "brainjwt.json",
     "callguard.json",
     "conformance/reference.json",
+    "conformance/texts.json",
     "cues.json",
     "gemini_requests.json",
     "golden/frames.json",

@@ -24,7 +24,7 @@ export PYTHONDONTWRITEBYTECODE = 1
 
 # Its parts do not depend on each other: make -j4 generate. A case runner runs twice, because it fails on a
 # case that Python does not pass only without --write.
-PARTS = python-tests surface golden frames stage contract http schemas gemini-requests openai-requests tool-output types app-events reference pyjson brainjwt text-rules stage-gen stage-specs stage-random cues tool-args
+PARTS = python-tests surface golden frames stage contract http schemas gemini-requests openai-requests tool-output types app-events reference conformance-texts pyjson brainjwt text-rules stage-gen stage-specs stage-random cues tool-args
 .PHONY: $(PARTS)
 generate: $(PARTS)
 $(PARTS): .venv/.installed
@@ -85,6 +85,9 @@ cues:
 	$(PY) -I python/cues.py
 reference:
 	$(PY) -I python/reference.py
+# What the kit's report and checks print, and the URL it dials.
+conformance-texts:
+	$(PY) -I python/conformance_texts.py
 
 check:
 	python3 python/checksums.py

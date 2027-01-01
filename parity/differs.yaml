@@ -3,10 +3,6 @@
 language: node
 source: "@voqalize/agent-sdk"
 
-# Layers with no results yet, and the phase that brings them. Remove a line when its runner runs.
-layers:
-  calls: {pending: 3, part: own_kit, reason: "the conformance kit arrives in phase 3"}
-
 # Differences that touch many cases.
 rules:
   json_text_by_value: {reason: "init and data are written with JSON.stringify: the same values, other spaces and escapes"}

@@ -1,13 +1,12 @@
 /**
- * Layer 7: whole calls. Runs Python's conformance kit and Go's, as they are published, against
+ * Layer 7: whole calls. Runs Python's conformance kit and Go's, as they are published, and Node's own, against
  * Python's brains and against Node's, every call through the relay (`python/relay.py`), and writes `parity/results/calls.json`. The
  * format and the rules are CONTRACT.md's, "Layer 7".
  *
  *     node parity/runners/calls.ts [--node-brain python] [--out FILE]
  *
- * Node's own kit comes in phase 3, and with it the rest of the runs. The raw traces and the
- * kit's reports stay in `parity/results-calls/`. `--node-brain python` puts Python's brain in the
- * place of Node's, which proves this runner without the SDK; the judge refuses such a file.
+ * The raw traces and the kits' reports stay in `parity/results-calls/`. `--node-brain python` puts Python's
+ * brain in the place of Node's, which proves this runner without a brain of the SDK; the judge refuses such a file.
  *
  * It exits with 1 when something could not run at all. A difference is a result, for the judge.
  */
@@ -18,7 +17,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { parseArgs } from 'node:util'
-import { BENCH, RESULTS_DIR } from './bench.ts'
+import { BENCH, REPO_ROOT, RESULTS_DIR } from './bench.ts'
 import { firstDifference, Keys, normalize, readTrace, type Normalized } from './calltrace.ts'
 import { loadSdk } from './scripted/sdk.ts'
 import { inputsHash, recordState } from './state.ts'
@@ -31,10 +30,11 @@ const PROBE = '(probe)'
 const PROBE_LINE = /^UserMessage .*"text":"say conformance-probe"/
 
 type Lang = 'python' | 'node'
-/** The published kits. Node's own is the third, in phase 3. */
-type Kit = 'python' | 'go'
-const KIT_NAMES: Record<Kit, string> = { python: 'Python', go: 'Go' }
-const KITS: readonly Kit[] = ['python', 'go']
+/** Python's kit is what the other two are held to. */
+type Kit = 'python' | 'go' | 'node'
+const KIT_NAMES: Record<Kit, string> = { python: 'Python', go: 'Go', node: 'Node' }
+const KITS: readonly Kit[] = ['python', 'go', 'node']
+const OTHER_KITS = KITS.filter((kit) => kit !== 'python')
 const BRAINS: readonly Lang[] = ['python', 'node']
 type Group = 'reference' | 'plain'
 const GROUPS: readonly Group[] = ['reference', 'plain']
@@ -187,6 +187,9 @@ function framesCell(name: string, side: keyof Normalized, [a, b]: readonly [Run,
   return detail === null ? { status: 'same' } : { status: 'differs', detail }
 }
 
+/** The first of these cells that differs, or the last. Several are there for one place in the table. */
+const worst = (cells: readonly Cell[]): Cell => cells.find((cell) => cell.status === 'differs') ?? cells.at(-1)!
+
 /** `calls.json` for the runs of one matrix: every kit against every brain, in each group. */
 export function compare(source: string, runs: readonly Run[]): object {
   const find = (group: Group, kit: Kit, brain: Lang): Run => {
@@ -199,9 +202,12 @@ export function compare(source: string, runs: readonly Run[]): object {
   // The kits print the same for one brain, but for the times.
   for (const group of GROUPS) {
     for (const brain of BRAINS) {
-      const [a, b] = [find(group, 'python', brain), find(group, 'go', brain)]
-      const detail = firstDifference(label(a), a.report.split('\n'), label(b), b.report.split('\n'))
-      if (detail !== null) errors.push(`${group}: the reports differ: ${detail}`)
+      const a = find(group, 'python', brain)
+      for (const kit of OTHER_KITS) {
+        const b = find(group, kit, brain)
+        const detail = firstDifference(label(a), a.report.split('\n'), label(b), b.report.split('\n'))
+        if (detail !== null) errors.push(`${group}: the reports differ: ${detail}`)
+      }
     }
   }
   return {
@@ -230,7 +236,7 @@ export function compare(source: string, runs: readonly Run[]): object {
             ])),
             ...Object.fromEntries(BRAINS.map((brain) => [
               `driver frames, ${brain === 'node' ? 'Node' : 'Python'} brain`,
-              framesCell(name, 'driver', [find(group, 'python', brain), find(group, 'go', brain)]),
+              worst(OTHER_KITS.map((kit) => framesCell(name, 'driver', [find(group, 'python', brain), find(group, kit, brain)]))),
             ])),
           },
         })),
@@ -271,6 +277,7 @@ async function main(): Promise<void> {
     const kits: Record<Kit, [string, string[]]> = {
       python: [PYTHON, ['-I', '-m', 'voqalize.conformance', '--private-key', secret]],
       go: [goKit, ['conformance', '--private-key', secret]],
+      node: [process.execPath, [join(REPO_ROOT, 'src', 'cli', 'main.ts'), 'conformance', '--private-key', secret]],
     }
     const matrix = GROUPS.flatMap((group) => KITS.flatMap((kit) => BRAINS.map((brain) => ({ group, kit, brain }))))
     // All at once: a kit mostly waits.

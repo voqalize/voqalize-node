@@ -4,6 +4,7 @@ import { TooDeepError } from '../internal/depth.ts'
 import { idForLog } from '../internal/log-text.ts'
 import { log } from '../internal/logger.ts'
 import { isStrayPromise } from '../internal/promises.ts'
+import { digitValue } from '../internal/py-number.ts'
 import { pyStrip } from '../internal/py-space.ts'
 import { systemClock } from '../internal/system-clock.ts'
 import { isWholeNumber, readJson } from '../wire/json.ts'
@@ -189,14 +190,6 @@ function fromText(text: string): number {
   const digits = [...(match?.[2] ?? '').replaceAll('_', '')]
   if (match === null || digits.length > 4300) throw new Error('not a whole number')
   return Number(match[1]! + digits.map(digitValue).join(''))
-}
-
-/** Unicode keeps the ten digits of a script together, so the place among the digits before it is the value. */
-function digitValue(digit: string): number {
-  const code = digit.codePointAt(0)!
-  let first = code
-  while (/\p{Nd}/u.test(String.fromCodePoint(first - 1))) first--
-  return (code - first) % 10
 }
 
 /** What Python makes an id for a session from, when its own id is not a UUID. */
