@@ -11,7 +11,8 @@ import type { Tool } from '../voice/tool.ts'
 import { readArguments } from './arguments.ts'
 import { textWalk, writeOutput } from './output.ts'
 import { bodyOf, requestFor, type TurnRequest } from './request.ts'
-import { BrokenError, chunkOf, isFinal, QuietError, requestError } from './stream.ts'
+import { SpokenResponse } from './response.ts'
+import { BrokenError, chunksOf, isFinal, QuietError, requestError } from './stream.ts'
 import type { CallPart, OpenAITurn, OutputPart, Part } from './turn.ts'
 
 /** The options of `OpenAIBrain`. */
@@ -181,6 +182,7 @@ export class OpenAIBrain extends VoiceCore<object, object> {
         body as Parameters<OpenAI['responses']['create']>[0],
         { signal },
       ) as unknown as AsyncIterable<Json> & { readonly controller?: AbortController }
+      const response = new SpokenResponse()
       let isComplete = false
       const events = limitQuiet(stream, {
         ms: this.#client.timeout ?? DEFAULT_TIMEOUT_MS,
@@ -190,8 +192,7 @@ export class OpenAIBrain extends VoiceCore<object, object> {
       })
       for await (const event of events) {
         isComplete ||= isFinal(event)
-        const chunk = chunkOf(event)
-        if (chunk !== null) yield chunk
+        yield* chunksOf(event, response)
       }
       // The package ends a stream that was aborted as if the answer were over.
       signal.throwIfAborted()
@@ -200,6 +201,7 @@ export class OpenAIBrain extends VoiceCore<object, object> {
       if (!isComplete && stream.controller?.signal.aborted === true) {
         throw new BrokenError('the connection was aborted before the end of the answer')
       }
+      yield* response.ended()
     } catch (error) {
       signal.throwIfAborted()
       throw requestError(error, this.#client)

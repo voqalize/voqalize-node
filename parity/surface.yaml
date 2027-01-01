@@ -23,7 +23,7 @@
 #   x[id], id in x, iter(x), len(x)        get(id), has(id), [Symbol.iterator], size
 #   str(x), a + b                          toString(), a.add(b)
 # Config and Capability are exported from the root as well as from ./wire, so their id is the root's.
-python: voqalize-agent-sdk 0.18.0
+python: voqalize-agent-sdk 0.19.0
 items:
 
   # --- voqalize.sdk ---

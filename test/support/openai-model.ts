@@ -20,6 +20,15 @@ export type AnswerStep = ApiEvent | Promise<unknown> | string
 export type Answer = readonly AnswerStep[] | { readonly wait: true } | { readonly status: number; readonly headers?: Record<string, string>; readonly body?: unknown }
 
 export const say = (...pieces: string[]): ApiEvent[] => pieces.map((delta) => ({ type: 'response.output_text.delta', delta }))
+/** One message of a response as the API sends it, under its phase. Null is a message that says none. */
+export const phased = (output_index: number, phase: string | null, ...pieces: string[]): ApiEvent[] => {
+  const item = { type: 'message', id: `msg_${output_index}`, role: 'assistant', content: [], ...(phase === null ? {} : { phase }) }
+  return [
+    { type: 'response.output_item.added', output_index, item: { ...item, status: 'in_progress' } },
+    ...say(...pieces).map((event) => ({ ...event, output_index })),
+    { type: 'response.output_item.done', output_index, item: { ...item, status: 'completed' } },
+  ]
+}
 export const itemDone = (item: object): ApiEvent => ({ type: 'response.output_item.done', item })
 export const call = (name: string, args = '{}', call_id = 'c1'): ApiEvent =>
   itemDone({ type: 'function_call', id: 'fc_1', call_id, name, arguments: args, status: 'completed' })
