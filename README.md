@@ -22,11 +22,11 @@ export class Echo extends Brain {
 }
 ```
 
-**Not on npm yet.** This is what it will look like:
-
 ```sh
 npm install @voqalize/agent-sdk
 ```
+
+**Until 0.1.0 is out, what is on npm are test versions**, such as 0.1.0-rc.1.
 
 It needs Node.js 26.15.1 or later, and is an ES module that `require()` can load too. It behaves as
 [`voqalize-agent-sdk`](https://pypi.org/project/voqalize-agent-sdk/) 0.19.0 for Python does, and has version numbers of its own. Until 1.0 a
