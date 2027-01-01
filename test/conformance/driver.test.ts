@@ -496,6 +496,20 @@ test('a late answer to an earlier question is not taken for the answer to the ne
   await expect(ask()).rejects.toThrow('did not echo')
 })
 
+test('only a state answers a question, and one that nobody asked for is no answer in advance', async () => {
+  const peer = await Peer.open()
+  const ask = () => peer.play(peer.driver.dumpConversation({ timeoutMs: 10 }))
+  await peer.tells(state({ n: 1 }))
+  peer.answer = () => [state({ n: 2 })]
+  expect(await ask()).toEqual({ n: 2 })
+  // Another action leaves the question open, so the next state is for this one.
+  peer.answer = () => []
+  await expect(ask()).rejects.toThrow('did not echo')
+  await peer.tells(command({ command: 'other' }))
+  peer.answer = () => [state({ n: 3 }), state({ n: 4 })]
+  expect(await ask()).toEqual({ n: 4 })
+})
+
 // ─── The record ──────────────────────────────────────────────────────────────
 
 test('it records when each message came, from the moment it was opened', async () => {
