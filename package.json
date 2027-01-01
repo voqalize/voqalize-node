@@ -1,6 +1,6 @@
 {
   "name": "@voqalize/agent-sdk",
-  "version": "0.1.0-rc.2",
+  "version": "0.1.0",
   "description": "Write the brain of a Voqalize voice agent in Node.js.",
   "license": "Apache-2.0",
   "repository": {

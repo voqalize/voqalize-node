@@ -5,12 +5,14 @@ The lead agent's memory. Someone new must be able to continue from this file and
 ## Now
 
 **Phases 0 to 2 are merged. Phase 3 is written and merged, as the owner cut it on 2026-12-31: releasing to npm, the conformance kit, the docs. No trial
-ports.** Only test versions are on npm.
+ports.** The first release is 0.1.0.
 
 - Phase 3: releasing to npm (PR 7), the conformance kit (PR 9), the README and `doc/guide/` (PR 10). The page for the docs site is a draft pull
   request in voqalize/voqalize, to be merged after 0.1.0 is on npm.
-- `0.1.0-rc.1` is on npm since 2027-01-01, uploaded by hand. Installed from npm into an empty project, every entry point loads and the kit passes.
-- **Next:** `0.1.0-rc.2` through the workflow, one real call with the version from npm, hosted with `attach`, and then `0.1.0`.
+- On npm since 2027-01-01: `0.1.0-rc.1`, uploaded by hand, and `0.1.0-rc.2`, staged by the release workflow. Both were installed from npm into an
+  empty project: every entry point loads and the kit passes. Then `0.1.0`, with the same code.
+- **Next:** after `0.1.0` is approved on npm, the page for the docs site. The npm name `voqalize`, which `npx voqalize` would fetch where the package
+  is not installed, is free; the owner has put reserving it on hold.
   Each merge of phase 3, each tag and each release needs the owner's yes.
 - Phase 1: PR 3, `cb94018`. Phase 2: PR 4, `d71213f`, one commit. All work branches are deleted.
 - Phase 2 passed the gate from clean clones (3,554 tests, the bench with 0 errors, no leak in the load test), and CI on the pull request and on
@@ -27,7 +29,7 @@ owner" and is asked at the end of the phase.
 ## Not verified
 
 - A live call with `OpenAIBrain`, and an interruption of the real OpenAI service.
-- `attach` and `runSession` with the real Voqalize service, and a token from the real signer: the live calls came through `serve`.
+- `runSession` on a socket of one's own with the real Voqalize service.
 - macOS, Windows, TLS of our own server, real proxies, load through `serve`.
 - Express, Fastify, Hono, and schema libraries other than zod.
 
@@ -46,7 +48,10 @@ With scripts and a small brain that are not in this repo. The model was `gemini-
 - From the caller's text to the model's first words: 0.7 to 1.2 s, and about 2 s with a tool. To the first words by voice, where it could be
   measured: 1.5 to 2.6 s.
 - Not seen in a live call: an interruption while the model still writes, since the answers were short.
-- Not explained: the end of a call reached the brain about 8 s after the page hung up. The wait seems to be before the SDK.
+- The end of a call reaches the brain some seconds after the page closes: Voqalize holds the call for that long, in case the page comes back.
+- 2027-01-01: one call on the production service, with `0.1.0-rc.2` from npm behind `attach` and a tunnel. The token of the real signer is taken with the
+  key that is built in, and a forged one is refused. The greeting, the tool, and an interruption worked. Asked what it had said before the interruption,
+  the model also named things that the caller had not heard. They were in no request: a replay with the same words showed that it makes them up again.
 
 ## Known limits of phase 2
 
