@@ -4,29 +4,39 @@ import { pyReprValue, pyStr } from '../internal/py-repr.ts'
 import { attempt } from '../internal/safe-text.ts'
 import { ModelChunk, ModelPart, ModelUsage } from '../voice/model.ts'
 import { classOf, packageError } from '../voice/package-error.ts'
+import type { SpokenResponse } from './response.ts'
 import type { CallPart, ReasoningPart } from './turn.ts'
 
 type Json = Readonly<Record<string, unknown>>
 
-/** What an event says. Null when it says nothing to us, as one that is newer than this SDK. Throws for a failure. */
-export function chunkOf(event: Json): ModelChunk | null {
+/**
+ * What to pass on, now that this event of a response has come. Nothing for an event that says nothing to us, as one
+ * that is newer than this SDK. Throws for a failure.
+ */
+export function chunksOf(event: Json, response: SpokenResponse): ModelChunk[] {
+  const index = (event['output_index'] as number | null | undefined) ?? 0
   switch (event['type']) {
-    case 'response.output_text.delta':
-    case 'response.refusal.delta': {
-      const text = event['delta'] as string | null | undefined
-      return text ? new ModelChunk({ parts: [new ModelPart({ kind: 'text', raw: { type: 'text', text }, text })] }) : null
+    case 'response.output_item.added': {
+      const item = event['item'] as Json
+      if (item['type'] === 'message') response.opened(index, (item['phase'] as string | null | undefined) ?? null)
+      return []
     }
-    case 'response.output_item.done':
-      return itemChunk(event['item'] as Json)
+    case 'response.output_text.delta':
+    case 'response.refusal.delta':
+      return response.text(index, (event['delta'] as string | null | undefined) ?? '')
+    case 'response.output_item.done': {
+      const chunk = itemChunk(event['item'] as Json)
+      return chunk === null ? [] : response.other(chunk)
+    }
     case 'response.completed':
     case 'response.incomplete':
-      return new ModelChunk({ finished: true, usage: usageOf((event['response'] as Json)['usage'] as Usage) })
+      return [...response.ended(), new ModelChunk({ finished: true, usage: usageOf((event['response'] as Json)['usage'] as Usage) })]
     case 'response.failed':
       throw responseError((event['response'] as Json)['error'])
     case 'error':
       throw streamError(event)
     default:
-      return null
+      return []
   }
 }
 

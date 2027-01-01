@@ -44,6 +44,16 @@ def say(text: str, kind: str = "output_text") -> dict[str, Any]:
     return {"type": f"response.{kind}.delta", **at, "delta": text}
 
 
+def phased(index: int, phase: str | None, *pieces: str) -> list[dict[str, Any]]:
+    """One message of a response, under its phase."""
+    message = {"type": "message", "id": f"msg_{index}", "role": "assistant", "phase": phase}
+    opened = {**message, "status": "in_progress", "content": []}
+    return [
+        {"type": "response.output_item.added", "output_index": index, "item": opened},
+        *({**say(text), "output_index": index} for text in pieces),
+    ]
+
+
 def refuse(text: str) -> dict[str, Any]:
     return say(text, "refusal")
 
@@ -136,6 +146,21 @@ def heard(text: str) -> dict[str, Any]:
 
 # By name: the brain's options, its steps, and the events that answer each request.
 RUNS: dict[str, tuple[dict[str, Any], list[Any], list[list[dict[str, Any]]]]] = {
+    "phases_go_back": (
+        {},
+        [HELLO, HELLO, HELLO],
+        [
+            [*phased(0, "commentary", "Let me ", "look."), OPEN, done()],
+            [*phased(0, "commentary", "Here."), *phased(1, "final_answer", "Here."), done()],
+            OK,
+        ],
+    ),
+    "two_answers": ({}, [HELLO, HELLO], [[*phased(0, "final_answer", "One."), *phased(1, None, "Two."), done()], OK]),
+    "an_answer_after_a_call": (
+        {},
+        [HELLO, HELLO],
+        [[thought(), *phased(1, "commentary", "Ten."), OPEN, *phased(3, "final_answer", "Ten."), done()], OK],
+    ),
     "reasoning_low": ({"reasoning": "low"}, [HELLO], [HI]),
     "reasoning_empty": ({"reasoning": ""}, [HELLO], [HI]),
     "no_reasoning": ({}, [HELLO], [HI]),
@@ -335,6 +360,7 @@ EVENTS: list[dict[str, Any]] = [
     {"type": "response.output_text.done", "text": "Hi"},
     {"type": "response.function_call_arguments.delta", "delta": "{"},
     {"type": "response.output_item.added", "item": {"type": "function_call", "name": "early"}},
+    phased(0, "commentary")[0],
     item(type="message", id="m", content=[{"type": "output_text", "text": "Hi"}]),
     item(type="web_search_call", id="w"),
     call("where", '{"a": 1}'),

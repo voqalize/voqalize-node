@@ -7,7 +7,7 @@ Python SDK. The conformance kit is still missing, and nothing is published to np
 [Python](https://github.com/voqalize/voqalize/tree/main/sdk/python) or
 [Go](https://github.com/voqalize/voqalize-go) SDK meanwhile.
 
-It will match `voqalize-agent-sdk` 0.18.0 for Python, and needs Node.js 26.15.1 or later.
+It will match `voqalize-agent-sdk` 0.19.0 for Python, and needs Node.js 26.15.1 or later.
 
 ## The results of your tools
 

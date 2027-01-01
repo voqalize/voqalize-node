@@ -240,6 +240,10 @@ export function openaiEvents(hop: Hop): Step<Record<string, unknown>>[] {
     if (item.has('wait')) steps.push({ wait: String(item.get('wait')) })
     else if (item.has('raise')) steps.push({ raise: String(item.get('raise')) })
     else if (item.has('say')) {
+      if (item.has('phase')) {
+        const message = { type: 'message', id: `msg_${i}`, role: 'assistant', status: 'in_progress', content: [], phase: item.get('phase') }
+        event({ type: 'response.output_item.added', output_index: i, item: message })
+      }
       for (const delta of item.get('say') as string[]) {
         event({ type: 'response.output_text.delta', item_id: `msg_${i}`, output_index: i, content_index: 0, delta, logprobs: [] })
       }

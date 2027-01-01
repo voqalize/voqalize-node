@@ -8,7 +8,7 @@ The Node.js brain SDK for Voqalize, in TypeScript. A *brain* is a small server p
 user said as text, and streams back what to say and what to do on screen. Voqalize opens one WebSocket to it per
 call and runs the microphone, speech recognition, voice and avatar.
 
-**Python is the reference.** `voqalize-agent-sdk` 0.18.0 (tag `python-sdk-v0.18.0` of
+**Python is the reference.** `voqalize-agent-sdk` 0.19.0 (tag `python-sdk-v0.19.0` of
 [voqalize/voqalize](https://github.com/voqalize/voqalize), folder `sdk/python/src/voqalize/sdk`) decides every
 question of behaviour, unless `parity/surface.yaml` or `parity/differs.yaml` records an approved difference.
 The Go SDK (`voqalize/voqalize-go`) is useful for finding traps. It is not the reference.
