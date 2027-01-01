@@ -93,7 +93,7 @@ export interface RunSuiteOptions {
   readonly includeReference?: boolean | undefined
   /** Whether to run the scenarios about tokens, true by default. */
   readonly includeAuth?: boolean | undefined
-  /** The names of the only scenarios to run. One that does not exist is a `RangeError`, before anything runs. */
+  /** The names of the only scenarios to run. One that does not exist, or no name at all, is a `RangeError`, before anything runs. */
   readonly only?: readonly string[] | undefined
   /** How long to wait for the brain each time, 5000 by default. */
   readonly defaultTimeoutMs?: number | undefined
@@ -115,10 +115,12 @@ export function runSuiteWith(brainUrl: string, options: RunSuiteOptions, interna
   return handled(run(brainUrl, options, internals))
 }
 
-/** Throws for a name that no scenario has: a run of nothing would seem to have found nothing wrong. @internal */
+/** Throws for a name that no scenario has, and for a list without a name: a run of nothing would seem to have found nothing wrong. @internal */
 export function checkNames(only: readonly string[] | undefined): void {
   const names = CATALOG.map(({ name }) => name)
-  const unknown = [...(only ?? [])].filter((name) => !names.includes(name))
+  if (only === undefined) return
+  if (only.length === 0) throw new RangeError(`only names no scenario to run: leave it out to run them all, or name some of ${names.join(', ')}`)
+  const unknown = [...only].filter((name) => !names.includes(name))
   if (unknown.length === 0) return
   throw new RangeError(`there is no scenario ${unknown.map((name) => `'${name}'`).join(', ')}, only: ${names.join(', ')}`)
 }

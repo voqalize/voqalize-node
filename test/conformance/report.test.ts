@@ -125,8 +125,11 @@ test('only some, in the order of the catalog, and a name that nobody knows is re
   await expect(refused).rejects.toMatchObject({
     name: 'RangeError', message: `there is no scenario 'greting', only: ${python.catalog.map(({ name }) => name).join(', ')}`,
   })
+  // A list that a program made, and that came out empty. Python runs nothing and reports CONFORMANT.
+  await expect(suiteAgainst(under, { only: [] })).rejects.toMatchObject({
+    name: 'RangeError', message: expect.stringMatching(/^only names no scenario to run: .* greeting, .* app_message_never_speaks$/),
+  })
   expect(under.calls).toBe(0)
-  expect(await names([])).toEqual([])
 })
 
 test('the time limit is the one that was given', async () => {
