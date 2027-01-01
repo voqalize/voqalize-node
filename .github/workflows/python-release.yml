@@ -1,6 +1,7 @@
 # Looks every morning whether the Python SDK, which decides how this one behaves, has a new release on PyPI. If so, it
-# moves the bench to it with scripts/python-release.sh and opens a draft pull request that says what is different now.
-# It merges nothing, and the SDK's own code stays as it is: that is a person's work.
+# moves the bench to it with scripts/python-release.sh, pushes that as a branch, and opens an issue that says what is
+# different now. A person opens the pull request: the organization does not let a workflow do it, and GitHub would start
+# no checks for it. The SDK's own code stays as it is.
 name: Python release
 
 on:
@@ -13,7 +14,7 @@ on:
         required: false
         type: string
       dry-run:
-        description: Only make the report, without a pull request
+        description: Only make the report, without a branch and an issue
         required: false
         type: boolean
         default: true
@@ -46,7 +47,7 @@ jobs:
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::$version is no version"; exit 1; }
           echo "pinned $pinned, found $version"
           if [ -z "$ASKED" ]; then
-            # The newest is what is pinned, or older. Or its pull request was opened on another day, and may be closed.
+            # The newest is what is pinned, or older. Or its branch was pushed on another day.
             [ "$(printf '%s\n' "$pinned" "$version" | sort -V | tail -n 1)" != "$pinned" ] || exit 0
             if git ls-remote --exit-code --heads origin "python-sdk-$version" >/dev/null; then exit 0; fi
           fi
@@ -59,7 +60,7 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: write
-      pull-requests: write
+      issues: write
     env:
       VERSION: ${{ needs.look.outputs.version }}
       REPORT: ${{ github.workspace }}/../report.md
@@ -92,4 +93,6 @@ jobs:
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
             commit -m "Move the bench to the Python SDK $VERSION"
           git push "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" "$branch"
-          gh pr create --draft --head "$branch" --title "Python SDK $VERSION" --body-file "$REPORT"
+          link="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch?expand=1"
+          printf '\n**[Open the pull request](%s)** from the branch `%s`, and go on there.\n' "$link" "$branch" >> "$REPORT"
+          gh issue create --title "Python SDK $VERSION is out" --body-file "$REPORT"

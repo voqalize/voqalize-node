@@ -27,7 +27,7 @@ deleted and made anew only when nothing was staged under it.
 It takes a person who may publish under `@voqalize` on npm, with two-factor authentication, and npm 11.15 or later. npm lets a
 workflow publish only for a package that exists, so the first version goes up by hand:
 
-1. On GitHub, make the environment `npm` in the settings of this repository, and allow it for tags `v*` only.
+1. On GitHub, the environment `npm` in the settings of this repository, for tags `v*` only. It is there.
 2. Follow steps 1 and 2 above with the version `0.1.0-rc.1`. The workflow then does everything but the last job, which npm
    refuses. Take the file that it checked: the artifact `package` of that run.
 3. By hand, with that file: `npm login`, then `npm stage publish voqalize-agent-sdk-0.1.0-rc.1.tgz --access public --tag next`,
@@ -43,14 +43,11 @@ Versions that the workflow stages have npm's proof of where they were built (pro
 ## A new release of the Python SDK
 
 Python decides how this SDK behaves. `.github/workflows/python-release.yml` looks on PyPI every morning. For a new release it
-runs `scripts/python-release.sh`, which moves the bench to it, and opens a draft pull request with what is different now. It
-changes no code of the SDK and merges nothing.
+runs `scripts/python-release.sh`, which moves the bench to it, pushes the result as the branch `python-sdk-<version>`, and opens an issue
+with what is different now and a link that opens the pull request. It changes no code of the SDK and merges nothing.
 
-To try it without a pull request, start the workflow by hand with a version, or run the script in a clean clone:
+To try it without a branch and an issue, start the workflow by hand with a version, or run the script in a clean clone:
 
 ```sh
 npm ci && scripts/python-release.sh 0.19.0 /tmp/report.md
 ```
-
-The workflow can open its pull request only when "Allow GitHub Actions to create and approve pull requests" is on, in the
-settings of this repository under Actions.

@@ -4,9 +4,11 @@ The lead agent's memory. Someone new must be able to continue from this file and
 
 ## Now
 
-**Phases 0, 1 and 2 are merged. Stopped here: phase 3 has not started, and starts only when the owner says so.** Nothing is on npm, and there is
-no tag and no release.
+**Phases 0 to 2 are merged. Phase 3 is under way, as the owner cut it on 2026-12-31: releasing to npm, the conformance kit, the docs. No trial
+ports.** Nothing is on npm, and there is no tag and no release.
 
+- Phase 3: releasing to npm is merged (PR 7, `c582e86`; `doc/releasing.md`). The conformance kit is PR 9. The README and `doc/guide/` come after it.
+  Each merge of phase 3, each tag and each release needs the owner's yes.
 - Phase 1: PR 3, `cb94018`. Phase 2: PR 4, `d71213f`, one commit. All work branches are deleted.
 - Phase 2 passed the gate from clean clones (3,554 tests, the bench with 0 errors, no leak in the load test), and CI on the pull request and on
   `main`. Separate verifiers checked the voice core, the tool results and Stage, and then the fixes. No serious finding is open.
@@ -64,6 +66,19 @@ Stage and app events.
   customer's schema can open this.
 
 Logs. A tool name that the model made up is logged at WARNING, as in Python.
+
+## Phase 3
+
+The conformance kit differs from Python's in these points (owner, 2026-12-31), each in `parity/surface.yaml`: a scenario name that does not exist is
+refused, with 2; an answer about the conversation counts only for its own question; the `barge_in` scenario listens 500 ms longer; messages that
+cannot be read fail their scenario and do not end the run; `--timeout` refuses `inf` and `nan`; and a brain that begins its next speech at once, with
+slow first words, is waited for and passes, where Python's kit calls it faulty now and then (owner, 2027-01-01).
+- As in Python: a brain that is frozen costs up to 10 s to connect and 10 s to close, whatever `--timeout` says.
+- Not tried: `wss://` and proxies.
+
+The watch for a new Python release pushes a branch and opens an issue. The organization lets no workflow open a pull request.
+
+`test/docs.test.ts` compiles every TypeScript example of the README and the guides.
 
 ## Open for the owner
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Moves the bench to another release of the Python SDK, as far as a script can. .github/workflows/python-release.yml runs
-# it and opens a pull request; a person then builds what is new and looks at every difference.
+# it and opens an issue; a person then builds what is new and looks at every difference.
 #
 #   scripts/python-release.sh 0.19.0 report.md
 #
@@ -88,6 +88,5 @@ step 'Node does what Python does' npm run parity:judge
   echo '- [ ] A new difference from Python needs the yes of the owner. Never weaken a case.'
   echo '- [ ] Name the new version in `README.md`, `AGENTS.md` and `CHANGELOG.md`.'
   echo
-  printf '%s\n' "${logs[@]}"
-  echo 'GitHub starts no checks for a pull request that a workflow opened. Close it and open it again to start them.'
+  if [ "${#logs[@]}" -gt 0 ]; then printf '%s\n' "${logs[@]}"; fi
 } >"$report"

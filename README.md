@@ -2,31 +2,67 @@
 
 Write the brain of a [Voqalize](https://docs.voqalize.com) voice agent in TypeScript or JavaScript.
 
-**Not ready to use yet.** The core, Stage and the brains for Gemini and OpenAI are written and are being checked against the
-Python SDK. The conformance kit is still missing, and nothing is published to npm. Use the
-[Python](https://github.com/voqalize/voqalize/tree/main/sdk/python) or
-[Go](https://github.com/voqalize/voqalize-go) SDK meanwhile.
+Voqalize puts an agent into your app that people talk to. It runs the microphone, the speech recognition, the voice and the avatar.
+You write the **brain**: a small server program that gets what the caller said as text, and streams back what to say and what
+to do on the screen.
 
-It will match `voqalize-agent-sdk` 0.19.0 for Python, and needs Node.js 26.15.1 or later.
+```ts
+import { Brain, SpeechChunk, SpeechEnd, SpeechStart, type Session, type UserMessage } from '@voqalize/agent-sdk'
 
-## The results of your tools
+export class Echo extends Brain {
+  override greet() {
+    return 'Hi! Say something and I will repeat it.'
+  }
 
-Let a tool return only what the model needs: it reads the whole result again in every later request. The brains for Gemini and
-OpenAI leave out of one result
+  override async *onUserMessage(_session: Session, msg: UserMessage) {
+    yield new SpeechStart()
+    yield new SpeechChunk(`You said: ${msg.text}`)
+    yield new SpeechEnd()
+  }
+}
+```
 
-- each list and object that comes after 1,000,000 values, lists and objects counted. Plain values of a list or an object that is being
-  read already stay, so a flat list of numbers is told whole. Places of an array that nobody filled count as well, and after the
-  million the rest of such an array is left out;
-- each text that is longer than what is left of 16,000,000 characters for the whole result;
-- each list and object below 254 levels, the response around the result included.
+**Not on npm yet.** This is what it will look like:
 
-In its place the model reads that something was left out, such as `[left out: nested too deeply]`. The log then has a warning
-with the name of the tool and the limit, and never what was in the result.
+```sh
+npm install @voqalize/agent-sdk
+```
 
-A result must be finite: an iterator without an end blocks the process.
+It needs Node.js 26.15.1 or later, and is an ES module that `require()` can load too. It behaves as
+[`voqalize-agent-sdk`](https://pypi.org/project/voqalize-agent-sdk/) 0.19.0 for Python does, and has version numbers of its own. Until 1.0 a
+release may change the interface, so pin the version.
+
+## Guides
+
+| | |
+|---|---|
+| [Quickstart](doc/guide/quickstart.md) | Hear a brain that you wrote, from your own computer |
+| [The brain](doc/guide/brain.md) | Callbacks, speech, interruptions, actions on the screen, events from the app |
+| [Models and tools](doc/guide/models-and-tools.md) | `GeminiBrain`, `OpenAIBrain`, a model of your own, and what a tool may return |
+| [Stage](doc/guide/stage.md) | Move the page while the voice reaches the words |
+| [Hosting](doc/guide/hosting.md) | On your own server, or without one, and what to watch in production |
+| [Testing](doc/guide/testing.md) | The conformance kit, and tests of your own |
+| [Coming from Python](doc/guide/from-python.md) | The names, and what is different |
+
+How a voice agent should behave, and everything outside the brain, is on [docs.voqalize.com](https://docs.voqalize.com). Its examples are in Python;
+[Coming from Python](doc/guide/from-python.md) translates them.
+
+## What is in the package
+
+| Import | What |
+|---|---|
+| `@voqalize/agent-sdk` | `Brain`, sessions, speech, actions, app events, hosting |
+| `@voqalize/agent-sdk/gemini`, `/openai` | The ready-made brains. Each needs its model's package: `@google/genai` or `openai` |
+| `@voqalize/agent-sdk/voice` | `VoiceCore`, to connect a model of your own, and `tool` |
+| `@voqalize/agent-sdk/stage` | Stage's half in the brain |
+| `@voqalize/agent-sdk/conformance` | The test kit |
+| `@voqalize/agent-sdk/wire` | The messages between Voqalize and a brain. Most brains never need it |
+
+`npx voqalize --help` lists the commands: types for your app, Stage specs, and the conformance kit.
 
 ## The repository
 
-[AGENTS.md](AGENTS.md) explains the repository, and [doc/progress.md](doc/progress.md) says how far the build is.
+[AGENTS.md](AGENTS.md) explains the repository, [doc/progress.md](doc/progress.md) says how far the build is and what was not
+verified, and [doc/releasing.md](doc/releasing.md) how a release is made.
 
 Apache-2.0.
