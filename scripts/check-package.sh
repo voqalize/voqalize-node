@@ -66,6 +66,9 @@ echo 'ok  the types'
 mkdir "$work/public"
 tar -xzf "${packed[0]}" -C "$work/public" --strip-components=1
 (cd "$work/public" && npm pkg delete private)
+# npm refuses a version that is on npm already, as the one in package.json is between two releases. The copy gets one that
+# never goes there, with the real one in it, so that npm still sees how that is written.
+(cd "$work/public" && npm pkg set version="$(node -p 'require("./package.json").version')-check")
 # The level is said here: `npm run --silent` would pass its own on, and hide the warnings.
 if ! output="$(npm publish --dry-run --loglevel notice --ignore-scripts --access public --tag check "$work/public" 2>&1)" ||
   grep 'npm warn' <<<"$output" | grep -v 'requires you to be logged in' >&2; then

@@ -5,14 +5,15 @@ The lead agent's memory. Someone new must be able to continue from this file and
 ## Now
 
 **Phases 0 to 2 are merged. Phase 3 is written and merged, as the owner cut it on 2026-12-31: releasing to npm, the conformance kit, the docs. No trial
-ports.** The first release is 0.1.0.
+ports.** The first release, 0.1.0, is on npm since 2027-01-01.
 
-- Phase 3: releasing to npm (PR 7), the conformance kit (PR 9), the README and `doc/guide/` (PR 10). The page for the docs site is a draft pull
-  request in voqalize/voqalize, to be merged after 0.1.0 is on npm.
-- On npm since 2027-01-01: `0.1.0-rc.1`, uploaded by hand, and `0.1.0-rc.2`, staged by the release workflow. Both were installed from npm into an
-  empty project: every entry point loads and the kit passes. Then `0.1.0`, with the same code.
-- **Next:** after `0.1.0` is approved on npm, the page for the docs site. The npm name `voqalize`, which `npx voqalize` would fetch where the package
-  is not installed, is free; the owner has put reserving it on hold.
+- Phase 3: releasing to npm (PR 7), the conformance kit (PR 9), the README and `doc/guide/` (PR 10). The page for the docs site is
+  merged in voqalize/voqalize (PR 328) and on the dev docs site. docs.voqalize.com shows it when `prod` there moves up to `main`.
+- On npm since 2027-01-01: `0.1.0-rc.1`, uploaded by hand, then `0.1.0-rc.2` and `0.1.0`, staged by the release workflow. `0.1.0` has the code of
+  `0.1.0-rc.2` and the tag `latest`. Installed from npm into an empty project: the file is the workflow's own, all 7 entry points load, the guide's
+  test and the kit (17 of 17) pass, and the provenance names `release.yml` and the tag `v0.1.0`.
+- **Next:** nothing is under way. The npm name `voqalize`, which `npx voqalize` would fetch where the package is not installed, is free; the owner
+  has put reserving it on hold.
   Each merge of phase 3, each tag and each release needs the owner's yes.
 - Phase 1: PR 3, `cb94018`. Phase 2: PR 4, `d71213f`, one commit. All work branches are deleted.
 - Phase 2 passed the gate from clean clones (3,554 tests, the bench with 0 errors, no leak in the load test), and CI on the pull request and on
